@@ -87,6 +87,10 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .card h3{font-size:21px;margin:14px 0 6px}
 .card p{margin:0;font-size:15.5px;color:var(--mute)}
 .card .tag{margin-top:10px;font-size:14px;color:var(--deep);font-weight:500}
+.card .ask{display:inline-block;margin-top:10px;font-size:14px;font-weight:500;color:var(--deep);text-decoration:none;border:1px solid var(--teal);padding:6px 12px;border-radius:999px;white-space:nowrap}
+.card .ask:hover{background:var(--teal);color:#fff}
+.cover .meta a{color:inherit;text-decoration:none;border-bottom:1px solid currentColor}
+.nav a.ig{color:var(--deep);font-weight:500}
 /* usage pages */
 .use{background:var(--soft)}
 .use .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,64px);align-items:center}
@@ -115,7 +119,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .note{font-size:13px;color:#9db3b3;margin-top:28px;grid-column:1/-1}
 @media(max-width:1000px){.toc{grid-template-columns:repeat(2,minmax(0,1fr))}.sechead{grid-template-columns:auto minmax(0,1fr)}.sechead p{grid-column:1/-1}}
 @media(max-width:760px){.cover{grid-template-columns:minmax(0,1fr)}.cover .photo{min-height:0}.cover .hero{min-height:400px}.idx .intro{grid-template-columns:minmax(0,1fr)}.use .wrap{grid-template-columns:minmax(0,1fr)}.use.flip .pic{order:0}.use .pic{aspect-ratio:4/3}.duo .pic{aspect-ratio:1}.end .wrap{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:520px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.card h3{font-size:18px}.card p{font-size:14.5px}.card .th{gap:4px}.card .th button{width:36px;height:36px}.toc .n{font-size:22px}.cover .hero{min-height:340px}}
+@media(max-width:520px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.card h3{font-size:18px}.card p{font-size:14.5px}.card .th{gap:4px}.card .ask{font-size:13px;padding:6px 10px}.card .th button{width:36px;height:36px}.toc .n{font-size:22px}.cover .hero{min-height:340px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -127,7 +131,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
       <h1>SPHERE<br>Joias</h1>
       <p class="lead">Joias de bem-estar: japamalas de pedras naturais, difusores pessoais para aromaterapia e joias de prata para levar intenção e cuidado no dia a dia.</p>
     </div>
-    <div class="meta"><span>Catálogo 2026</span><span>@spherejoias</span><span id="total"></span></div>
+    <div class="meta"><span>Catálogo 2026</span><a href="https://www.instagram.com/spherejoias/">@spherejoias</a><span id="total"></span></div>
   </div>
   <div class="photo">
     <div class="hero"><img src="img/b37.jpg" alt="Modelo usando colar difusor dourado com pedra vulcânica"></div>
@@ -250,8 +254,8 @@ const total=C.reduce((a,c)=>a+c.items.length,0);
 document.getElementById("total").textContent=total+" joias";
 document.getElementById("toc").innerHTML=C.map((c,i)=>`<a href="#${c.id}"><img src="img/${c.img}.jpg" alt="" loading="lazy"><div class="t"><span class="n">${i+1}</span><div><b>${esc(c.name)}</b><small>${c.items.length} ${c.items.length>1?"peças":"peça"}</small></div></div></a>`).join("");
 document.getElementById("tips").insertAdjacentHTML("beforeend",Object.values(U).flat().map(u=>`<a href="#${u.id}">${esc(u.t)}</a>`).join(""));
-document.getElementById("nav").innerHTML=`<a href="#indice"><img src="img/logo-dark.png" alt="">Índice</a>`+C.map(c=>`<a href="#${c.id}">${esc(c.name)}</a>`).join("");
-const card=([ref,name,imgs,desc,mat])=>`<article class="card"><div class="main"><img src="img/${imgs[0]}.jpg" alt="${esc(name)}" loading="lazy"><span class="ref">${ref}</span></div>${imgs.length>1?`<div class="th">${imgs.map((m,i)=>`<button type="button" data-src="img/${m}.jpg" aria-pressed="${i===0}" aria-label="Foto ${i+1} de ${esc(name)}"><img src="img/${m}.jpg" alt="" loading="lazy"></button>`).join("")}</div>`:""}<h3>${esc(name)}</h3><p>${esc(desc)}</p><div class="tag">${esc(mat)}</div></article>`;
+document.getElementById("nav").innerHTML=`<a href="#indice"><img src="img/logo-dark.png" alt="">Índice</a>`+C.map(c=>`<a href="#${c.id}">${esc(c.name)}</a>`).join("")+`<a class="ig" href="https://www.instagram.com/spherejoias/">Instagram @spherejoias</a>`;
+const card=([ref,name,imgs,desc,mat])=>`<article class="card"><div class="main"><img src="img/${imgs[0]}.jpg" alt="${esc(name)}" loading="lazy"><span class="ref">${ref}</span></div>${imgs.length>1?`<div class="th">${imgs.map((m,i)=>`<button type="button" data-src="img/${m}.jpg" aria-pressed="${i===0}" aria-label="Foto ${i+1} de ${esc(name)}"><img src="img/${m}.jpg" alt="" loading="lazy"></button>`).join("")}</div>`:""}<h3>${esc(name)}</h3><p>${esc(desc)}</p><div class="tag">${esc(mat)}</div><a class="ask" href="https://ig.me/m/spherejoias">Pedir no Instagram</a></article>`;
 let flip=false;
 const use=u=>{flip=!flip;const pics=u.img.length>1?`<div class="duo">${u.img.map((m,i)=>`<div class="pic"><img src="img/${m}.jpg" alt="" loading="lazy">${i===0?`<span class="lbl">${esc(u.lbl)}</span>`:""}</div>`).join("")}</div>`:`<div class="pic"><img src="img/${u.img[0]}.jpg" alt="" loading="lazy"><span class="lbl">${esc(u.lbl)}</span></div>`;
 return `<section class="band use${flip?"":" flip"}" id="${u.id}"><div class="wrap">${pics}<div><p class="kick">${esc(u.kick)}</p><h2>${esc(u.t)}</h2><p class="lead">${esc(u.lead)}</p><ol>${u.s.map(([b,s])=>`<li><div><b>${esc(b)}</b><span>${esc(s)}</span></div></li>`).join("")}</ol><p class="small">${esc(u.small)}</p></div></div></section>`};
