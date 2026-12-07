@@ -207,7 +207,7 @@ home = f'''
 ORG = {'@type': ['Organization', 'OnlineStore'], '@id': ORG_ID, 'name': 'SPHERE Joias', 'alternateName': 'SPHERE', 'url': BASE,
        'logo': {'@type': 'ImageObject', 'url': BASE + 'img/logo-dark.png'}, 'image': BASE + 'og.jpg', 'slogan': 'Joias de bem-estar',
        'description': 'Marca brasileira de joias de bem-estar: japamalas de pedras naturais, difusores pessoais para aromaterapia, chamadores de anjo, relicários, pulseiras de pedras naturais e joias de prata e douradas. Vendas pelo WhatsApp e pelo Instagram, com envio para todo o Brasil.',
-       'sameAs': [IG], 'areaServed': {'@type': 'Country', 'name': 'Brasil'}, 'currenciesAccepted': 'BRL',
+       'sameAs': [IG], 'areaServed': {'@type': 'Country', 'name': 'Brasil'},
        'contactPoint': [{'@type': 'ContactPoint', 'contactType': 'customer service', 'url': WA, 'availableLanguage': 'Portuguese', 'areaServed': 'BR'},
                         {'@type': 'ContactPoint', 'contactType': 'sales', 'url': DM, 'availableLanguage': 'Portuguese', 'areaServed': 'BR'}],
        'knowsAbout': ['japamala', 'aromaterapia', 'difusor pessoal', 'chamador de anjo', 'pedras naturais', 'joias de prata', 'relicário', 'olho grego'],
