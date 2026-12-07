@@ -372,3 +372,6 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .ptags{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 0}
 .ptags span{font-size:13px;padding:5px 12px;background:var(--soft);color:var(--deep)}
 .prose a.card{color:var(--ink);text-decoration:none}
+/* Atalho discreto para a área de vendedores, ao lado do WhatsApp flutuante */
+.vendfloat{position:fixed;right:calc(max(18px,env(safe-area-inset-right,0px)) + 66px);bottom:calc(26px + env(safe-area-inset-bottom,0px));z-index:9;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--deep);border:1px solid var(--line);display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.14);transition:transform .2s,background .2s,color .2s}
+.vendfloat:hover{transform:scale(1.07);background:var(--deep);color:#fff}
