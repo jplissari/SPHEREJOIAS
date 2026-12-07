@@ -43,7 +43,43 @@ for c in C:
     for g in ([] if c['id'] not in U else (U[c['id']] if isinstance(U[c['id']], list) else [U[c['id']]])):
         GUIDES.append(dict(g, cat=c))
 
-NAV = [('', 'Início'), ('catalogo/', 'Catálogo'), ('guia/', 'Guia de uso'), ('sobre/', 'Sobre'), ('orcamento/', 'Orçamento'), ('contato/', 'Como comprar')]
+# ---------- ARTIGOS (fonte) ----------
+# Cada artigo é um arquivo _fonte/artigos/AAAA-MM-DD-slug.md com cabeçalho entre linhas ---.
+# Só entram no site os artigos com data igual ou anterior a hoje (horário de Brasília).
+import re, datetime, glob
+try:
+    from zoneinfo import ZoneInfo
+    TODAY = datetime.datetime.now(ZoneInfo('America/Sao_Paulo')).date()
+except Exception:
+    TODAY = (datetime.datetime.utcnow() - datetime.timedelta(hours=3)).date()
+if os.environ.get('SPHERE_HOJE'):  # prévia: SPHERE_HOJE=AAAA-MM-DD mostra artigos agendados até essa data
+    TODAY = datetime.date.fromisoformat(os.environ['SPHERE_HOJE'])
+ART_DIR = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'artigos')
+ARTICLES = []
+for fp in sorted(glob.glob(os.path.join(ART_DIR, '*.md'))):
+    raw = open(fp, encoding='utf8').read()
+    m = re.match(r'^---\s*\n(.*?)\n---\s*\n(.*)$', raw, re.S)
+    if not m:
+        continue
+    meta = {}
+    for line in m.group(1).splitlines():
+        if ':' in line:
+            k, v = line.split(':', 1)
+            meta[k.strip()] = v.strip()
+    d = datetime.date.fromisoformat(meta['data'])
+    if d > TODAY or meta.get('rascunho', '').lower() in ('sim', 'true'):
+        continue
+    slug = re.sub(r'^\d{4}-\d{2}-\d{2}-', '', os.path.basename(fp)[:-3])
+    refs = [x.strip().upper() for x in meta.get('joias', '').split(',') if x.strip().upper() in BYREF]
+    ARTICLES.append(dict(slug=slug, t=meta['titulo'], desc=meta['descricao'], date=d, capa=meta.get('capa') or BYREF[refs[0]]['imgs'][0],
+                         cat=meta.get('categoria', 'Bem-estar'), tags=[x.strip() for x in meta.get('tags', '').split(',') if x.strip()],
+                         refs=refs, md=m.group(2).strip()))
+ARTICLES.sort(key=lambda a: a['date'], reverse=True)
+MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+def data_br(d):
+    return f'{d.day} de {MESES[d.month - 1]} de {d.year}'
+
+NAV = [('', 'Início'), ('catalogo/', 'Catálogo'), ('guia/', 'Guia de uso'), ('artigos/', 'Artigos'), ('sobre/', 'Sobre'), ('orcamento/', 'Orçamento'), ('contato/', 'Como comprar')]
 
 def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', ld=None, crumbs=None, og_type='website', robots='index,follow,max-image-preview:large,max-snippet:-1'):
     depth = path.count('/')
@@ -75,6 +111,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
 <meta property="og:image:alt" content="{e(title)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{e(full_title)}"><meta name="twitter:description" content="{e(desc)}"><meta name="twitter:image" content="{BASE}{og_img}">
 <link rel="alternate" type="text/plain" title="Resumo para IAs (llms.txt)" href="{BASE}llms.txt">
+<link rel="alternate" type="application/rss+xml" title="Artigos SPHERE Joias" href="{BASE}artigos/feed.xml">
 <meta name="theme-color" content="#18cbcf">
 <link rel="icon" type="image/png" href="{r}favicon.png"><link rel="apple-touch-icon" href="{r}favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -159,6 +196,131 @@ def oferta_block():
 </div></section>
 <script>window.SPHERE_OFERTAS={data};</script>'''
 
+# ---------- ARTIGOS (funções) ----------
+def md_inline(t, r):
+    t = e(t)
+    def link(m):
+        txt, href = m.group(1), html.unescape(m.group(2))
+        if href.startswith('joia:'):
+            href = f'{r}joia/{href[5:].strip().lower()}/'
+        elif href.startswith('colecao:'):
+            href = f'{r}catalogo/{href[8:].strip()}/'
+        elif href.startswith('guia:'):
+            href = f'{r}guia/#{href[5:].strip()}'
+        elif href.startswith('/'):
+            href = r + href[1:]
+        ext = href.startswith('http') and not href.startswith(BASE)
+        return f'<a href="{e(href)}"{" target=_blank rel=noopener" if ext else ""}>{txt}</a>'
+    t = re.sub(r'\[([^\]]+)\]\(([^)\s]+)\)', link, t)
+    t = re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', t)
+    t = re.sub(r'(?<![*\w])\*(?!\s)(.+?)(?<!\s)\*(?![*\w])', r'<em>\1</em>', t)
+    return t
+
+def md_html(md, r):
+    out, para, lst = [], [], None
+    def flush():
+        nonlocal para, lst
+        if para:
+            out.append('<p>' + md_inline(' '.join(para), r) + '</p>')
+            para = []
+        if lst:
+            tag = lst[0]
+            out.append(f'<{tag}>' + ''.join(f'<li>{md_inline(x, r)}</li>' for x in lst[1]) + f'</{tag}>')
+            lst = None
+    for line in md.splitlines():
+        s = line.strip()
+        m = re.match(r'^\[\[joias:\s*(.+?)\]\]$', s)
+        if not s:
+            flush()
+        elif m:
+            flush()
+            ps = [BYREF[x.strip().upper()] for x in m.group(1).split(',') if x.strip().upper() in BYREF]
+            out.append(f'<div class="grid artgrid">{"".join(card(p, r) for p in ps)}</div>')
+        elif s.startswith('### '):
+            flush(); out.append(f'<h3>{md_inline(s[4:], r)}</h3>')
+        elif s.startswith('## '):
+            flush(); t = s[3:]
+            out.append(f'<h2 id="{re.sub(r"[^a-z0-9]+", "-", html.unescape(t).lower()).strip("-")[:60]}">{md_inline(t, r)}</h2>')
+        elif s.startswith('> '):
+            flush(); out.append(f'<blockquote>{md_inline(s[2:], r)}</blockquote>')
+        elif re.match(r'^[-*] ', s) or re.match(r'^\d+\. ', s):
+            tag = 'ul' if s[0] in '-*' else 'ol'
+            if para:
+                flush()
+            if not lst or lst[0] != tag:
+                flush(); lst = (tag, [])
+            lst[1].append(re.sub(r'^([-*]|\d+\.) ', '', s))
+        else:
+            if lst:
+                flush()
+            para.append(s)
+    flush()
+    return '\n'.join(out)
+
+def md_text(md):
+    t = re.sub(r'\[\[joias:\s*(.+?)\]\]', lambda m: 'Joias: ' + ', '.join(f'{x.strip()} {BYREF[x.strip().upper()]["name"]}' for x in m.group(1).split(',') if x.strip().upper() in BYREF), md)
+    def link(m):
+        href = m.group(2)
+        if href.startswith('joia:'):
+            href = f'{BASE}joia/{href[5:].strip().lower()}/'
+        elif href.startswith('colecao:'):
+            href = f'{BASE}catalogo/{href[8:].strip()}/'
+        elif href.startswith('guia:'):
+            href = f'{BASE}guia/#{href[5:].strip()}'
+        elif href.startswith('/'):
+            href = BASE + href[1:]
+        return f'[{m.group(1)}]({href})'
+    return re.sub(r'\[([^\]]+)\]\(([^)\s]+)\)', link, t)
+
+def art_card(a, r, lazy=True):
+    return (f'<a class="acard" href="{r}artigos/{a["slug"]}/"><span class="ph">{img(r, a["capa"], a["t"], lazy=lazy)}</span>'
+            f'<span class="ct">{e(a["cat"])} · <time datetime="{a["date"]}">{data_br(a["date"])}</time></span><h3>{e(a["t"])}</h3><p>{e(a["desc"])}</p></a>')
+
+def pin_image(a):
+    """Imagem vertical 1000x1500 para o Pinterest (gerada uma vez, se o Pillow estiver instalado)."""
+    dest = os.path.join(OUT, 'img', 'artigos', a['slug'] + '.jpg')
+    if os.path.exists(dest):
+        return True
+    try:
+        from PIL import Image, ImageDraw, ImageFont, ImageOps
+    except ImportError:
+        return False
+    fdir = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'fontes')
+    W, H, PH = 1000, 1500, 1000
+    im = Image.new('RGB', (W, H), '#073c3e')
+    photo = ImageOps.fit(Image.open(os.path.join(OUT, 'img', a['capa'] + '.jpg')).convert('RGB'), (W, PH), Image.LANCZOS)
+    im.paste(photo, (0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, PH, W, PH + 8], fill='#18cbcf')
+    title = ImageFont.truetype(os.path.join(fdir, 'Marcellus-Regular.ttf'), 76)
+    small = ImageFont.truetype(os.path.join(fdir, 'Jost.ttf'), 30)
+    try:
+        small.set_variation_by_axes([500])
+    except Exception:
+        pass
+    t = a['t'].split(':')[0] if len(a['t']) > 60 and ':' in a['t'] else a['t']
+    words, lines = t.split(), ['']
+    for w in words:
+        test = (lines[-1] + ' ' + w).strip()
+        if d.textlength(test, font=title) > W - 120:
+            lines.append(w)
+        else:
+            lines[-1] = test
+    lines = lines[:4]
+    y = PH + 50
+    d.text((60, y), a['cat'].upper(), font=small, fill='#18cbcf')
+    y += 56
+    for ln in lines:
+        d.text((60, y), ln, font=title, fill='white')
+        y += 90
+    d.text((60, H - 70), 'spherejoias.com.br', font=small, fill='#bfeeee')
+    logo = Image.open(os.path.join(OUT, 'img', 'logo-light.png')).convert('RGBA')
+    logo.thumbnail((90, 90))
+    im.paste(logo, (W - 60 - logo.width, H - 50 - logo.height), logo)
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    im.save(dest, quality=86, optimize=True, progressive=True)
+    return True
+
 # ---------- HOME ----------
 feat = ['CP08', 'DF01', 'JP01', 'RL02', 'CP10', 'PS16', 'DR06', 'PP02']
 pillars = [
@@ -166,6 +328,8 @@ pillars = [
     ('difusor', 'Aromaterapia', 'Difusores pessoais com pedra vulcânica: uma gota de óleo essencial e o aroma acompanha você o dia todo.', 'b52'),
     ('prata', 'Afeto e proteção', 'Chamadores de anjo, olho grego e o Colar Sol Eu te Amo: joias para presentear com significado.', 'c10'),
 ]
+home_arts = (('<section class="band soft"><div class="wrap"><div class="shead"><h2>Artigos</h2><p>Rituais, significados e ideias de presente. Um texto novo toda semana.</p></div><div class="agrid">'
+             + ''.join(art_card(a, r0) for a in ARTICLES[:3]) + '</div><p class="center"><a class="btn ghost" href="artigos/">Ver todos os artigos</a></p></div></section>') if ARTICLES else '')
 home = f'''
 <section class="hero"><div class="htxt">
   <p class="eyebrow">Joias de bem-estar</p>
@@ -195,6 +359,7 @@ home = f'''
 </div></section>
 
 {guide_block(GUIDES[0], r0)}
+{home_arts}
 
 <section class="band"><div class="wrap">
   <div class="shead"><h2>Como comprar</h2><p>Atendimento direto e pessoal, pelo WhatsApp ou pelo Instagram.</p></div>
@@ -265,6 +430,7 @@ for p in PRODUCTS:
     gs = [g for g in gs if p['ref'] in g['lbl']] or gs
     thumbs = ''.join(f'<button type="button" aria-pressed="{"true" if i == 0 else "false"}" data-src="{r}img/{x}.jpg" aria-label="Foto {i+1}">{img(r, x, "")}</button>' for i, x in enumerate(p['imgs'])) if len(p['imgs']) > 1 else ''
     guide = ''.join(f'<a class="glink" href="{r}guia/#{g["id"]}"><b>{e(g["kick"])}</b>{e(g["t"])} →</a>' for g in gs)
+    guide += ''.join(f'<a class="glink" href="{r}artigos/{a["slug"]}/"><b>Artigo</b>{e(a["t"])} →</a>' for a in [a for a in ARTICLES if p['ref'] in a['refs']][:2])
     purl = f'{BASE}joia/{p["slug"]}/'
     ld = {"@type": "Product", "@id": purl + '#product', "url": purl, "name": p['name'], "sku": p['ref'], "mpn": p['ref'], "description": p['desc'], "material": p['mat'],
           "image": [f'{BASE}img/{x}.jpg' for x in p['imgs']], "brand": {"@type": "Brand", "name": "SPHERE Joias"}, "manufacturer": {"@id": ORG_ID},
@@ -312,6 +478,76 @@ howtos = [{'@type': 'HowTo', '@id': f'{BASE}guia/#{g["id"]}', 'name': g['t'], 'd
            'about': g['lbl'], 'step': [{'@type': 'HowToStep', 'position': i + 1, 'name': a, 'text': b} for i, (a, b) in enumerate(g['s'])]} for g in GUIDES]
 urls.append(page('guia/index.html', 'Guia de uso e cuidados', 'Como usar japamalas, difusores pessoais, relicários e pulseiras, e como cuidar das suas joias.', gbody, 'guia/',
                  crumbs=[('Guia de uso', 'guia/')], ld=howtos))
+
+# ---------- ARTIGOS (páginas) ----------
+shutil.rmtree(os.path.join(OUT, 'artigos'), ignore_errors=True)
+ART_URLS = []
+for i, a in enumerate(ARTICLES):
+    r = '../../'
+    a['pin'] = pin_image(a)
+    words = len(re.sub(r'\[\[.*?\]\]|[#*>\[\]()]', ' ', a['md']).split())
+    mins = max(2, round(words / 200))
+    ps = [BYREF[x] for x in a['refs']]
+    more = [x for x in ARTICLES if x is not a][:3]
+    aurl = f'{BASE}artigos/{a["slug"]}/'
+    msg = wa(f'Olá! Li o artigo "{a["t"]}" no site e quero saber mais.')
+    body = f'''
+<article class="band post"><div class="wrap narrow">
+  <p class="crumbs"><a href="{r}">Início</a> / <a href="{r}artigos/">Artigos</a> / {e(a["cat"])}</p>
+  <p class="eyebrow">{e(a["cat"])}</p>
+  <h1>{e(a["t"])}</h1>
+  <p class="lead">{e(a["desc"])}</p>
+  <p class="pmeta">Por SPHERE Joias · <time datetime="{a["date"]}">{data_br(a["date"])}</time> · {mins} min de leitura</p>
+  <figure class="pcover">{img(r, a["capa"], a["t"], lazy=False)}</figure>
+  <div class="prose">
+{md_html(a["md"], r)}
+  </div>
+  <div class="cta-box"><div><h2>Gostou de alguma joia?</h2><p>Mande o código da peça e respondemos com preço, disponibilidade e prazo.</p></div><div class="ctas"><a class="btn wab" href="{e(msg)}" target="_blank" rel="noopener">{WA_ICON}WhatsApp</a><a class="btn ghost light" href="{r}orcamento/{"?add=" + ",".join(a["refs"][:1]) if a["refs"] else ""}">Montar orçamento</a></div></div>
+  {f'<p class="ptags">{"".join(f"<span>{e(t)}</span>" for t in a["tags"])}</p>' if a["tags"] else ''}
+</div></article>
+{f"""<section class="band soft"><div class="wrap"><div class="shead"><h2>Joias deste artigo</h2></div><div class="grid">{"".join(card(p, r) for p in ps[:8])}</div></div></section>""" if ps and '[[joias:' not in a['md'] else ''}
+{f"""<section class="band"><div class="wrap"><div class="shead"><h2>Leia também</h2></div><div class="agrid">{"".join(art_card(x, r) for x in more)}</div></div></section>""" if more else ''}'''
+    ld = {'@type': 'BlogPosting', '@id': aurl + '#article', 'url': aurl, 'headline': a['t'][:110], 'description': a['desc'], 'inLanguage': 'pt-BR',
+          'image': [f'{BASE}img/{a["capa"]}.jpg'] + ([f'{BASE}img/artigos/{a["slug"]}.jpg'] if a['pin'] else []),
+          'datePublished': a['date'].isoformat(), 'dateModified': a['date'].isoformat(), 'author': {'@id': ORG_ID}, 'publisher': {'@id': ORG_ID},
+          'mainEntityOfPage': {'@id': aurl + '#webpage'}, 'isPartOf': {'@id': BASE + 'artigos/#blog'}, 'articleSection': a['cat'], 'keywords': ', '.join(a['tags']),
+          'wordCount': words, 'mentions': [{'@id': f'{BASE}joia/{p["slug"]}/#product', '@type': 'Product', 'name': p['name'], 'url': f'{BASE}joia/{p["slug"]}/'} for p in ps]}
+    ART_URLS.append(page(f'artigos/{a["slug"]}/index.html', a['t'], a['desc'], body, 'artigos/', og_img=f'img/{a["capa"]}.jpg', og_type='article', ld=[ld],
+                         crumbs=[('Artigos', 'artigos/'), (a['t'], f'artigos/{a["slug"]}/')],
+                         extra_head=f'\n<meta property="article:published_time" content="{a["date"]}"><meta property="article:section" content="{e(a["cat"])}">'))
+r = '../'
+blog = f'''
+<section class="band phead"><div class="wrap">
+  <p class="crumbs"><a href="../">Início</a> / Artigos</p>
+  <h1>Artigos</h1>
+  <p class="lead">Rituais de bem-estar, significado das pedras, aromaterapia e ideias de presente. Um texto novo toda semana.</p>
+</div></section>
+<section class="band tight"><div class="wrap">
+  {f'<div class="agrid">{"".join(art_card(a, r, i > 2) for i, a in enumerate(ARTICLES))}</div>' if ARTICLES else '<p class="lead">O primeiro artigo sai em breve.</p>'}
+  <p class="center small"><a href="feed.xml">Assinar por RSS</a></p>
+</div></section>'''
+urls.append(page('artigos/index.html', 'Artigos', 'Artigos da SPHERE Joias sobre japamala, aromaterapia, pedras naturais, chamador de anjo e presentes com significado.', blog, 'artigos/',
+                 crumbs=[('Artigos', 'artigos/')], ld=[{'@type': 'Blog', '@id': BASE + 'artigos/#blog', 'url': BASE + 'artigos/', 'name': 'Artigos SPHERE Joias', 'inLanguage': 'pt-BR', 'publisher': {'@id': ORG_ID},
+                 'blogPost': [{'@id': f'{BASE}artigos/{a["slug"]}/#article'} for a in ARTICLES]}]))
+urls += ART_URLS
+# RSS (também usado pelo Pinterest para publicar cada artigo como Pin)
+from email.utils import format_datetime
+def rss_item(a):
+    pin = f'img/artigos/{a["slug"]}.jpg' if a['pin'] else f'img/{a["capa"]}.jpg'
+    size = os.path.getsize(os.path.join(OUT, pin))
+    when = format_datetime(datetime.datetime.combine(a['date'], datetime.time(9, 0), tzinfo=datetime.timezone(datetime.timedelta(hours=-3))))
+    link = f'{BASE}artigos/{a["slug"]}/'
+    desc = f'<p><img src="{BASE}{pin}" alt="{e(a["t"])}"></p><p>{e(a["desc"])}</p>'
+    return (f'<item><title>{e(a["t"])}</title><link>{link}</link><guid isPermaLink="true">{link}</guid><pubDate>{when}</pubDate>'
+            f'<category>{e(a["cat"])}</category><description><![CDATA[{desc}]]></description>'
+            f'<enclosure url="{BASE}{pin}" length="{size}" type="image/jpeg"/><media:content url="{BASE}{pin}" medium="image" type="image/jpeg"/></item>\n')
+os.makedirs(os.path.join(OUT, 'artigos'), exist_ok=True)
+open(os.path.join(OUT, 'artigos', 'feed.xml'), 'w', encoding='utf8').write(
+    '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">\n<channel>'
+    f'<title>Artigos SPHERE Joias</title><link>{BASE}artigos/</link><description>Joias de bem-estar: japamala, aromaterapia, pedras naturais e presentes com significado.</description>'
+    f'<language>pt-br</language><atom:link href="{BASE}artigos/feed.xml" rel="self" type="application/rss+xml"/>'
+    f'<image><url>{BASE}img/logo-dark.png</url><title>Artigos SPHERE Joias</title><link>{BASE}artigos/</link></image>\n'
+    + ''.join(rss_item(a) for a in ARTICLES[:30]) + '</channel></rss>\n')
 
 # ---------- SOBRE ----------
 sobre = f'''
@@ -450,7 +686,7 @@ nf = f'''<section class="band phead"><div class="wrap"><h1>Página não encontra
 page('404.html', 'Página não encontrada', 'Página não encontrada.', nf)
 # 404 is served at any depth: make its links absolute
 s = open(os.path.join(OUT, '404.html'), encoding='utf8').read()
-for a in ('href="assets/', 'src="assets/', 'href="favicon', 'src="img/', 'href="catalogo/', 'href="guia/', 'href="sobre/', 'href="contato/'):
+for a in ('href="assets/', 'src="assets/', 'href="favicon', 'src="img/', 'href="catalogo/', 'href="guia/', 'href="sobre/', 'href="contato/', 'href="artigos/', 'href="orcamento/'):
     s = s.replace(a, a.replace('"', '"' + BASE, 1))
 s = s.replace('href="./"', f'href="{BASE}"').replace('<a href="">', f'<a href="{BASE}">')
 open(os.path.join(OUT, '404.html'), 'w', encoding='utf8').write(s)
@@ -476,8 +712,10 @@ L = [f'# SPHERE Joias', '', f'> {INTRO}', '',
      f'- [Orçamento]({BASE}orcamento/): monte a lista de joias e envie pelo WhatsApp',
      f'- [Como comprar]({BASE}contato/): passo a passo e perguntas frequentes',
      f'- [Guia de uso e cuidados]({BASE}guia/): como usar japamala, difusor, relicário, pulseiras e como cuidar das joias',
-     f'- [Sobre]({BASE}sobre/): quem é a SPHERE', f'- [Instagram]({IG})', '', '## Coleções']
+     f'- [Artigos]({BASE}artigos/): textos semanais sobre japamala, aromaterapia, pedras naturais e presentes', f'- [Sobre]({BASE}sobre/): quem é a SPHERE', f'- [Instagram]({IG})', '', '## Coleções']
 L += [f'- [{c["name"]}]({BASE}catalogo/{c["id"]}/): {c["intro"]}' for c in C]
+if ARTICLES:
+    L += ['', '## Artigos'] + [f'- [{a["t"]}]({BASE}artigos/{a["slug"]}/): {a["desc"]}' for a in ARTICLES]
 L += ['', '## Mais detalhes', f'- [Catálogo completo em texto]({BASE}llms-full.txt): todas as joias com código, material e descrição, guias e perguntas frequentes']
 open(os.path.join(OUT, 'llms.txt'), 'w', encoding='utf8').write('\n'.join(L) + '\n')
 F = [f'# SPHERE Joias: catálogo completo', '', f'> {INTRO}', '', f'Site: {BASE}', f'Instagram: {IG}', f'Atendimento: WhatsApp ({WA}) e direct do Instagram ({DM})', 'Preços: sob consulta.', '']
@@ -490,6 +728,8 @@ F += ['## Guia de uso e cuidados', '']
 for g in GUIDES:
     F += [f'### {g["t"]} ({g["lbl"]})', g['lead']] + [f'{i+1}. {a}: {b}' for i, (a, b) in enumerate(g['s'])] + [g['small'], '']
 F += ['## Perguntas frequentes', ''] + [f'**{q}**\n{a}\n' for q, a in faq]
+for a in ARTICLES:
+    F += [f'## Artigo: {a["t"]}', f'Publicado em {data_br(a["date"])} · {BASE}artigos/{a["slug"]}/', '', md_text(a['md']), '']
 F += ['## Observação', 'As cores das pedras naturais variam de uma peça para outra. Os significados das pedras e dos óleos são associações tradicionais, não promessas terapêuticas.']
 open(os.path.join(OUT, 'llms-full.txt'), 'w', encoding='utf8').write('\n'.join(F) + '\n')
 print(len(urls), 'páginas')
