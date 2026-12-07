@@ -17,7 +17,7 @@ WA = wa()
 # Medição: Google Analytics 4 (ga) e, quando houver, Google Ads (id AW-... e rótulos das conversões)
 GA_ID = 'G-P8VT9YV1HW'
 # Área de vendedores (Firebase: login + Firestore). Vazio = página mostra "em configuração".
-FIREBASE = {'apiKey': '', 'authDomain': '', 'projectId': '', 'appId': ''}
+FIREBASE = {'apiKey': 'AIzaSyD1NXrxSEyFNpcihy1uZ2NpYU_-T5t6ZvY', 'authDomain': 'sphere-joias-vendedores.firebaseapp.com', 'projectId': 'sphere-joias-vendedores', 'appId': '1:840455687960:web:ade596f874a4bbc1cd986d'}
 ADS = {'id': '', 'whatsapp': '', 'orcamento': '', 'instagram': ''}
 def ads_head():
     first = GA_ID or ADS['id']

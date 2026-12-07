@@ -5,7 +5,7 @@
  *   para quem é novo, o script cria o acesso e manda o e-mail de convite para criar a senha.
  * Roda sozinho a cada 10 minutos e quando a planilha muda. Menu: SPHERE > Atualizar área de vendedores.
  */
-const CFG = { projeto: '', apiKey: '', site: 'https://spherejoias.com.br/vendedores/' };
+const CFG = { projeto: 'sphere-joias-vendedores', apiKey: 'AIzaSyD1NXrxSEyFNpcihy1uZ2NpYU_-T5t6ZvY', site: 'https://spherejoias.com.br/vendedores/' };
 const ABA_TABELA = 'Tabela de preços', ABA_VEND = 'Vendedores', LINHA_TITULOS = 4;
 
 function onOpen() {

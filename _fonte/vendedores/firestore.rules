@@ -5,6 +5,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function vendedor() {
       return request.auth != null && request.auth.token.email != null
+        && request.auth.token.email_verified == true
         && request.auth.token.email.lower() in get(/databases/$(database)/documents/privado/acesso).data.emails;
     }
     match /privado/catalogo {
