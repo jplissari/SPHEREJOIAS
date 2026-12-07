@@ -289,3 +289,22 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .resumo pre{margin:0;white-space:pre-wrap;font:300 15px/1.6 Jost,sans-serif;color:var(--ink)}
 @media(max-width:860px){.orc{grid-template-columns:1fr}.resumo{position:static;order:-1;display:none}}
 @media(max-width:520px){.orc .row2{grid-template-columns:1fr}.item{grid-template-columns:48px minmax(0,1fr) 64px 36px;gap:8px}.item img{width:48px;height:48px}.orc fieldset{padding:16px 14px}}
+
+/* oferta da hora */
+.oferta{display:grid;grid-template-columns:minmax(0,340px) 1fr;gap:clamp(20px,4vw,56px);align-items:center;background:linear-gradient(135deg,var(--soft) 0%,#fff 70%);border:1px solid var(--line);padding:clamp(16px,3vw,32px)}
+.ofpic{position:relative;display:block}
+.ofpic img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}
+.ighint{position:absolute;right:10px;top:10px;background:rgba(7,60,62,.82);color:#fff;font-size:13px;padding:5px 10px}
+.oftxt .eyebrow{color:#b8322a;font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:13px;margin:0 0 10px}
+.oftxt .eyebrow::before{content:"🎄 "}
+.ofo{font-size:clamp(28px,4vw,44px);color:var(--dark)}
+.ofn{font-size:19px;margin:12px 0 4px}
+.ofn a{color:var(--deep);font-weight:500;text-decoration:none}
+.oft{color:var(--mute);margin:0 0 20px}
+.oftxt .ctas{display:flex;flex-wrap:wrap;gap:10px}
+.ofclock{margin:18px 0 8px;font-size:14.5px;color:var(--mute)}
+.ofclock b{font-variant-numeric:tabular-nums;color:var(--dark);font-weight:600}
+.ofdots{display:flex;gap:6px}
+.ofdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.ofdots i.on{background:var(--teal)}
+@media (max-width:700px){.oferta{grid-template-columns:1fr}.ofpic{max-width:320px;margin-inline:auto}}

@@ -112,3 +112,31 @@
     update();
   }
 })();
+
+/* Oferta da hora (página inicial): muda a cada hora cheia, até a data de fim */
+(() => {
+  const D = window.SPHERE_OFERTAS, box = document.getElementById('oferta');
+  if (!D || !box || !D.of.length) return;
+  const fim = new Date(D.fim).getTime(), $ = (s) => box.querySelector(s);
+  let cur = -1;
+  const show = () => {
+    const now = Date.now();
+    if (now > fim) { box.hidden = true; return false; }
+    const h = Math.floor(now / 3600000), i = h % D.of.length, o = D.of[i];
+    if (i !== cur) {
+      cur = i;
+      $('.ofpic').href = o.p; $('.ofp').href = o.p;
+      $('.ofpic img').src = o.i; $('.ofpic img').alt = o.n;
+      $('.ofo').textContent = o.o;
+      $('.ofn a').textContent = o.n; $('.ofn a').href = o.l;
+      $('.oft').textContent = o.t;
+      $('.ofw').href = o.w;
+      $('.ofdots').innerHTML = D.of.map((_, k) => '<i' + (k === i ? ' class="on"' : '') + '></i>').join('');
+      box.hidden = false;
+    }
+    const left = Math.max(0, (h + 1) * 3600000 - now), m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
+    $('.ofcd').textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    return true;
+  };
+  if (show()) setInterval(show, 1000);
+})();

@@ -111,6 +111,37 @@ def guide_block(g, r, flip=False, link_cat=True):
 
 urls = []
 r0 = ''
+# ---------- OFERTA DA HORA ----------
+def oferta_block():
+    fp = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'ofertas.json')
+    if not os.path.exists(fp):
+        return ''
+    O = json.load(open(fp, encoding='utf8'))
+    lst = []
+    for o in O['ofertas']:
+        p = BYREF.get(o.get('ref') or '')
+        nome = o.get('nome') or (p['name'] if p else '')
+        link = o.get('link') or (f'joia/{p["ref"].lower()}/' if p else 'catalogo/')
+        msg = f'Olá! Vi a oferta da hora no site: {o["oferta"]} – {nome}' + (f' ({p["ref"]})' if p else '') + '. Ainda está valendo?'
+        lst.append({'n': nome, 'o': o['oferta'], 't': o['texto'], 'i': f'img/ofertas/{o["img"]}.jpg', 'p': o.get('post') or IG, 'l': link, 'w': wa(msg)})
+    data = json.dumps({'fim': O['fim'], 'of': lst}, ensure_ascii=False)
+    return f'''
+<section class="band tight oferta-band" id="oferta" hidden><div class="wrap">
+  <div class="oferta">
+    <a class="ofpic" href="" target="_blank" rel="noopener"><img src="" alt="" width="540" height="675"><span class="ighint">Ver no Instagram</span></a>
+    <div class="oftxt">
+      <p class="eyebrow">{e(O["titulo"])}</p>
+      <h2 class="ofo"></h2>
+      <p class="ofn"><a href=""></a></p>
+      <p class="oft"></p>
+      <div class="ctas"><a class="btn wab ofw" href="" target="_blank" rel="noopener">Quero esta oferta</a><a class="btn ghost ofp" href="" target="_blank" rel="noopener">Ver o post</a></div>
+      <p class="ofclock">Muda em <b class="ofcd">--:--</b> · a cada hora uma oferta nova até o Natal</p>
+      <div class="ofdots" aria-hidden="true"></div>
+    </div>
+  </div>
+</div></section>
+<script>window.SPHERE_OFERTAS={data};</script>'''
+
 # ---------- HOME ----------
 feat = ['CP08', 'DF01', 'JP01', 'RL02', 'CP10', 'PS16', 'DR06', 'PP02']
 pillars = [
@@ -129,7 +160,7 @@ home = f'''
   <div class="hmain">{img(r0, "b37", "Modelo usando colar difusor dourado com pedra vulcânica", lazy=False)}</div>
   <div class="hstrip">{img(r0, "b30", "Japamala de amazonita", lazy=False)}{img(r0, "b20", "Mix de pulseiras de pedras naturais")}{img(r0, "b65", "Modelo usando colar relicário com olho de tigre")}</div>
 </div></section>
-
+{oferta_block()}
 <section class="band"><div class="wrap">
   <div class="shead"><h2>Três jeitos de se cuidar</h2><p>Cada coleção nasceu de um ritual simples: respirar, sentir um aroma, lembrar de alguém. A joia é o lembrete que fica com você.</p></div>
   <div class="pillars">{''.join(f'<a class="pillar" href="catalogo/{cid}/">{img(r0, im, t)}<div><h3>{t}</h3><p>{d}</p><span class="link">Ver coleção →</span></div></a>' for cid, t, d, im in pillars)}</div>
