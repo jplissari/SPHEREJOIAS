@@ -1,0 +1,17 @@
+rules_version = '2';
+// Área de vendedores SPHERE: só quem está na lista privado/acesso lê a tabela.
+// Ninguém grava pelo site: os dados chegam pelo script da planilha (credencial do dono do projeto).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function vendedor() {
+      return request.auth != null && request.auth.token.email != null
+        && request.auth.token.email.lower() in get(/databases/$(database)/documents/privado/acesso).data.emails;
+    }
+    match /privado/catalogo {
+      allow get: if vendedor();
+    }
+    match /{doc=**} {
+      allow read, write: if false;
+    }
+  }
+}
