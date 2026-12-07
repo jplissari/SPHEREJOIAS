@@ -176,21 +176,22 @@ def oferta_block():
         nome = o.get('nome') or (p['name'] if p else '')
         link = o.get('link') or (f'joia/{p["ref"].lower()}/' if p else 'catalogo/')
         msg = f'Olá! Vi a oferta da hora no site: {o["oferta"]} – {nome}' + (f' ({p["ref"]})' if p else '') + '. Ainda está valendo?'
-        lst.append({'n': nome, 'o': o['oferta'], 't': o['texto'], 'i': f'img/ofertas/{o["img"]}.jpg', 'p': o.get('post') or IG, 'l': link, 'w': 'orcamento/' + (f'?add={p["ref"]}' if p else '')})
+        lst.append({'n': nome, 'o': o['oferta'], 't': o['texto'], 'i': f'img/ofertas/{o["img"]}.jpg', 'p': o.get('post') or '', 'l': link, 'r': p['ref'] if p else '', 'w': 'orcamento/' + (f'?add={p["ref"]}' if p else '')})
     data = json.dumps({'fim': O['fim'], 'of': lst}, ensure_ascii=False)
     return f'''
 <section class="band tight oferta-band" id="oferta" hidden><div class="wrap">
   <div class="oferta">
-    <a class="ofpic" href="" target="_blank" rel="noopener"><img src="" alt="" width="540" height="675"><span class="ighint">Ver no Instagram</span></a>
+    <a class="ofpic" href=""><img src="" alt="" width="540" height="675"><span class="ighint">Ver no Instagram</span></a>
     <div class="oftxt">
       <p class="eyebrow">{e(O["titulo"])}</p>
       <h2 class="ofo"></h2>
       <p class="ofn"><a href=""></a></p>
       <p class="oft"></p>
-      <div class="ctas"><a class="btn ofw" href="">Quero esta oferta</a><a class="btn ghost ofp" href="" target="_blank" rel="noopener">Ver o post</a></div>
-      <p class="ofcod">🎁 Pegue o <b>código da promoção</b> no post do Instagram e digite no orçamento: vale o desconto e o envio com preço especial.</p>
+      <p class="ofurg">⏳ Esta oferta muda em <b class="ofcd">--:--</b></p>
+      <div class="ctas"><a class="btn big ofw" href="">Quero esta oferta</a><a class="btn ghost ofp" href="" target="_blank" rel="noopener" hidden>Ver o post</a></div>
+      <p class="ofcod">Clique em <b>Quero esta oferta</b> antes que ela mude: a oferta fica garantida no seu orçamento, com <b>envio com preço especial</b>.</p>
       <p class="ofprazo">🚚 {e(O.get("prazo",""))}</p>
-      <p class="ofclock">Muda em <b class="ofcd">--:--</b> · a cada hora uma oferta nova</p>
+      <p class="ofclock">A cada hora, uma oferta nova</p>
       <div class="ofdots" aria-hidden="true"></div>
     </div>
   </div>
@@ -635,6 +636,7 @@ orc = f'''
     </fieldset>
     <fieldset><legend>3. Detalhes</legend>
       <label class="check"><input type="checkbox" name="presente"> É para presente (embalagem especial)</label>
+      <div class="ofgar" id="ofgar" hidden>🎄 <span>Oferta da hora garantida: <b></b></span><button type="button" class="linkbtn">remover</button></div>
       <div class="cupom"><label>Código promocional<span class="cupin"><input name="cupom" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Digite o código do post"><button type="button" class="btn ghost" id="cupok">Aplicar</button></span></label>
         <p class="cupmsg" id="cupmsg" role="status" hidden></p>
         <label class="check envio" id="envio" hidden><input type="checkbox" name="envio" checked> <span><b>ENVIO COM PREÇO ESPECIAL</b><small>Liberado pelo código de Natal. O valor do frete é confirmado no atendimento.</small></span></label>

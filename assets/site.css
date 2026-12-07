@@ -375,3 +375,11 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 /* Atalho discreto para a área de vendedores, ao lado do WhatsApp flutuante */
 .vendfloat{position:fixed;right:calc(max(18px,env(safe-area-inset-right,0px)) + 66px);bottom:calc(26px + env(safe-area-inset-bottom,0px));z-index:9;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--deep);border:1px solid var(--line);display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.14);transition:transform .2s,background .2s,color .2s}
 .vendfloat:hover{transform:scale(1.07);background:var(--deep);color:#fff}
+.ofurg{margin:0 0 14px;font-size:18px;color:#b8322a;font-weight:500}
+.ofurg b{font-variant-numeric:tabular-nums;font-size:22px}
+.oferta.ultimos .ofurg{animation:pulsa 1s ease-in-out infinite alternate}
+@keyframes pulsa{from{opacity:1}to{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.oferta.ultimos .ofurg{animation:none}}
+.oftxt .btn.big{font-size:17px;padding:16px 30px}
+.ofgar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#eafaf0;border:1px solid #9fdcb5;padding:12px 14px;margin:14px 0 4px;color:#137a3a}
+.ofgar b{color:var(--dark)}
