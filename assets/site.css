@@ -321,6 +321,28 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .check.envio small{color:var(--mute);font-size:13.5px}
 .ofcod{margin:18px 0 0;color:var(--ink)}
 .ofcod+.ofprazo{margin-top:6px}
+/* Área de vendedores */
+.vbox{max-width:440px;margin:0 auto;display:grid;gap:14px}
+.vbox label{display:grid;gap:6px;font-weight:500}
+.vbox input,.vfiltro input,.vfiltro select{font:400 16px Jost,sans-serif;padding:12px 14px;border:1px solid var(--line);background:#fff;color:var(--ink);width:100%}
+.vbox .err,#v-semacesso{margin:0}
+.linkbtn{background:none;border:0;padding:0;color:var(--deep);text-decoration:underline;font:inherit;cursor:pointer}
+.vtop{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.vtop p{margin:0}
+.vfiltro{display:grid;grid-template-columns:2fr 1fr auto;gap:12px;align-items:center;margin-bottom:10px}
+.vfiltro .check{display:flex;gap:8px;align-items:center;justify-content:flex-start;white-space:nowrap}
+.vfiltro input[type=checkbox]{width:auto;padding:0}
+.vresumo{color:var(--mute);margin:0 0 14px}
+.vlista{display:grid;gap:10px}
+.vitem{display:grid;grid-template-columns:84px 1fr auto;gap:16px;align-items:center;border:1px solid var(--line);padding:10px;background:#fff}
+.vitem img,.vitem .nofoto{width:84px;height:84px;object-fit:cover;background:var(--soft)}
+.vitem h3{font-size:19px;margin:2px 0}
+.vitem p{margin:0;color:var(--mute);font-size:14.5px}
+.vref{font:600 12.5px Jost,sans-serif;letter-spacing:.06em;color:var(--deep);text-transform:uppercase}
+.vnum{text-align:right;display:grid;gap:4px}
+.vnum b{font:600 19px Jost,sans-serif}
+.vnum .ok{color:#137a3a;font-size:14px}.vnum .zero{color:#a33;font-size:14px}
+@media (max-width:640px){.vfiltro{grid-template-columns:1fr}.vitem{grid-template-columns:64px 1fr}.vitem img,.vitem .nofoto{width:64px;height:64px}.vnum{grid-column:2;text-align:left;display:flex;gap:12px;align-items:baseline}}
 /* artigos */
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:34px 24px}
 .acard{display:flex;flex-direction:column;text-decoration:none;color:var(--ink)}
