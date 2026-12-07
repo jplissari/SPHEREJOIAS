@@ -89,15 +89,34 @@
       const add = (k, v) => { v = (v || '').trim(); if (v) L.push(`${k}: ${v}`); };
       add('Nome', f.get('nome')); add('Cidade', f.get('cidade')); add('CEP', f.get('cep')); add('Entrega', f.get('entrega'));
       if (f.get('presente')) L.push('Para presente: sim');
+      if (cupomOk) { L.push(`Código promocional: ${cupomOk} (oferta de Natal)`); if (f.get('envio')) L.push('Envio: ENVIO COM PREÇO ESPECIAL'); }
       add('Observações', f.get('obs'));
       return L.join('\n');
     };
     const update = () => { prev.textContent = msg(); save(); };
+    // código promocional: compara o hash SHA-256, dentro do prazo
+    let cupomOk = '';
+    const PR = SPHERE.promo, cin = form.elements.cupom, cmsg = document.getElementById('cupmsg'), envio = document.getElementById('envio');
+    const setCupom = (ok, text) => { cmsg.hidden = !text; cmsg.textContent = text || ''; cmsg.className = 'cupmsg' + (ok ? ' ok' : ' bad'); envio.hidden = !ok; update(); };
+    const checar = async (quiet) => {
+      const v = (cin.value || '').trim().toUpperCase().replace(/\s+/g, '');
+      cupomOk = '';
+      if (!v) return setCupom(false, '');
+      if (!PR || Date.now() > new Date(PR.fim).getTime()) return setCupom(false, 'Este código já expirou. Fale com a gente pelo WhatsApp.');
+      let h = '';
+      try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)); h = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch {}
+      if (h === PR.h) { cupomOk = v; try { localStorage.setItem(KEY + '-cupom', v); } catch {} return setCupom(true, '✓ Código aplicado: oferta de Natal garantida. ' + (PR.prazo || '')); }
+      if (!quiet) setCupom(false, 'Código não encontrado. Confira no post do Instagram.');
+    };
+    document.getElementById('cupok').addEventListener('click', () => checar(false));
+    cin.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); checar(false); } });
+    cin.addEventListener('input', () => { if (cupomOk) { cupomOk = ''; setCupom(false, ''); } });
     const saved = load().filter(r => P[r.ref]);
     const qs = new URLSearchParams(location.search).get('add');
     if (qs && P[qs] && !saved.some(r => r.ref === qs)) saved.push({ ref: qs, q: 1 });
     saved.length ? saved.forEach(r => addRow(r.ref, r.q)) : addRow();
     if (qs) history.replaceState(null, '', location.pathname);
+    try { const c = localStorage.getItem(KEY + '-cupom'); if (c) { cin.value = c; checar(true); } } catch {}
     document.getElementById('add').addEventListener('click', () => { addRow().focus(); update(); });
     form.addEventListener('input', update);
     form.addEventListener('submit', ev => {
@@ -111,4 +130,32 @@
     });
     update();
   }
+})();
+
+/* Oferta da hora (página inicial): muda a cada hora cheia, até a data de fim */
+(() => {
+  const D = window.SPHERE_OFERTAS, box = document.getElementById('oferta');
+  if (!D || !box || !D.of.length) return;
+  const fim = new Date(D.fim).getTime(), $ = (s) => box.querySelector(s);
+  let cur = -1;
+  const show = () => {
+    const now = Date.now();
+    if (now > fim) { box.hidden = true; return false; }
+    const h = Math.floor(now / 3600000), i = h % D.of.length, o = D.of[i];
+    if (i !== cur) {
+      cur = i;
+      $('.ofpic').href = o.p; $('.ofp').href = o.p;
+      $('.ofpic img').src = o.i; $('.ofpic img').alt = o.n;
+      $('.ofo').textContent = o.o;
+      $('.ofn a').textContent = o.n; $('.ofn a').href = o.l;
+      $('.oft').textContent = o.t;
+      $('.ofw').href = o.w;
+      $('.ofdots').innerHTML = D.of.map((_, k) => '<i' + (k === i ? ' class="on"' : '') + '></i>').join('');
+      box.hidden = false;
+    }
+    const left = Math.max(0, (h + 1) * 3600000 - now), m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
+    $('.ofcd').textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    return true;
+  };
+  if (show()) setInterval(show, 1000);
 })();

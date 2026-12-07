@@ -111,6 +111,39 @@ def guide_block(g, r, flip=False, link_cat=True):
 
 urls = []
 r0 = ''
+# ---------- OFERTA DA HORA ----------
+def oferta_block():
+    fp = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'ofertas.json')
+    if not os.path.exists(fp):
+        return ''
+    O = json.load(open(fp, encoding='utf8'))
+    lst = []
+    for o in O['ofertas']:
+        p = BYREF.get(o.get('ref') or '')
+        nome = o.get('nome') or (p['name'] if p else '')
+        link = o.get('link') or (f'joia/{p["ref"].lower()}/' if p else 'catalogo/')
+        msg = f'Olá! Vi a oferta da hora no site: {o["oferta"]} – {nome}' + (f' ({p["ref"]})' if p else '') + '. Ainda está valendo?'
+        lst.append({'n': nome, 'o': o['oferta'], 't': o['texto'], 'i': f'img/ofertas/{o["img"]}.jpg', 'p': o.get('post') or IG, 'l': link, 'w': 'orcamento/' + (f'?add={p["ref"]}' if p else '')})
+    data = json.dumps({'fim': O['fim'], 'of': lst}, ensure_ascii=False)
+    return f'''
+<section class="band tight oferta-band" id="oferta" hidden><div class="wrap">
+  <div class="oferta">
+    <a class="ofpic" href="" target="_blank" rel="noopener"><img src="" alt="" width="540" height="675"><span class="ighint">Ver no Instagram</span></a>
+    <div class="oftxt">
+      <p class="eyebrow">{e(O["titulo"])}</p>
+      <h2 class="ofo"></h2>
+      <p class="ofn"><a href=""></a></p>
+      <p class="oft"></p>
+      <div class="ctas"><a class="btn ofw" href="">Quero esta oferta</a><a class="btn ghost ofp" href="" target="_blank" rel="noopener">Ver o post</a></div>
+      <p class="ofcod">🎁 Pegue o <b>código da promoção</b> no post do Instagram e digite no orçamento: vale o desconto e o envio com preço especial.</p>
+      <p class="ofprazo">🚚 {e(O.get("prazo",""))}</p>
+      <p class="ofclock">Muda em <b class="ofcd">--:--</b> · a cada hora uma oferta nova</p>
+      <div class="ofdots" aria-hidden="true"></div>
+    </div>
+  </div>
+</div></section>
+<script>window.SPHERE_OFERTAS={data};</script>'''
+
 # ---------- HOME ----------
 feat = ['CP08', 'DF01', 'JP01', 'RL02', 'CP10', 'PS16', 'DR06', 'PP02']
 pillars = [
@@ -129,7 +162,7 @@ home = f'''
   <div class="hmain">{img(r0, "b37", "Modelo usando colar difusor dourado com pedra vulcânica", lazy=False)}</div>
   <div class="hstrip">{img(r0, "b30", "Japamala de amazonita", lazy=False)}{img(r0, "b20", "Mix de pulseiras de pedras naturais")}{img(r0, "b65", "Modelo usando colar relicário com olho de tigre")}</div>
 </div></section>
-
+{oferta_block()}
 <section class="band"><div class="wrap">
   <div class="shead"><h2>Três jeitos de se cuidar</h2><p>Cada coleção nasceu de um ritual simples: respirar, sentir um aroma, lembrar de alguém. A joia é o lembrete que fica com você.</p></div>
   <div class="pillars">{''.join(f'<a class="pillar" href="catalogo/{cid}/">{img(r0, im, t)}<div><h3>{t}</h3><p>{d}</p><span class="link">Ver coleção →</span></div></a>' for cid, t, d, im in pillars)}</div>
@@ -294,6 +327,9 @@ contato = f'''
 urls.append(page('contato/index.html', 'Como comprar', 'Como comprar uma joia SPHERE: escolha a peça, envie o código no Instagram e receba preço e prazo.', contato, 'contato/'))
 
 # ---------- ORÇAMENTO ----------
+import hashlib
+_OF = json.load(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'ofertas.json'), encoding='utf8'))
+PROMO = json.dumps({'h': hashlib.sha256(_OF['codigo'].strip().upper().encode()).hexdigest(), 'fim': _OF['fim'], 'prazo': _OF.get('prazo', '')}, ensure_ascii=False) if _OF.get('codigo') else 'null'
 opts = ''.join(f'<optgroup label="{e(c["name"])}">' + ''.join(f'<option value="{p["ref"]}">{p["ref"]} · {e(p["name"])}</option>' for p in PRODUCTS if p['cat'] is c) + '</optgroup>' for c in C)
 pdata = json.dumps({p['ref']: [p['name'], p['imgs'][0]] for p in PRODUCTS}, ensure_ascii=False)
 orc = f'''
@@ -320,6 +356,10 @@ orc = f'''
     </fieldset>
     <fieldset><legend>3. Detalhes</legend>
       <label class="check"><input type="checkbox" name="presente"> É para presente (embalagem especial)</label>
+      <div class="cupom"><label>Código promocional<span class="cupin"><input name="cupom" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Digite o código do post"><button type="button" class="btn ghost" id="cupok">Aplicar</button></span></label>
+        <p class="cupmsg" id="cupmsg" role="status" hidden></p>
+        <label class="check envio" id="envio" hidden><input type="checkbox" name="envio" checked> <span><b>ENVIO COM PREÇO ESPECIAL</b><small>Liberado pelo código de Natal. O valor do frete é confirmado no atendimento.</small></span></label>
+      </div>
       <label>Observações<textarea name="obs" rows="4" placeholder="Cor da pedra, data em que precisa receber, ideia de kit…"></textarea></label>
     </fieldset>
     <p class="err" id="err" role="alert" hidden></p>
@@ -328,7 +368,7 @@ orc = f'''
   </form>
   <aside class="resumo"><h2>Prévia da mensagem</h2><pre id="preview"></pre></aside>
 </div></section>
-<script>window.SPHERE={{wa:"{WA_NUM}",p:{pdata}}};</script>'''
+<script>window.SPHERE={{wa:"{WA_NUM}",p:{pdata},promo:{PROMO}}};</script>'''
 urls.append(page('orcamento/index.html', 'Orçamento', 'Monte seu orçamento de joias SPHERE e envie pelo WhatsApp.', orc, 'orcamento/'))
 
 # ---------- 404 ----------
