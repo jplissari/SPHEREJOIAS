@@ -19,7 +19,7 @@ WA = wa()
 GA_ID = 'G-P8VT9YV1HW'
 # Área de vendedores (Firebase: login + Firestore). Vazio = página mostra "em configuração".
 # Lista de clientes (app da Web do Apps Script na planilha; veja _fonte/vendedores/clientes.gs)
-CLIENTES_URL = ''
+CLIENTES_URL = 'https://script.google.com/macros/s/AKfycbyvHrvJcsgzUXBvhHrICj_qFSwSCAIvL_RVnMKBX9Habof8uO2eKTE4zbCkioIZeRGD/exec'
 FIREBASE = {'apiKey': 'AIzaSyD1NXrxSEyFNpcihy1uZ2NpYU_-T5t6ZvY', 'authDomain': 'sphere-joias-vendedores.firebaseapp.com', 'projectId': 'sphere-joias-vendedores', 'appId': '1:840455687960:web:ade596f874a4bbc1cd986d'}
 ADS = {'id': '', 'whatsapp': '', 'orcamento': '', 'instagram': ''}
 def ads_head():
