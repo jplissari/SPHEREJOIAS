@@ -18,7 +18,7 @@ WA = wa()
 # Medição: Google Analytics 4 (ga) e, quando houver, Google Ads (id AW-... e rótulos das conversões)
 GA_ID = 'G-P8VT9YV1HW'
 # Pinterest: código da meta tag p:domain_verify (reivindicar o site) e endereço do perfil, quando houver
-PINTEREST_VERIFY = ''
+PINTEREST_VERIFY = '8eb123c1425f2aa7bd92bcb68fbd5d51'
 PINTEREST = ''
 # Área de vendedores (Firebase: login + Firestore). Vazio = página mostra "em configuração".
 FIREBASE = {'apiKey': 'AIzaSyD1NXrxSEyFNpcihy1uZ2NpYU_-T5t6ZvY', 'authDomain': 'sphere-joias-vendedores.firebaseapp.com', 'projectId': 'sphere-joias-vendedores', 'appId': '1:840455687960:web:ade596f874a4bbc1cd986d'}
