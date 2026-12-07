@@ -7,6 +7,7 @@ OUT = sys.argv[2]
 BASE = sys.argv[3] if len(sys.argv) > 3 else 'https://spherejoias.com.br/'
 C, U = DATA['C'], DATA['U']
 IG = 'https://www.instagram.com/spherejoias/'
+EMAIL = 'contato@spherejoias.com.br'
 DM = 'https://ig.me/m/spherejoias'
 from urllib.parse import quote
 WA_NUM = '5511942461204'
@@ -131,7 +132,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
   <div class="fbrand"><img src="{r}img/logo-light.png" alt="" width="72" height="72"><div><b>SPHERE Joias</b><span>Joias de bem-estar</span></div></div>
   <div class="fcol"><b>Coleções</b>{''.join(f'<a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a>' for c in C)}</div>
   <div class="fcol"><b>Site</b>{fnav}</div>
-  <div class="fcol"><b>Fale com a gente</b><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><a href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a></div>
+  <div class="fcol"><b>Fale com a gente</b><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><a href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a><a href="mailto:{EMAIL}">{EMAIL}</a></div>
   <p class="note">Preços sob consulta. As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias.</p>
 </div></footer>
 <a class="wafloat" href="{WA}" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">{WA_ICON}</a>
@@ -377,7 +378,7 @@ ORG = {'@type': ['Organization', 'OnlineStore'], '@id': ORG_ID, 'name': 'SPHERE 
        'logo': {'@type': 'ImageObject', 'url': BASE + 'img/logo-dark.png'}, 'image': BASE + 'og.jpg', 'slogan': 'Joias de bem-estar',
        'description': 'Marca brasileira de joias de bem-estar: japamalas de pedras naturais, difusores pessoais para aromaterapia, chamadores de anjo, relicários, pulseiras de pedras naturais e joias de prata e douradas. Vendas pelo WhatsApp e pelo Instagram, com envio para todo o Brasil.',
        'sameAs': [IG], 'areaServed': {'@type': 'Country', 'name': 'Brasil'},
-       'contactPoint': [{'@type': 'ContactPoint', 'contactType': 'customer service', 'url': WA, 'availableLanguage': 'Portuguese', 'areaServed': 'BR'},
+       'email': EMAIL, 'contactPoint': [{'@type': 'ContactPoint', 'contactType': 'customer service', 'email': EMAIL, 'url': WA, 'availableLanguage': 'Portuguese', 'areaServed': 'BR'},
                         {'@type': 'ContactPoint', 'contactType': 'sales', 'url': DM, 'availableLanguage': 'Portuguese', 'areaServed': 'BR'}],
        'knowsAbout': ['japamala', 'aromaterapia', 'difusor pessoal', 'chamador de anjo', 'pedras naturais', 'joias de prata', 'relicário', 'olho grego'],
        'hasOfferCatalog': {'@type': 'OfferCatalog', 'name': 'Catálogo SPHERE Joias', 'url': BASE + 'catalogo/',
@@ -597,7 +598,7 @@ contato = f'''
     <li><b>Mande uma mensagem</b><span>Envie o código pelo WhatsApp ou no direct do @spherejoias. Na página de cada joia, o botão do WhatsApp já abre a conversa com o código da peça.</span></li>
     <li><b>Receba os detalhes</b><span>Respondemos com preço, disponibilidade e prazo de entrega.</span></li>
   </ol>
-  <div class="cta-box"><div><h2>Fale com a gente</h2><p>Tire dúvidas, peça fotos de uma peça ou monte um presente.</p></div><div class="ctas"><a class="btn wab" href="{WA}" target="_blank" rel="noopener">{WA_ICON}WhatsApp</a><a class="btn ghost light" href="{DM}" target="_blank" rel="noopener">Instagram</a></div></div>
+  <div class="cta-box"><div><h2>Fale com a gente</h2><p>Tire dúvidas, peça fotos de uma peça ou monte um presente. Também pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div><div class="ctas"><a class="btn wab" href="{WA}" target="_blank" rel="noopener">{WA_ICON}WhatsApp</a><a class="btn ghost light" href="{DM}" target="_blank" rel="noopener">Instagram</a></div></div>
 </div></section>
 <section class="band soft"><div class="wrap narrow">
   <h2>Perguntas frequentes</h2>
@@ -715,13 +716,13 @@ L = [f'# SPHERE Joias', '', f'> {INTRO}', '',
      f'- [Orçamento]({BASE}orcamento/): monte a lista de joias e envie pelo WhatsApp',
      f'- [Como comprar]({BASE}contato/): passo a passo e perguntas frequentes',
      f'- [Guia de uso e cuidados]({BASE}guia/): como usar japamala, difusor, relicário, pulseiras e como cuidar das joias',
-     f'- [Artigos]({BASE}artigos/): textos semanais sobre japamala, aromaterapia, pedras naturais e presentes', f'- [Sobre]({BASE}sobre/): quem é a SPHERE', f'- [Instagram]({IG})', '', '## Coleções']
+     f'- [Artigos]({BASE}artigos/): textos semanais sobre japamala, aromaterapia, pedras naturais e presentes', f'- [Sobre]({BASE}sobre/): quem é a SPHERE', f'- [Instagram]({IG})', f'- E-mail: {EMAIL}', '', '## Coleções']
 L += [f'- [{c["name"]}]({BASE}catalogo/{c["id"]}/): {c["intro"]}' for c in C]
 if ARTICLES:
     L += ['', '## Artigos'] + [f'- [{a["t"]}]({BASE}artigos/{a["slug"]}/): {a["desc"]}' for a in ARTICLES]
 L += ['', '## Mais detalhes', f'- [Catálogo completo em texto]({BASE}llms-full.txt): todas as joias com código, material e descrição, guias e perguntas frequentes']
 open(os.path.join(OUT, 'llms.txt'), 'w', encoding='utf8').write('\n'.join(L) + '\n')
-F = [f'# SPHERE Joias: catálogo completo', '', f'> {INTRO}', '', f'Site: {BASE}', f'Instagram: {IG}', f'Atendimento: WhatsApp ({WA}) e direct do Instagram ({DM})', 'Preços: sob consulta.', '']
+F = [f'# SPHERE Joias: catálogo completo', '', f'> {INTRO}', '', f'Site: {BASE}', f'Instagram: {IG}', f'E-mail: {EMAIL}', f'Atendimento: WhatsApp ({WA}), direct do Instagram ({DM}) e e-mail ({EMAIL})', 'Preços: sob consulta.', '']
 for c in C:
     F += [f'## {c["name"]}', '', c['intro'], f'Página: {BASE}catalogo/{c["id"]}/', '']
     for x in PRODUCTS:
