@@ -119,6 +119,7 @@
       if (ofertaOk) { L.push(`Oferta da hora garantida: ${ofertaOk.o} – ${ofertaOk.n}${ofertaOk.r ? ' (' + ofertaOk.r + ')' : ''}, escolhida em ${new Date(ofertaOk.t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`); if (!cupomOk && f.get('envio')) L.push('Envio: ENVIO COM PREÇO ESPECIAL'); }
       if (cupomOk) { L.push(`Código promocional: ${cupomOk} (oferta de Natal)`); if (f.get('envio')) L.push('Envio: ENVIO COM PREÇO ESPECIAL'); }
       add('Observações', f.get('obs'));
+      if (f.get('ofertas')) L.push('Quero receber ofertas: sim');
       return L.join('\n');
     };
     const update = () => { prev.textContent = msg(); save(); };
@@ -156,12 +157,31 @@
     try { const c = localStorage.getItem(KEY + '-cupom'); if (c) { cin.value = c; checar(true); } } catch {}
     document.getElementById('add').addEventListener('click', () => { addRow().focus(); update(); });
     form.addEventListener('input', update);
+    const optSync = () => {
+      const o = form.elements.ofertas.checked, sv = form.elements.salvar.checked, h = document.getElementById('privhint');
+      document.getElementById('optc').hidden = !(o || sv);
+      h.textContent = (o || sv) ? h.dataset.sim : h.dataset.nao;
+    };
+    form.elements.ofertas.addEventListener('change', optSync); form.elements.salvar.addEventListener('change', optSync);
     form.addEventListener('submit', ev => {
       ev.preventDefault();
       const nome = form.elements.nome;
       if (!nome.value.trim()) { err.textContent = 'Preencha seu nome para enviarmos o orçamento.'; err.hidden = false; nome.focus(); return; }
       if (!rows().some(r => r.ref) && !form.elements.obs.value.trim()) { err.textContent = 'Escolha pelo menos uma joia ou descreva o que procura nas observações.'; err.hidden = false; itens.querySelector('select').focus(); return; }
       err.hidden = true;
+      const querOf = form.elements.ofertas.checked, salvar = form.elements.salvar.checked;
+      if (querOf || salvar) {
+        const ct = form.elements.contato;
+        if (!window.SPHERE_NORM || !window.SPHERE_NORM(ct.value)) { err.textContent = 'Digite seu WhatsApp com DDD ou seu e-mail (ou desmarque as opções de salvar e de ofertas).'; err.hidden = false; ct.focus(); return; }
+        if (querOf) window.SPHERE_ENVIAR_CLIENTE({ nome: nome.value.trim(), contato: ct.value, origem: 'Orçamento', acao: 'cadastrar', oferta: rows().filter(r => r.ref).map(r => r.ref).join(', '), consentimento: 'marcou a opção no orçamento' });
+        if (salvar) {
+          const f = new FormData(form);
+          window.SPHERE_ENVIAR_CLIENTE({ tipo: 'orcamento', nome: nome.value.trim(), contato: ct.value, cidade: f.get('cidade') || '', cep: f.get('cep') || '', entrega: f.get('entrega') || '',
+            pecas: rows().filter(r => r.ref).map(r => `${r.q}x ${r.ref} - ${P[r.ref][0]}`).join('; '), presente: f.get('presente') ? 'Sim' : 'Não',
+            oferta: ofertaOk ? ofertaOk.o + ' – ' + ofertaOk.n : '', cupom: cupomOk || '', envio: (cupomOk || ofertaOk) && f.get('envio') ? 'Envio com preço especial' : '',
+            vendedor: (f.get('vendedor') || '').toUpperCase(), obs: f.get('obs') || '', ofertas: querOf ? 'Sim' : 'Não', consentimento: 'marcou Salvar meu orçamento' });
+        }
+      }
       track('orcamento');
       window.open('https://wa.me/' + SPHERE.wa + '?text=' + encodeURIComponent(msg()), '_blank', 'noopener');
     });
@@ -202,6 +222,44 @@
     try { localStorage.setItem('sphere-oferta', JSON.stringify({ o: o.o, n: o.n, r: o.r, t: Date.now(), fim: D.fim })); } catch {}
   });
   if (show()) setInterval(show, 1000);
+})();
+
+/* Lista de clientes: cadastro e descadastro de ofertas */
+(() => {
+  const URL_ = window.SPHERE_CLI;
+  const norm = (v) => {
+    v = (v || '').trim();
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return v.toLowerCase();
+    let d = v.replace(/\D/g, '');
+    if (d.length === 10 || d.length === 11) d = '55' + d;
+    return d.length >= 12 && d.length <= 13 ? '+' + d : '';
+  };
+  const enviar = (dados) => {
+    if (!URL_) return Promise.resolve(false);
+    const b = new URLSearchParams(dados);
+    return fetch(URL_, { method: 'POST', mode: 'no-cors', body: b }).then(() => true).catch(() => false);
+  };
+  window.SPHERE_ENVIAR_CLIENTE = (dados) => { const c = norm(dados.contato); if (!c) return null; dados.contato = c; return enviar(dados); };
+  window.SPHERE_NORM = norm;
+  document.querySelectorAll('form.news').forEach(f => {
+    const msg = f.querySelector('.nmsg'), inp = f.querySelector('[name=contato]'), btn = f.querySelector('button');
+    const say = (t, ok) => { msg.hidden = false; msg.textContent = t; msg.className = 'nmsg ' + (ok ? 'ok' : 'bad'); };
+    f.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const c = norm(inp.value), sair = f.dataset.acao === 'descadastrar';
+      if (!c) return say('Digite um WhatsApp com DDD ou um e-mail válido.', false);
+      if (f.elements.site.value) return say('Pronto!', true);
+      btn.disabled = true;
+      const D = window.SPHERE_OFERTAS, h = Math.floor(Date.now() / 3600000);
+      const of = D && D.of.length ? D.of[h % D.of.length] : null;
+      const ok = await enviar({ contato: c, origem: f.dataset.origem, acao: sair ? 'descadastrar' : 'cadastrar', oferta: of && !sair ? of.o + ' – ' + of.n : '', consentimento: 'aceitou receber ofertas (' + f.dataset.origem + ')' });
+      btn.disabled = false;
+      if (!ok) return say('Não deu para enviar agora. Tente de novo ou fale com a gente pelo WhatsApp.', false);
+      inp.value = '';
+      say(sair ? 'Pronto, você não vai mais receber nossas ofertas.' : '✓ Pronto! Você vai receber as próximas ofertas da SPHERE.', true);
+      if (!sair && typeof gtag === 'function') gtag('event', 'sign_up', { method: f.dataset.origem });
+    });
+  });
 })();
 
 /* Link de vendedor: ?vendedor=XX guarda o código por 30 dias e preenche o Orçamento */
