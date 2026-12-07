@@ -17,6 +17,9 @@ def wa(text='Olá! Vim pelo site da SPHERE Joias.'):
 WA = wa()
 # Medição: Google Analytics 4 (ga) e, quando houver, Google Ads (id AW-... e rótulos das conversões)
 GA_ID = 'G-P8VT9YV1HW'
+# Pinterest: código da meta tag p:domain_verify (reivindicar o site) e endereço do perfil, quando houver
+PINTEREST_VERIFY = '8eb123c1425f2aa7bd92bcb68fbd5d51'
+PINTEREST = ''
 # Área de vendedores (Firebase: login + Firestore). Vazio = página mostra "em configuração".
 # Lista de clientes (app da Web do Apps Script na planilha; veja _fonte/vendedores/clientes.gs)
 CLIENTES_URL = 'https://script.google.com/macros/s/AKfycbyvHrvJcsgzUXBvhHrICj_qFSwSCAIvL_RVnMKBX9Habof8uO2eKTE4zbCkioIZeRGD/exec'
@@ -115,6 +118,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{e(full_title)}"><meta name="twitter:description" content="{e(desc)}"><meta name="twitter:image" content="{BASE}{og_img}">
 <link rel="alternate" type="text/plain" title="Resumo para IAs (llms.txt)" href="{BASE}llms.txt">
 <link rel="alternate" type="application/rss+xml" title="Artigos SPHERE Joias" href="{BASE}artigos/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="Joias SPHERE (RSS)" href="{BASE}feed/joias.xml">{f'<meta name="p:domain_verify" content="{PINTEREST_VERIFY}">' if PINTEREST_VERIFY else ''}
 <meta name="theme-color" content="#18cbcf">
 <link rel="icon" type="image/png" href="{r}favicon.png"><link rel="apple-touch-icon" href="{r}favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -386,7 +390,7 @@ home = f'''
 ORG = {'@type': ['Organization', 'OnlineStore'], '@id': ORG_ID, 'name': 'SPHERE Joias', 'alternateName': 'SPHERE', 'url': BASE,
        'logo': {'@type': 'ImageObject', 'url': BASE + 'img/logo-dark.png'}, 'image': BASE + 'og.jpg', 'slogan': 'Joias de bem-estar',
        'description': 'Marca brasileira de joias de bem-estar: japamalas de pedras naturais, difusores pessoais para aromaterapia, chamadores de anjo, relicários, pulseiras de pedras naturais e joias de prata e douradas. Vendas pelo WhatsApp e pelo Instagram, com envio para todo o Brasil.',
-       'sameAs': [IG], 'areaServed': {'@type': 'Country', 'name': 'Brasil'},
+       'sameAs': [IG] + ([PINTEREST] if PINTEREST else []), 'areaServed': {'@type': 'Country', 'name': 'Brasil'},
        'email': EMAIL, 'contactPoint': [{'@type': 'ContactPoint', 'contactType': 'customer service', 'email': EMAIL, 'url': WA, 'availableLanguage': 'Portuguese', 'areaServed': 'BR'},
                         {'@type': 'ContactPoint', 'contactType': 'sales', 'url': DM, 'availableLanguage': 'Portuguese', 'areaServed': 'BR'}],
        'knowsAbout': ['japamala', 'aromaterapia', 'difusor pessoal', 'chamador de anjo', 'pedras naturais', 'joias de prata', 'relicário', 'olho grego'],
@@ -781,4 +785,28 @@ for a in ARTICLES:
     F += [f'## Artigo: {a["t"]}', f'Publicado em {data_br(a["date"])} · {BASE}artigos/{a["slug"]}/', '', md_text(a['md']), '']
 F += ['## Observação', 'As cores das pedras naturais variam de uma peça para outra. Os significados das pedras e dos óleos são associações tradicionais, não promessas terapêuticas.']
 open(os.path.join(OUT, 'llms-full.txt'), 'w', encoding='utf8').write('\n'.join(F) + '\n')
+
+# ---------- RSS (Pinterest publica um Pin por item novo; um feed por pasta) ----------
+from email.utils import format_datetime
+def rss(fname, title, desc, link, ps):
+    t0 = datetime.datetime(2026, 12, 7, 12, 0, tzinfo=datetime.timezone.utc)
+    items = ''
+    for i, x in enumerate(ps):
+        u = f'{BASE}joia/{x["slug"]}/'
+        pin = f'img/pin/{x["slug"]}.jpg'
+        im = BASE + (pin if os.path.exists(os.path.join(OUT, pin)) else f'img/{x["imgs"][0]}.jpg')
+        d = f'{x["desc"]} {x["mat"]}. Coleção {x["cat"]["name"]}, código {x["ref"]}. Joias de bem-estar SPHERE: peça o preço pelo WhatsApp ou monte seu orçamento no site.'
+        items += (f'<item><title>{e(x["name"])} ({x["ref"]}) · SPHERE Joias</title><link>{u}</link><guid isPermaLink="true">{u}</guid>'
+                  f'<description>{e(d)}</description><category>{e(x["cat"]["name"])}</category><pubDate>{format_datetime(t0 - datetime.timedelta(minutes=i))}</pubDate>'
+                  f'<enclosure url="{im}" type="image/jpeg" length="{os.path.getsize(os.path.join(OUT, im[len(BASE):]))}"/>'
+                  f'<media:content url="{im}" medium="image" type="image/jpeg"/></item>\n')
+    x = (f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/2005/Atom"><channel>\n'
+         f'<title>{e(title)}</title><link>{link}</link><description>{e(desc)}</description><language>pt-BR</language>'
+         f'<atom:link href="{BASE}feed/{fname}" rel="self" type="application/rss+xml"/>'
+         f'<image><url>{BASE}favicon.png</url><title>{e(title)}</title><link>{link}</link></image>\n{items}</channel></rss>\n')
+    os.makedirs(os.path.join(OUT, 'feed'), exist_ok=True)
+    open(os.path.join(OUT, 'feed', fname), 'w', encoding='utf8').write(x)
+rss('joias.xml', 'SPHERE Joias: todas as joias', 'Joias de bem-estar: japamalas, difusores pessoais, chamadores de anjo, relicários, pulseiras e joias de prata.', BASE + 'catalogo/', PRODUCTS)
+for c in C:
+    rss(f'{c["id"]}.xml', f'{c["name"]} · SPHERE Joias', c['intro'], f'{BASE}catalogo/{c["id"]}/', [x for x in PRODUCTS if x['cat'] is c])
 print(len(urls), 'páginas')
