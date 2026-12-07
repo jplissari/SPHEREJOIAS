@@ -2,14 +2,67 @@
   "titulo": "Oferta da hora de Natal",
   "fim": "2026-12-17T23:59:00-03:00",
   "prazo": "Peça até 17/12 para receber antes do Natal",
+  "codigo": "NATALSPHERE",
   "ofertas": [
-    {"ref": "JP01", "oferta": "10% de desconto no Pix", "texto": "Japamala de amazonita: na meditação, como colar longo ou no pulso.", "img": "post01", "post": ""},
-    {"ref": "DF01", "oferta": "Frete grátis", "texto": "Difusor pessoal: uma gota de óleo essencial e o aroma vai com você.", "img": "post03", "post": ""},
-    {"ref": "CP04", "oferta": "10% de desconto no Pix", "texto": "Chamador de anjo Mandala Azul: o som suave a cada movimento.", "img": "post04", "post": ""},
-    {"ref": "", "nome": "Guia de presentes de Natal", "oferta": "Embalagem de presente grátis em qualquer peça", "texto": "Presentes com significado: amor, proteção, autocuidado e signos.", "img": "post06", "post": "", "link": "catalogo/"},
-    {"ref": "", "nome": "Mix de pulseiras", "oferta": "Leve 3 pulseiras e ganhe 15%", "texto": "Monte o seu mix de pulseiras de pedras naturais.", "img": "post05", "post": "", "link": "catalogo/pulseiras/"},
-    {"ref": "RL02", "oferta": "Frete grátis", "texto": "Relicário: um colar que abre e recebe a pedra do dia.", "img": "post09", "post": ""},
-    {"ref": "PS01", "oferta": "10% de desconto no Pix", "texto": "Pulseira 7 Chakras: sete cores, sete intenções para dar de presente.", "img": "post10", "post": ""},
-    {"ref": "CP08", "oferta": "Embalagem de presente grátis", "texto": "O colar com um “eu te amo” escondido na pedra, pronto para entregar.", "img": "post02", "post": "https://www.instagram.com/spherejoias/p/Dgn86pQGgC8/"}
+    {
+      "ref": "JP01",
+      "oferta": "10% de desconto no Pix",
+      "texto": "Japamala de amazonita: na meditação, como colar longo ou no pulso.",
+      "img": "post01",
+      "post": ""
+    },
+    {
+      "ref": "DF01",
+      "oferta": "Frete grátis",
+      "texto": "Difusor pessoal: uma gota de óleo essencial e o aroma vai com você.",
+      "img": "post03",
+      "post": ""
+    },
+    {
+      "ref": "CP04",
+      "oferta": "10% de desconto no Pix",
+      "texto": "Chamador de anjo Mandala Azul: o som suave a cada movimento.",
+      "img": "post04",
+      "post": ""
+    },
+    {
+      "ref": "",
+      "nome": "Guia de presentes de Natal",
+      "oferta": "Embalagem de presente grátis em qualquer peça",
+      "texto": "Presentes com significado: amor, proteção, autocuidado e signos.",
+      "img": "post06",
+      "post": "",
+      "link": "catalogo/"
+    },
+    {
+      "ref": "",
+      "nome": "Mix de pulseiras",
+      "oferta": "Leve 3 pulseiras e ganhe 15%",
+      "texto": "Monte o seu mix de pulseiras de pedras naturais.",
+      "img": "post05",
+      "post": "",
+      "link": "catalogo/pulseiras/"
+    },
+    {
+      "ref": "RL02",
+      "oferta": "Frete grátis",
+      "texto": "Relicário: um colar que abre e recebe a pedra do dia.",
+      "img": "post09",
+      "post": ""
+    },
+    {
+      "ref": "PS01",
+      "oferta": "10% de desconto no Pix",
+      "texto": "Pulseira 7 Chakras: sete cores, sete intenções para dar de presente.",
+      "img": "post10",
+      "post": ""
+    },
+    {
+      "ref": "CP08",
+      "oferta": "Embalagem de presente grátis",
+      "texto": "O colar com um “eu te amo” escondido na pedra, pronto para entregar.",
+      "img": "post02",
+      "post": "https://www.instagram.com/spherejoias/p/Dgn86pQGgC8/"
+    }
   ]
 }

@@ -309,3 +309,15 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .ofdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
 .ofdots i.on{background:var(--teal)}
 @media (max-width:700px){.oferta{grid-template-columns:1fr}.ofpic{max-width:320px;margin-inline:auto}}
+.cupom{margin:6px 0 16px}
+.cupin{display:flex;gap:8px;margin-top:6px}
+.cupin input{flex:1;text-transform:uppercase;letter-spacing:.06em}
+.cupin .btn{padding:10px 18px}
+.cupmsg{margin:8px 0 0;font-size:15px}
+.cupmsg.ok{color:#137a3a;font-weight:500}
+.cupmsg.bad{color:#b8322a}
+.check.envio{margin-top:12px;background:#eafaf0;border:1px solid #9fdcb5;padding:12px 14px;align-items:flex-start}
+.check.envio span{display:flex;flex-direction:column}
+.check.envio small{color:var(--mute);font-size:13.5px}
+.ofcod{margin:18px 0 0;color:var(--ink)}
+.ofcod+.ofprazo{margin-top:6px}
