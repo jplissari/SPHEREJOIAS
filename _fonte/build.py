@@ -79,7 +79,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head=''):
   <div class="fbrand"><img src="{r}img/logo-light.png" alt="" width="72" height="72"><div><b>SPHERE Joias</b><span>Joias de bem-estar</span></div></div>
   <div class="fcol"><b>Coleções</b>{''.join(f'<a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a>' for c in C)}</div>
   <div class="fcol"><b>Site</b>{fnav}</div>
-  <div class="fcol"><b>Fale com a gente</b><a href="{WA}" target="_blank" rel="noopener">WhatsApp {WA_SHOW}</a><a href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a></div>
+  <div class="fcol"><b>Fale com a gente</b><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><a href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a></div>
   <p class="note">Preços sob consulta. As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias.</p>
 </div></footer>
 <a class="wafloat" href="{WA}" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">{WA_ICON}</a>
@@ -277,12 +277,12 @@ contato = f'''
 <section class="band phead"><div class="wrap">
   <p class="crumbs"><a href="../">Início</a> / Como comprar</p>
   <h1>Como comprar</h1>
-  <p class="lead">Atendimento direto e pessoal pelo WhatsApp {WA_SHOW} ou pelo Instagram @spherejoias.</p>
+  <p class="lead">Atendimento direto e pessoal pelo WhatsApp ou pelo Instagram @spherejoias.</p>
 </div></section>
 <section class="band tight"><div class="wrap">
   <ol class="steps">
     <li><b>Escolha a joia</b><span>Navegue pelo <a href="../catalogo/">catálogo</a> e anote o código da peça, ou monte tudo na página de <a href="../orcamento/">orçamento</a>.</span></li>
-    <li><b>Mande uma mensagem</b><span>Envie o código pelo WhatsApp {WA_SHOW} ou no direct do @spherejoias. Na página de cada joia, o botão do WhatsApp já abre a conversa com o código da peça.</span></li>
+    <li><b>Mande uma mensagem</b><span>Envie o código pelo WhatsApp ou no direct do @spherejoias. Na página de cada joia, o botão do WhatsApp já abre a conversa com o código da peça.</span></li>
     <li><b>Receba os detalhes</b><span>Respondemos com preço, disponibilidade e prazo de entrega.</span></li>
   </ol>
   <div class="cta-box"><div><h2>Fale com a gente</h2><p>Tire dúvidas, peça fotos de uma peça ou monte um presente.</p></div><div class="ctas"><a class="btn wab" href="{WA}" target="_blank" rel="noopener">{WA_ICON}WhatsApp</a><a class="btn ghost light" href="{DM}" target="_blank" rel="noopener">Instagram</a></div></div>
@@ -300,7 +300,7 @@ orc = f'''
 <section class="band phead"><div class="wrap">
   <p class="crumbs"><a href="../">Início</a> / Orçamento</p>
   <h1>Peça seu orçamento</h1>
-  <p class="lead">Escolha as joias, preencha seus dados e envie. A mensagem abre pronta no WhatsApp {WA_SHOW}, é só tocar em enviar.</p>
+  <p class="lead">Escolha as joias, preencha seus dados e envie. A mensagem abre pronta no WhatsApp, é só tocar em enviar.</p>
 </div></section>
 <section class="band tight"><div class="wrap orc">
   <form id="orc" novalidate>
