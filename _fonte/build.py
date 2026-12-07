@@ -14,6 +14,17 @@ WA_SHOW = '(11) 94246-1204'
 def wa(text='Olá! Vim pelo site da SPHERE Joias.'):
     return f'https://wa.me/{WA_NUM}?text={quote(text)}'
 WA = wa()
+# Medição: Google Analytics 4 (ga) e, quando houver, Google Ads (id AW-... e rótulos das conversões)
+GA_ID = 'G-P8VT9YV1HW'
+ADS = {'id': '', 'whatsapp': '', 'orcamento': '', 'instagram': ''}
+def ads_head():
+    first = GA_ID or ADS['id']
+    if not first:
+        return ''
+    cfg = json.dumps(ADS)
+    conf = ''.join(f'gtag("config","{x}");' for x in (GA_ID, ADS['id']) if x)
+    return (f'\n<script async src="https://www.googletagmanager.com/gtag/js?id={first}"></script>'
+            f'\n<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag("js",new Date());{conf}window.SPHERE_ADS={cfg};</script>')
 WA_ICON = '<svg viewBox="0 0 32 32" aria-hidden="true" width="20" height="20"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.7c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7zm5.9-8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1 2.2.9 3 1 4.1.8.7-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>'
 e = lambda s: html.escape(str(s), quote=True)
 
@@ -53,7 +64,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head=''):
 <link rel="icon" type="image/png" href="{r}favicon.png"><link rel="apple-touch-icon" href="{r}favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{r}assets/site.css">{extra_head}
+<link rel="stylesheet" href="{r}assets/site.css">{ads_head()}{extra_head}
 </head><body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 <header class="top"><div class="bar">

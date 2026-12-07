@@ -1,4 +1,18 @@
 (() => {
+  // Google Ads: conversões (só funciona se a tag estiver configurada)
+  const track = (k) => {
+    const A = window.SPHERE_ADS;
+    if (typeof gtag !== 'function') return;
+    const ref = (location.pathname.match(/joia\/([a-z0-9]+)/) || [])[1];
+    gtag('event', k === 'orcamento' ? 'generate_lead' : k + '_click', { page_path: location.pathname, item_ref: ref ? ref.toUpperCase() : undefined });
+    if (A && A.id && A[k]) gtag('event', 'conversion', { send_to: A.id + '/' + A[k] });
+  };
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest && ev.target.closest('a[href]');
+    if (!a) return;
+    if (a.href.includes('wa.me/')) track('whatsapp');
+    else if (/ig\.me|instagram\.com/.test(a.href)) track('instagram');
+  }, true);
   // menu (celular)
   const menu = document.querySelector('.menu'), nav = document.getElementById('mainnav');
   if (menu) menu.addEventListener('click', () => {
@@ -92,6 +106,7 @@
       if (!nome.value.trim()) { err.textContent = 'Preencha seu nome para enviarmos o orçamento.'; err.hidden = false; nome.focus(); return; }
       if (!rows().some(r => r.ref) && !form.elements.obs.value.trim()) { err.textContent = 'Escolha pelo menos uma joia ou descreva o que procura nas observações.'; err.hidden = false; itens.querySelector('select').focus(); return; }
       err.hidden = true;
+      track('orcamento');
       window.open('https://wa.me/' + SPHERE.wa + '?text=' + encodeURIComponent(msg()), '_blank', 'noopener');
     });
     update();
