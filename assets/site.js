@@ -116,15 +116,20 @@
       const add = (k, v) => { v = (v || '').trim(); if (v) L.push(`${k}: ${v}`); };
       add('Nome', f.get('nome')); add('Cidade', f.get('cidade')); add('CEP', f.get('cep')); add('Entrega', f.get('entrega'));
       if (f.get('presente')) L.push('Para presente: sim');
+      if (ofertaOk) { L.push(`Oferta da hora garantida: ${ofertaOk.o} – ${ofertaOk.n}${ofertaOk.r ? ' (' + ofertaOk.r + ')' : ''}, escolhida em ${new Date(ofertaOk.t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`); if (!cupomOk && f.get('envio')) L.push('Envio: ENVIO COM PREÇO ESPECIAL'); }
       if (cupomOk) { L.push(`Código promocional: ${cupomOk} (oferta de Natal)`); if (f.get('envio')) L.push('Envio: ENVIO COM PREÇO ESPECIAL'); }
       add('Observações', f.get('obs'));
       return L.join('\n');
     };
     const update = () => { prev.textContent = msg(); save(); };
     // código promocional: compara o hash SHA-256, dentro do prazo
-    let cupomOk = '';
+    let cupomOk = '', ofertaOk = null;
+    try {
+      const x = JSON.parse(localStorage.getItem('sphere-oferta'));
+      if (x && Date.now() < new Date(x.fim).getTime() && Date.now() - x.t < 48 * 3600000) ofertaOk = x;
+    } catch {}
     const PR = SPHERE.promo, cin = form.elements.cupom, cmsg = document.getElementById('cupmsg'), envio = document.getElementById('envio');
-    const setCupom = (ok, text) => { cmsg.hidden = !text; cmsg.textContent = text || ''; cmsg.className = 'cupmsg' + (ok ? ' ok' : ' bad'); envio.hidden = !ok; update(); };
+    const setCupom = (ok, text) => { cmsg.hidden = !text; cmsg.textContent = text || ''; cmsg.className = 'cupmsg' + (ok ? ' ok' : ' bad'); envio.hidden = !ok && !ofertaOk; update(); };
     const checar = async (quiet) => {
       const v = (cin.value || '').trim().toUpperCase().replace(/\s+/g, '');
       cupomOk = '';
@@ -135,6 +140,11 @@
       if (h === PR.h) { cupomOk = v; try { localStorage.setItem(KEY + '-cupom', v); } catch {} return setCupom(true, '✓ Código aplicado: oferta de Natal garantida. ' + (PR.prazo || '')); }
       if (!quiet) setCupom(false, 'Código não encontrado. Confira no post do Instagram.');
     };
+    if (ofertaOk) {
+      const b = document.getElementById('ofgar');
+      b.querySelector('b').textContent = ofertaOk.o + ' – ' + ofertaOk.n; b.hidden = false; envio.hidden = false;
+      b.querySelector('button').addEventListener('click', () => { ofertaOk = null; b.hidden = true; try { localStorage.removeItem('sphere-oferta'); } catch {} if (!cupomOk) envio.hidden = true; update(); });
+    }
     document.getElementById('cupok').addEventListener('click', () => checar(false));
     cin.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); checar(false); } });
     cin.addEventListener('input', () => { if (cupomOk) { cupomOk = ''; setCupom(false, ''); } });
@@ -171,7 +181,8 @@
     const h = Math.floor(now / 3600000), i = h % D.of.length, o = D.of[i];
     if (i !== cur) {
       cur = i;
-      $('.ofpic').href = o.p; $('.ofp').href = o.p;
+      $('.ofpic').href = o.p || o.l; $('.ofpic').target = o.p ? '_blank' : ''; $('.ighint').hidden = !o.p;
+      $('.ofp').href = o.p || '#'; $('.ofp').hidden = !o.p;
       $('.ofpic img').src = o.i; $('.ofpic img').alt = o.n;
       $('.ofo').textContent = o.o;
       $('.ofn a').textContent = o.n; $('.ofn a').href = o.l;
@@ -180,9 +191,15 @@
       $('.ofdots').innerHTML = D.of.map((_, k) => '<i' + (k === i ? ' class="on"' : '') + '></i>').join('');
       box.hidden = false;
     }
+    box.classList.toggle('ultimos', (h + 1) * 3600000 - now < 600000);
     const left = Math.max(0, (h + 1) * 3600000 - now), m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
     $('.ofcd').textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
     return true;
   };
+  // guarda a oferta da hora escolhida para o orçamento
+  $('.ofw').addEventListener('click', () => {
+    const o = D.of[cur];
+    try { localStorage.setItem('sphere-oferta', JSON.stringify({ o: o.o, n: o.n, r: o.r, t: Date.now(), fim: D.fim })); } catch {}
+  });
   if (show()) setInterval(show, 1000);
 })();
