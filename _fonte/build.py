@@ -282,7 +282,7 @@ contato = f'''
 <section class="band tight"><div class="wrap">
   <ol class="steps">
     <li><b>Escolha a joia</b><span>Navegue pelo <a href="../catalogo/">catálogo</a> e anote o código da peça, ou monte tudo na página de <a href="../orcamento/">orçamento</a>.</span></li>
-    <li><b>Mande uma mensagem</b><span>Envie o código pelo WhatsApp {WA_SHOW} ou no direct do @spherejoias. Na página de cada joia, o botão do WhatsApp já abre a conversa com o código da peça.</span></li>
+    <li><b>Mande uma mensagem</b><span>Envie o código pelo WhatsApp ou no direct do @spherejoias. Na página de cada joia, o botão do WhatsApp já abre a conversa com o código da peça.</span></li>
     <li><b>Receba os detalhes</b><span>Respondemos com preço, disponibilidade e prazo de entrega.</span></li>
   </ol>
   <div class="cta-box"><div><h2>Fale com a gente</h2><p>Tire dúvidas, peça fotos de uma peça ou monte um presente.</p></div><div class="ctas"><a class="btn wab" href="{WA}" target="_blank" rel="noopener">{WA_ICON}WhatsApp</a><a class="btn ghost light" href="{DM}" target="_blank" rel="noopener">Instagram</a></div></div>
