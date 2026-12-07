@@ -135,7 +135,8 @@ def oferta_block():
       <p class="ofn"><a href=""></a></p>
       <p class="oft"></p>
       <div class="ctas"><a class="btn wab ofw" href="" target="_blank" rel="noopener">Quero esta oferta</a><a class="btn ghost ofp" href="" target="_blank" rel="noopener">Ver o post</a></div>
-      <p class="ofclock">Muda em <b class="ofcd">--:--</b> · a cada hora uma oferta nova até o Natal</p>
+      <p class="ofprazo">🚚 {e(O.get("prazo",""))}</p>
+      <p class="ofclock">Muda em <b class="ofcd">--:--</b> · a cada hora uma oferta nova</p>
       <div class="ofdots" aria-hidden="true"></div>
     </div>
   </div>

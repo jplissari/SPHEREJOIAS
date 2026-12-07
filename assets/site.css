@@ -302,7 +302,8 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .ofn a{color:var(--deep);font-weight:500;text-decoration:none}
 .oft{color:var(--mute);margin:0 0 20px}
 .oftxt .ctas{display:flex;flex-wrap:wrap;gap:10px}
-.ofclock{margin:18px 0 8px;font-size:14.5px;color:var(--mute)}
+.ofprazo{margin:18px 0 0;font-weight:500;color:var(--dark)}
+.ofclock{margin:6px 0 8px;font-size:14.5px;color:var(--mute)}
 .ofclock b{font-variant-numeric:tabular-nums;color:var(--dark);font-weight:600}
 .ofdots{display:flex;gap:6px}
 .ofdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
