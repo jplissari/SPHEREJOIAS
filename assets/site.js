@@ -203,3 +203,18 @@
   });
   if (show()) setInterval(show, 1000);
 })();
+
+/* Link de vendedor: ?vendedor=XX guarda o código por 30 dias e preenche o Orçamento */
+(() => {
+  const K = 'sphere-vendedor', q = new URLSearchParams(location.search).get('vendedor');
+  try {
+    if (q && /^[A-Za-z0-9_-]{2,30}$/.test(q)) {
+      localStorage.setItem(K, JSON.stringify({ c: q.toUpperCase(), t: Date.now() }));
+      if (typeof gtag === 'function') gtag('event', 'vendedor_link', { vendedor: q.toUpperCase() });
+      const u = new URL(location.href); u.searchParams.delete('vendedor'); history.replaceState(null, '', u.pathname + u.search + u.hash);
+    }
+    const v = JSON.parse(localStorage.getItem(K) || 'null');
+    const inp = document.querySelector('#orc input[name=vendedor]');
+    if (v && Date.now() - v.t < 30 * 864e5 && inp && !inp.value) { inp.value = v.c; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+  } catch {}
+})();
