@@ -63,6 +63,32 @@
     q.addEventListener('input', run);
     run();
   }
+
+  // SHA-256 simples, usado quando a página abre sem HTTPS (crypto.subtle indisponível)
+  const sha256 = (str) => {
+    const K = [], H = [], r = (x, n) => (x >>> n) | (x << (32 - n));
+    let n = 2, c = 0;
+    const isP = (k) => { for (let f = 2; f * f <= k; f++) if (k % f === 0) return false; return true; };
+    while (c < 64) { if (isP(n)) { if (c < 8) H[c] = (Math.pow(n, 1 / 2) * 4294967296) | 0; K[c++] = (Math.pow(n, 1 / 3) * 4294967296) | 0; } n++; }
+    const b = [...new TextEncoder().encode(str)], l = b.length * 8;
+    b.push(0x80); while (b.length % 64 !== 56) b.push(0);
+    for (let i = 7; i >= 0; i--) b.push(i > 3 ? 0 : (l >>> (i * 8)) & 255);
+    for (let o = 0; o < b.length; o += 64) {
+      const w = [];
+      for (let i = 0; i < 64; i++) {
+        if (i < 16) w[i] = (b[o + i * 4] << 24) | (b[o + i * 4 + 1] << 16) | (b[o + i * 4 + 2] << 8) | b[o + i * 4 + 3];
+        else { const a = w[i - 15], d = w[i - 2]; w[i] = (w[i - 16] + (r(a, 7) ^ r(a, 18) ^ (a >>> 3)) + w[i - 7] + (r(d, 17) ^ r(d, 19) ^ (d >>> 10))) | 0; }
+      }
+      let [A, B, C, D, E, F, G, HH] = H;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (HH + (r(E, 6) ^ r(E, 11) ^ r(E, 25)) + ((E & F) ^ (~E & G)) + K[i] + w[i]) | 0;
+        const t2 = ((r(A, 2) ^ r(A, 13) ^ r(A, 22)) + ((A & B) ^ (A & C) ^ (B & C))) | 0;
+        HH = G; G = F; F = E; E = (D + t1) | 0; D = C; C = B; B = A; A = (t1 + t2) | 0;
+      }
+      [A, B, C, D, E, F, G, HH].forEach((x, i) => { H[i] = (H[i] + x) | 0; });
+    }
+    return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+  };
   // orçamento
   const form = document.getElementById('orc');
   if (form && window.SPHERE) {
@@ -104,7 +130,7 @@
       if (!v) return setCupom(false, '');
       if (!PR || Date.now() > new Date(PR.fim).getTime()) return setCupom(false, 'Este código já expirou. Fale com a gente pelo WhatsApp.');
       let h = '';
-      try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)); h = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch {}
+      try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)); h = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch { h = sha256(v); }
       if (h === PR.h) { cupomOk = v; try { localStorage.setItem(KEY + '-cupom', v); } catch {} return setCupom(true, '✓ Código aplicado: oferta de Natal garantida. ' + (PR.prazo || '')); }
       if (!quiet) setCupom(false, 'Código não encontrado. Confira no post do Instagram.');
     };
