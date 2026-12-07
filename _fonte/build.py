@@ -8,6 +8,13 @@ BASE = sys.argv[3] if len(sys.argv) > 3 else 'https://jplissari.github.io/SPHERE
 C, U = DATA['C'], DATA['U']
 IG = 'https://www.instagram.com/spherejoias/'
 DM = 'https://ig.me/m/spherejoias'
+from urllib.parse import quote
+WA_NUM = '5511942461204'
+WA_SHOW = '(11) 94246-1204'
+def wa(text='Olá! Vim pelo site da SPHERE Joias.'):
+    return f'https://wa.me/{WA_NUM}?text={quote(text)}'
+WA = wa()
+WA_ICON = '<svg viewBox="0 0 32 32" aria-hidden="true" width="20" height="20"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.7c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7zm5.9-8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1 2.2.9 3 1 4.1.8.7-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>'
 e = lambda s: html.escape(str(s), quote=True)
 
 PRODUCTS = []
@@ -22,7 +29,7 @@ for c in C:
     for g in ([] if c['id'] not in U else (U[c['id']] if isinstance(U[c['id']], list) else [U[c['id']]])):
         GUIDES.append(dict(g, cat=c))
 
-NAV = [('', 'Início'), ('catalogo/', 'Catálogo'), ('guia/', 'Guia de uso'), ('sobre/', 'Sobre'), ('contato/', 'Como comprar')]
+NAV = [('', 'Início'), ('catalogo/', 'Catálogo'), ('guia/', 'Guia de uso'), ('sobre/', 'Sobre'), ('orcamento/', 'Orçamento'), ('contato/', 'Como comprar')]
 
 def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head=''):
     depth = path.count('/')
@@ -52,7 +59,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head=''):
 <header class="top"><div class="bar">
   <a class="brand" href="{r or './'}"><img src="{r}img/logo-dark.png" alt="" width="40" height="40"><span>SPHERE <small>Joias</small></span></a>
   <button class="menu" aria-expanded="false" aria-controls="mainnav" aria-label="Abrir menu"><span></span><span></span><span></span></button>
-  <nav id="mainnav" aria-label="Principal">{nav}<a class="pill" href="{DM}" target="_blank" rel="noopener">Pedir no Instagram</a></nav>
+  <nav id="mainnav" aria-label="Principal">{nav}<a class="pill wa" href="{WA}" target="_blank" rel="noopener">{WA_ICON}WhatsApp</a></nav>
 </div></header>
 <main id="conteudo">
 {body}
@@ -61,9 +68,10 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head=''):
   <div class="fbrand"><img src="{r}img/logo-light.png" alt="" width="72" height="72"><div><b>SPHERE Joias</b><span>Joias de bem-estar</span></div></div>
   <div class="fcol"><b>Coleções</b>{''.join(f'<a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a>' for c in C)}</div>
   <div class="fcol"><b>Site</b>{fnav}</div>
-  <div class="fcol"><b>Fale com a gente</b><a href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a></div>
+  <div class="fcol"><b>Fale com a gente</b><a href="{WA}" target="_blank" rel="noopener">WhatsApp {WA_SHOW}</a><a href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a></div>
   <p class="note">Preços sob consulta. As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias.</p>
 </div></footer>
+<a class="wafloat" href="{WA}" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">{WA_ICON}</a>
 <script src="{r}assets/site.js" defer></script>
 </body></html>
 '''
@@ -104,7 +112,7 @@ home = f'''
   <p class="eyebrow">Joias de bem-estar</p>
   <h1>Joias que cuidam<br>de quem usa</h1>
   <p class="lead">Japamalas de pedras naturais, difusores pessoais para aromaterapia e joias de prata para levar intenção e cuidado no dia a dia.</p>
-  <div class="ctas"><a class="btn" href="catalogo/">Ver o catálogo</a><a class="btn ghost" href="{DM}" target="_blank" rel="noopener">Pedir no Instagram</a></div>
+  <div class="ctas"><a class="btn" href="catalogo/">Ver o catálogo</a><a class="btn ghost" href="{WA}" target="_blank" rel="noopener">Pedir pelo WhatsApp</a></div>
   <p class="meta"><span>{len(PRODUCTS)} joias</span><span>{len(C)} coleções</span><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a></p>
 </div><div class="hpic">
   <div class="hmain">{img(r0, "b37", "Modelo usando colar difusor dourado com pedra vulcânica", lazy=False)}</div>
@@ -130,13 +138,13 @@ home = f'''
 {guide_block(GUIDES[0], r0)}
 
 <section class="band"><div class="wrap">
-  <div class="shead"><h2>Como comprar</h2><p>Atendimento direto e pessoal, pelo Instagram.</p></div>
+  <div class="shead"><h2>Como comprar</h2><p>Atendimento direto e pessoal, pelo WhatsApp ou pelo Instagram.</p></div>
   <ol class="steps">
     <li><b>Escolha a joia</b><span>Navegue pelo catálogo e anote o código da peça, por exemplo JP01.</span></li>
-    <li><b>Mande uma mensagem</b><span>Envie o código no direct do @spherejoias.</span></li>
+    <li><b>Mande uma mensagem</b><span>Envie o código pelo WhatsApp ou no direct do @spherejoias.</span></li>
     <li><b>Receba os detalhes</b><span>Respondemos com preço, disponibilidade e prazo de entrega.</span></li>
   </ol>
-  <p class="center"><a class="btn" href="{DM}" target="_blank" rel="noopener">Falar no Instagram</a></p>
+  <p class="center"><a class="btn wab" href="{WA}" target="_blank" rel="noopener">{WA_ICON}Falar no WhatsApp</a> <a class="btn ghost" href="{DM}" target="_blank" rel="noopener">Falar no Instagram</a></p>
 </div></section>
 '''
 urls.append(page('index.html', 'SPHERE Joias · Joias de bem-estar', 'SPHERE Joias: japamalas de pedras naturais, difusores pessoais para aromaterapia, chamadores de anjo, pulseiras de pedras e joias de prata.', home, ''))
@@ -194,9 +202,11 @@ for p in PRODUCTS:
       <h1>{e(p["name"])}</h1>
       <p class="pdesc">{e(p["desc"])}</p>
       <dl><dt>Coleção</dt><dd><a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a></dd><dt>Material</dt><dd>{e(p["mat"])}</dd><dt>Preço</dt><dd>Sob consulta</dd></dl>
-      <a class="btn wide" href="{DM}" target="_blank" rel="noopener">Pedir no Instagram</a>
-      <button type="button" class="btn ghost wide copy" data-copy="Olá! Tenho interesse na joia {p["ref"]} - {e(p["name"])}.">Copiar mensagem com o código</button>
-      <p class="hint">Envie o código <b>{p["ref"]}</b> no direct do @spherejoias e receba preço, disponibilidade e prazo de entrega.</p>
+      <a class="btn wide wab" href="{e(wa(f'Olá! Tenho interesse na joia {p["ref"]} - {p["name"]}. {BASE}joia/{p["slug"]}/'))}" target="_blank" rel="noopener">{WA_ICON}Pedir pelo WhatsApp</a>
+      <a class="btn ghost wide" href="{r}orcamento/?add={p["ref"]}">+ Adicionar ao orçamento</a>
+      <a class="btn ghost wide" href="{DM}" target="_blank" rel="noopener">Pedir no Instagram</a>
+      <button type="button" class="linkbtn copy" data-copy="Olá! Tenho interesse na joia {p["ref"]} - {e(p["name"])}.">Copiar mensagem com o código para o Instagram</button>
+      <p class="hint">O WhatsApp já abre com o código <b>{p["ref"]}</b>. Respondemos com preço, disponibilidade e prazo de entrega.</p>
       <p class="cintro">{e(c["intro"])}</p>
       {guide}
     </div>
@@ -246,31 +256,69 @@ urls.append(page('sobre/index.html', 'Sobre a SPHERE', 'Conheça a SPHERE Joias,
 
 # ---------- CONTATO ----------
 faq = [
-    ('Quanto custam as joias?', 'Os preços são informados pelo Instagram. Envie o código da peça (por exemplo, JP01) no direct do @spherejoias.'),
+    ('Quanto custam as joias?', 'Os preços são informados pelo WhatsApp ou pelo Instagram. Envie o código da peça (por exemplo, JP01) e respondemos com valor e disponibilidade.'),
     ('As pedras são todas iguais à foto?', 'As pedras são naturais, então cor e desenho variam de uma peça para outra. Se quiser, pedimos uma foto da peça disponível.'),
     ('Como uso o difusor pessoal?', 'Pingue de 1 a 3 gotas de óleo essencial na pedra vulcânica, espere secar e feche o pingente. O passo a passo está no Guia de uso.'),
-    ('Posso montar um kit de presente?', 'Sim. Fale com a gente pelo Instagram e montamos um kit com as peças que você escolher.'),
+    ('Posso montar um kit de presente?', 'Sim. Fale com a gente pelo WhatsApp ou pelo Instagram e montamos um kit com as peças que você escolher.'),
     ('Como cuido das minhas joias?', 'Guarde cada peça separada, aplique perfume e cremes antes de colocar a joia e limpe com flanela seca. Veja mais no Guia de uso.'),
 ]
 contato = f'''
 <section class="band phead"><div class="wrap">
   <p class="crumbs"><a href="../">Início</a> / Como comprar</p>
   <h1>Como comprar</h1>
-  <p class="lead">Atendimento direto e pessoal pelo Instagram @spherejoias.</p>
+  <p class="lead">Atendimento direto e pessoal pelo WhatsApp {WA_SHOW} ou pelo Instagram @spherejoias.</p>
 </div></section>
 <section class="band tight"><div class="wrap">
   <ol class="steps">
-    <li><b>Escolha a joia</b><span>Navegue pelo <a href="../catalogo/">catálogo</a> e anote o código da peça, por exemplo JP01.</span></li>
-    <li><b>Mande uma mensagem</b><span>Envie o código no direct do @spherejoias. Na página de cada joia há um botão que copia a mensagem pronta.</span></li>
+    <li><b>Escolha a joia</b><span>Navegue pelo <a href="../catalogo/">catálogo</a> e anote o código da peça, ou monte tudo na página de <a href="../orcamento/">orçamento</a>.</span></li>
+    <li><b>Mande uma mensagem</b><span>Envie o código pelo WhatsApp {WA_SHOW} ou no direct do @spherejoias. Na página de cada joia, o botão do WhatsApp já abre a conversa com o código da peça.</span></li>
     <li><b>Receba os detalhes</b><span>Respondemos com preço, disponibilidade e prazo de entrega.</span></li>
   </ol>
-  <div class="cta-box"><div><h2>Fale com a gente</h2><p>Tire dúvidas, peça fotos de uma peça ou monte um presente.</p></div><a class="btn" href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a></div>
+  <div class="cta-box"><div><h2>Fale com a gente</h2><p>Tire dúvidas, peça fotos de uma peça ou monte um presente.</p></div><div class="ctas"><a class="btn wab" href="{WA}" target="_blank" rel="noopener">{WA_ICON}WhatsApp</a><a class="btn ghost light" href="{DM}" target="_blank" rel="noopener">Instagram</a></div></div>
 </div></section>
 <section class="band soft"><div class="wrap narrow">
   <h2>Perguntas frequentes</h2>
   {''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in faq)}
 </div></section>'''
 urls.append(page('contato/index.html', 'Como comprar', 'Como comprar uma joia SPHERE: escolha a peça, envie o código no Instagram e receba preço e prazo.', contato, 'contato/'))
+
+# ---------- ORÇAMENTO ----------
+opts = ''.join(f'<optgroup label="{e(c["name"])}">' + ''.join(f'<option value="{p["ref"]}">{p["ref"]} · {e(p["name"])}</option>' for p in PRODUCTS if p['cat'] is c) + '</optgroup>' for c in C)
+pdata = json.dumps({p['ref']: [p['name'], p['imgs'][0]] for p in PRODUCTS}, ensure_ascii=False)
+orc = f'''
+<section class="band phead"><div class="wrap">
+  <p class="crumbs"><a href="../">Início</a> / Orçamento</p>
+  <h1>Peça seu orçamento</h1>
+  <p class="lead">Escolha as joias, preencha seus dados e envie. A mensagem abre pronta no WhatsApp {WA_SHOW}, é só tocar em enviar.</p>
+</div></section>
+<section class="band tight"><div class="wrap orc">
+  <form id="orc" novalidate>
+    <fieldset><legend>1. Joias</legend>
+      <div id="itens"></div>
+      <template id="tpl-item"><div class="item"><img alt="" src="../img/logo-dark.png"><label><span class="sr">Joia</span><select><option value="">Escolha uma joia…</option>{opts}</select></label><label class="qtd"><span class="sr">Quantidade</span><input type="number" min="1" max="99" value="1" inputmode="numeric"></label><button type="button" class="rm" aria-label="Remover joia">×</button></div></template>
+      <button type="button" class="btn ghost" id="add">+ Adicionar outra joia</button>
+      <p class="hint">Não encontrou o que procura? Descreva nas observações. <a href="../catalogo/">Ver catálogo</a></p>
+    </fieldset>
+    <fieldset><legend>2. Seus dados</legend>
+      <div class="row2">
+        <label>Nome *<input name="nome" required autocomplete="name"></label>
+        <label>Cidade / UF<input name="cidade" autocomplete="address-level2" placeholder="Ex.: São Paulo / SP"></label>
+        <label>CEP (para calcular o frete)<input name="cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000"></label>
+        <label>Como prefere receber?<select name="entrega"><option>Envio pelos Correios / transportadora</option><option>Combinar retirada</option><option>Ainda não sei</option></select></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>3. Detalhes</legend>
+      <label class="check"><input type="checkbox" name="presente"> É para presente (embalagem especial)</label>
+      <label>Observações<textarea name="obs" rows="4" placeholder="Cor da pedra, data em que precisa receber, ideia de kit…"></textarea></label>
+    </fieldset>
+    <p class="err" id="err" role="alert" hidden></p>
+    <button class="btn wab big" type="submit">{WA_ICON}Enviar orçamento pelo WhatsApp</button>
+    <p class="hint">Seus dados não ficam salvos no site: vão só na mensagem que você envia pelo seu WhatsApp.</p>
+  </form>
+  <aside class="resumo"><h2>Prévia da mensagem</h2><pre id="preview"></pre></aside>
+</div></section>
+<script>window.SPHERE={{wa:"{WA_NUM}",p:{pdata}}};</script>'''
+urls.append(page('orcamento/index.html', 'Orçamento', 'Monte seu orçamento de joias SPHERE e envie pelo WhatsApp.', orc, 'orcamento/'))
 
 # ---------- 404 ----------
 nf = f'''<section class="band phead"><div class="wrap"><h1>Página não encontrada</h1><p class="lead">O endereço pode ter mudado. Que tal ver o catálogo?</p><p><a class="btn" href="{BASE}catalogo/">Ver o catálogo</a> <a class="btn ghost" href="{BASE}">Ir para o início</a></p></div></section>'''
