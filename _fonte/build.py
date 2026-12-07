@@ -4,7 +4,7 @@ import json, os, sys, html, shutil
 
 DATA = json.load(open(sys.argv[1], encoding='utf8'))
 OUT = sys.argv[2]
-BASE = sys.argv[3] if len(sys.argv) > 3 else 'https://jplissari.github.io/SPHEREJOIAS/'
+BASE = sys.argv[3] if len(sys.argv) > 3 else 'https://spherejoias.com.br/'
 C, U = DATA['C'], DATA['U']
 IG = 'https://www.instagram.com/spherejoias/'
 DM = 'https://ig.me/m/spherejoias'
@@ -35,6 +35,7 @@ for ci, c in enumerate(C):
         PRODUCTS.append(dict(ref=ref, slug=ref.lower(), name=name, imgs=imgs, desc=desc, mat=mat, cat=c, ci=ci))
 BYREF = {p['ref']: p for p in PRODUCTS}
 
+ORG_ID, SITE_ID = BASE + '#org', BASE + '#site'
 GUIDES = []
 for c in C:
     for g in ([] if c['id'] not in U else (U[c['id']] if isinstance(U[c['id']], list) else [U[c['id']]])):
@@ -42,13 +43,22 @@ for c in C:
 
 NAV = [('', 'Início'), ('catalogo/', 'Catálogo'), ('guia/', 'Guia de uso'), ('sobre/', 'Sobre'), ('orcamento/', 'Orçamento'), ('contato/', 'Como comprar')]
 
-def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head=''):
+def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', ld=None, crumbs=None, og_type='website'):
     depth = path.count('/')
     r = '../' * depth
     url = BASE + (path[:-len('index.html')] if path.endswith('index.html') else path)
     nav = ''.join(f'<a href="{r}{h}"{" aria-current=page" if h == active else ""}>{t}</a>' for h, t in NAV)
     fnav = ''.join(f'<a href="{r}{h}">{t}</a>' for h, t in NAV)
     full_title = title if 'SPHERE' in title else f'{title} · SPHERE Joias'
+    graph = list(ld or [])
+    if crumbs:
+        graph.append({'@type': 'BreadcrumbList', '@id': url + '#breadcrumb', 'itemListElement': [
+            {'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': BASE + h} for i, (n, h) in enumerate([('Início', '')] + crumbs)]})
+    if path != '404.html':
+        graph.append({'@type': 'WebPage', '@id': url + '#webpage', 'url': url, 'name': full_title, 'description': desc, 'inLanguage': 'pt-BR',
+                      'isPartOf': {'@id': SITE_ID}, 'publisher': {'@id': ORG_ID}, 'primaryImageOfPage': BASE + og_img,
+                      **({'breadcrumb': {'@id': url + '#breadcrumb'}} if crumbs else {})})
+    ldtag = f'\n<script type="application/ld+json">{json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False)}</script>' if graph else ''
     doc = f'''<!doctype html>
 <html lang="pt-BR"><head>
 <meta charset="utf-8">
@@ -56,15 +66,18 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head=''):
 <title>{e(full_title)}</title>
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{url}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="SPHERE Joias">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta property="og:type" content="{og_type}"><meta property="og:site_name" content="SPHERE Joias"><meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="{e(full_title)}"><meta property="og:description" content="{e(desc)}">
 <meta property="og:image" content="{BASE}{og_img}"><meta property="og:url" content="{url}">
-<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image:alt" content="{e(title)}">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{e(full_title)}"><meta name="twitter:description" content="{e(desc)}"><meta name="twitter:image" content="{BASE}{og_img}">
+<link rel="alternate" type="text/plain" title="Resumo para IAs (llms.txt)" href="{BASE}llms.txt">
 <meta name="theme-color" content="#18cbcf">
 <link rel="icon" type="image/png" href="{r}favicon.png"><link rel="apple-touch-icon" href="{r}favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{r}assets/site.css">{ads_head()}{extra_head}
+<link rel="stylesheet" href="{r}assets/site.css">{ads_head()}{extra_head}{ldtag}
 </head><body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 <header class="top"><div class="bar">
@@ -191,7 +204,18 @@ home = f'''
   <p class="center"><a class="btn wab" href="{WA}" target="_blank" rel="noopener">{WA_ICON}Falar no WhatsApp</a> <a class="btn ghost" href="{DM}" target="_blank" rel="noopener">Falar no Instagram</a></p>
 </div></section>
 '''
-urls.append(page('index.html', 'SPHERE Joias · Joias de bem-estar', 'SPHERE Joias: japamalas de pedras naturais, difusores pessoais para aromaterapia, chamadores de anjo, pulseiras de pedras e joias de prata.', home, ''))
+ORG = {'@type': ['Organization', 'OnlineStore'], '@id': ORG_ID, 'name': 'SPHERE Joias', 'alternateName': 'SPHERE', 'url': BASE,
+       'logo': {'@type': 'ImageObject', 'url': BASE + 'img/logo-dark.png'}, 'image': BASE + 'og.jpg', 'slogan': 'Joias de bem-estar',
+       'description': 'Marca brasileira de joias de bem-estar: japamalas de pedras naturais, difusores pessoais para aromaterapia, chamadores de anjo, relicários, pulseiras de pedras naturais e joias de prata e douradas. Vendas pelo WhatsApp e pelo Instagram, com envio para todo o Brasil.',
+       'sameAs': [IG], 'areaServed': {'@type': 'Country', 'name': 'Brasil'},
+       'contactPoint': [{'@type': 'ContactPoint', 'contactType': 'customer service', 'url': WA, 'availableLanguage': 'Portuguese', 'areaServed': 'BR'},
+                        {'@type': 'ContactPoint', 'contactType': 'sales', 'url': DM, 'availableLanguage': 'Portuguese', 'areaServed': 'BR'}],
+       'knowsAbout': ['japamala', 'aromaterapia', 'difusor pessoal', 'chamador de anjo', 'pedras naturais', 'joias de prata', 'relicário', 'olho grego'],
+       'hasOfferCatalog': {'@type': 'OfferCatalog', 'name': 'Catálogo SPHERE Joias', 'url': BASE + 'catalogo/',
+                           'itemListElement': [{'@type': 'OfferCatalog', 'name': c['name'], 'url': f'{BASE}catalogo/{c["id"]}/'} for c in C]}}
+SITE = {'@type': 'WebSite', '@id': SITE_ID, 'url': BASE, 'name': 'SPHERE Joias', 'inLanguage': 'pt-BR', 'publisher': {'@id': ORG_ID},
+        'potentialAction': {'@type': 'SearchAction', 'target': {'@type': 'EntryPoint', 'urlTemplate': BASE + 'catalogo/?q={search_term_string}'}, 'query-input': 'required name=search_term_string'}}
+urls.append(page('index.html', 'SPHERE Joias · Joias de bem-estar', 'SPHERE Joias: japamalas de pedras naturais, difusores pessoais para aromaterapia, chamadores de anjo, pulseiras de pedras e joias de prata.', home, '', ld=[ORG, SITE]))
 
 # ---------- CATÁLOGO ----------
 chips = '<button class="chip" aria-pressed="true" data-f="">Todas</button>' + ''.join(f'<button class="chip" aria-pressed="false" data-f="{c["id"]}">{e(c["name"])}</button>' for c in C)
@@ -206,7 +230,11 @@ cat_body = f'''
   <div class="grid" id="all">{''.join(card(p, '../') for p in PRODUCTS)}</div>
   <p class="empty" id="empty" hidden>Nenhuma joia encontrada. Tente outra palavra.</p>
 </div></section>'''
-urls.append(page('catalogo/index.html', 'Catálogo', f'Catálogo SPHERE Joias 2026: {len(PRODUCTS)} joias de bem-estar em {len(C)} coleções.', cat_body, 'catalogo/'))
+def item_list(name, ps):
+    return {'@type': 'ItemList', 'name': name, 'numberOfItems': len(ps), 'itemListElement': [
+        {'@type': 'ListItem', 'position': i + 1, 'url': f'{BASE}joia/{x["slug"]}/', 'name': f'{x["name"]} ({x["ref"]})'} for i, x in enumerate(ps)]}
+urls.append(page('catalogo/index.html', 'Catálogo', f'Catálogo SPHERE Joias 2026: {len(PRODUCTS)} joias de bem-estar em {len(C)} coleções.', cat_body, 'catalogo/',
+                 crumbs=[('Catálogo', 'catalogo/')], ld=[item_list('Catálogo SPHERE Joias', PRODUCTS)]))
 
 for ci, c in enumerate(C):
     r = '../../'
@@ -222,7 +250,8 @@ for ci, c in enumerate(C):
 <nav class="subnav" aria-label="Coleções"><div class="wrap">{other}</div></nav>
 <section class="band tight"><div class="wrap"><div class="grid">{''.join(card(p, r) for p in items)}</div></div></section>
 {''.join(guide_block(g, r, i % 2 == 1, False) for i, g in enumerate(gs))}'''
-    urls.append(page(f'catalogo/{c["id"]}/index.html', c['name'], c['intro'], body, 'catalogo/', og_img=f'img/{c["img"]}.jpg'))
+    urls.append(page(f'catalogo/{c["id"]}/index.html', c['name'], c['intro'], body, 'catalogo/', og_img=f'img/{c["img"]}.jpg',
+                     crumbs=[('Catálogo', 'catalogo/'), (c['name'], f'catalogo/{c["id"]}/')], ld=[item_list(c['name'], items)]))
 
 # ---------- PRODUTOS ----------
 for p in PRODUCTS:
@@ -234,8 +263,13 @@ for p in PRODUCTS:
     gs = [g for g in gs if p['ref'] in g['lbl']] or gs
     thumbs = ''.join(f'<button type="button" aria-pressed="{"true" if i == 0 else "false"}" data-src="{r}img/{x}.jpg" aria-label="Foto {i+1}">{img(r, x, "")}</button>' for i, x in enumerate(p['imgs'])) if len(p['imgs']) > 1 else ''
     guide = ''.join(f'<a class="glink" href="{r}guia/#{g["id"]}"><b>{e(g["kick"])}</b>{e(g["t"])} →</a>' for g in gs)
-    ld = {"@context": "https://schema.org", "@type": "Product", "name": p['name'], "sku": p['ref'], "description": p['desc'], "material": p['mat'],
-          "image": [f'{BASE}img/{x}.jpg' for x in p['imgs']], "brand": {"@type": "Brand", "name": "SPHERE Joias"}, "category": c['name']}
+    purl = f'{BASE}joia/{p["slug"]}/'
+    ld = {"@type": "Product", "@id": purl + '#product', "url": purl, "name": p['name'], "sku": p['ref'], "mpn": p['ref'], "description": p['desc'], "material": p['mat'],
+          "image": [f'{BASE}img/{x}.jpg' for x in p['imgs']], "brand": {"@type": "Brand", "name": "SPHERE Joias"}, "manufacturer": {"@id": ORG_ID},
+          "category": f"Joias > {c['name']}", "isRelatedTo": [{"@type": "Product", "name": x['name'], "url": f'{BASE}joia/{x["slug"]}/'} for x in rel],
+          "additionalProperty": [{"@type": "PropertyValue", "name": "Coleção", "value": c['name']}, {"@type": "PropertyValue", "name": "Preço", "value": "Sob consulta pelo WhatsApp ou Instagram"}]}
+    if p.get('price'):
+        ld['offers'] = {"@type": "Offer", "price": f"{p['price']:.2f}", "priceCurrency": "BRL", "availability": "https://schema.org/InStock", "url": purl, "seller": {"@id": ORG_ID}}
     body = f'''
 <section class="band prod"><div class="wrap">
   <p class="crumbs"><a href="{r}">Início</a> / <a href="{r}catalogo/">Catálogo</a> / <a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a> / {e(p["name"])}</p>
@@ -258,7 +292,8 @@ for p in PRODUCTS:
 </div></section>
 <section class="band soft"><div class="wrap"><div class="shead"><h2>Você também pode gostar</h2></div><div class="grid">{''.join(card(x, r) for x in rel)}</div></div></section>'''
     urls.append(page(f'joia/{p["slug"]}/index.html', f'{p["name"]} ({p["ref"]})', f'{p["name"]}: {p["desc"]}', body, 'catalogo/',
-                     og_img=f'img/{p["imgs"][0]}.jpg', extra_head=f'\n<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>'))
+                     og_img=f'img/{p["imgs"][0]}.jpg', og_type='product', ld=[ld],
+                     crumbs=[('Catálogo', 'catalogo/'), (c['name'], f'catalogo/{c["id"]}/'), (p['name'], f'joia/{p["slug"]}/')]))
 
 # ---------- GUIA ----------
 r = '../'
@@ -271,7 +306,10 @@ gbody = f'''
   <div class="gtoc">{toc}</div>
 </div></section>
 {''.join(guide_block(g, r, i % 2 == 1) for i, g in enumerate(GUIDES))}'''
-urls.append(page('guia/index.html', 'Guia de uso e cuidados', 'Como usar japamalas, difusores pessoais, relicários e pulseiras, e como cuidar das suas joias.', gbody, 'guia/'))
+howtos = [{'@type': 'HowTo', '@id': f'{BASE}guia/#{g["id"]}', 'name': g['t'], 'description': g['lead'], 'image': f'{BASE}img/{g["img"][0]}.jpg',
+           'about': g['lbl'], 'step': [{'@type': 'HowToStep', 'position': i + 1, 'name': a, 'text': b} for i, (a, b) in enumerate(g['s'])]} for g in GUIDES]
+urls.append(page('guia/index.html', 'Guia de uso e cuidados', 'Como usar japamalas, difusores pessoais, relicários e pulseiras, e como cuidar das suas joias.', gbody, 'guia/',
+                 crumbs=[('Guia de uso', 'guia/')], ld=howtos))
 
 # ---------- SOBRE ----------
 sobre = f'''
@@ -296,7 +334,8 @@ sobre = f'''
     <p><a class="btn" href="../catalogo/">Conheça as coleções</a></p>
   </div>
 </div></section>'''
-urls.append(page('sobre/index.html', 'Sobre a SPHERE', 'Conheça a SPHERE Joias, joias de bem-estar com pedras naturais, aromaterapia e prata.', sobre, 'sobre/'))
+urls.append(page('sobre/index.html', 'Sobre a SPHERE', 'Conheça a SPHERE Joias, joias de bem-estar com pedras naturais, aromaterapia e prata.', sobre, 'sobre/',
+                 crumbs=[('Sobre', 'sobre/')], ld=[{'@type': 'AboutPage', 'url': BASE + 'sobre/', 'about': {'@id': ORG_ID}}]))
 
 # ---------- CONTATO ----------
 faq = [
@@ -324,7 +363,8 @@ contato = f'''
   <h2>Perguntas frequentes</h2>
   {''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in faq)}
 </div></section>'''
-urls.append(page('contato/index.html', 'Como comprar', 'Como comprar uma joia SPHERE: escolha a peça, envie o código no Instagram e receba preço e prazo.', contato, 'contato/'))
+urls.append(page('contato/index.html', 'Como comprar', 'Como comprar uma joia SPHERE: escolha a peça, envie o código no WhatsApp ou no Instagram e receba preço e prazo.', contato, 'contato/',
+                 crumbs=[('Como comprar', 'contato/')], ld=[{'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}]))
 
 # ---------- ORÇAMENTO ----------
 import hashlib
@@ -369,7 +409,7 @@ orc = f'''
   <aside class="resumo"><h2>Prévia da mensagem</h2><pre id="preview"></pre></aside>
 </div></section>
 <script>window.SPHERE={{wa:"{WA_NUM}",p:{pdata},promo:{PROMO}}};</script>'''
-urls.append(page('orcamento/index.html', 'Orçamento', 'Monte seu orçamento de joias SPHERE e envie pelo WhatsApp.', orc, 'orcamento/'))
+urls.append(page('orcamento/index.html', 'Orçamento', 'Monte seu orçamento de joias SPHERE e envie pelo WhatsApp.', orc, 'orcamento/', crumbs=[('Orçamento', 'orcamento/')]))
 
 # ---------- 404 ----------
 nf = f'''<section class="band phead"><div class="wrap"><h1>Página não encontrada</h1><p class="lead">O endereço pode ter mudado. Que tal ver o catálogo?</p><p><a class="btn" href="{BASE}catalogo/">Ver o catálogo</a> <a class="btn ghost" href="{BASE}">Ir para o início</a></p></div></section>'''
@@ -381,6 +421,41 @@ for a in ('href="assets/', 'src="assets/', 'href="favicon', 'src="img/', 'href="
 s = s.replace('href="./"', f'href="{BASE}"').replace('<a href="">', f'<a href="{BASE}">')
 open(os.path.join(OUT, '404.html'), 'w', encoding='utf8').write(s)
 
-open(os.path.join(OUT, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
-open(os.path.join(OUT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n')
+import datetime
+HOJE = datetime.date.today().isoformat()
+PIMG = {f'{BASE}joia/{p["slug"]}/': p for p in PRODUCTS}
+def sm(u):
+    x = PIMG.get(u)
+    imgs = ''.join(f'<image:image><image:loc>{BASE}img/{i}.jpg</image:loc></image:image>' for i in x['imgs']) if x else ''
+    return f'<url><loc>{u}</loc><lastmod>{HOJE}</lastmod>{imgs}</url>\n'
+open(os.path.join(OUT, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + ''.join(sm(u) for u in urls) + '</urlset>\n')
+BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Bingbot', 'Googlebot', 'CCBot', 'meta-externalagent']
+open(os.path.join(OUT, 'robots.txt'), 'w').write('# SPHERE Joias: todo o conteúdo pode ser lido por buscadores e assistentes de IA.\n'
+    + ''.join(f'User-agent: {b}\n' for b in BOTS) + 'Allow: /\n\nUser-agent: *\nAllow: /\n\n' + f'Sitemap: {BASE}sitemap.xml\n# Resumo para IAs: {BASE}llms.txt\n')
+INTRO = ('SPHERE Joias é uma marca brasileira de joias de bem-estar. Vende japamalas de pedras naturais, difusores pessoais para aromaterapia, '
+         'chamadores de anjo (bolas de harmonia), relicários com pedras, pulseiras de pedras naturais e joias de prata e douradas. '
+         'Os preços são sob consulta: o cliente envia o código da peça (por exemplo, JP01) pelo WhatsApp ou pelo Instagram @spherejoias, '
+         'ou monta um orçamento no site, e recebe preço, disponibilidade e prazo. Envio para todo o Brasil.')
+L = [f'# SPHERE Joias', '', f'> {INTRO}', '',
+     '## Páginas principais', f'- [Início]({BASE}): apresentação da marca e destaques',
+     f'- [Catálogo]({BASE}catalogo/): {len(PRODUCTS)} joias em {len(C)} coleções, com busca',
+     f'- [Orçamento]({BASE}orcamento/): monte a lista de joias e envie pelo WhatsApp',
+     f'- [Como comprar]({BASE}contato/): passo a passo e perguntas frequentes',
+     f'- [Guia de uso e cuidados]({BASE}guia/): como usar japamala, difusor, relicário, pulseiras e como cuidar das joias',
+     f'- [Sobre]({BASE}sobre/): quem é a SPHERE', f'- [Instagram]({IG})', '', '## Coleções']
+L += [f'- [{c["name"]}]({BASE}catalogo/{c["id"]}/): {c["intro"]}' for c in C]
+L += ['', '## Mais detalhes', f'- [Catálogo completo em texto]({BASE}llms-full.txt): todas as joias com código, material e descrição, guias e perguntas frequentes']
+open(os.path.join(OUT, 'llms.txt'), 'w', encoding='utf8').write('\n'.join(L) + '\n')
+F = [f'# SPHERE Joias: catálogo completo', '', f'> {INTRO}', '', f'Site: {BASE}', f'Instagram: {IG}', f'Atendimento: WhatsApp ({WA}) e direct do Instagram ({DM})', 'Preços: sob consulta.', '']
+for c in C:
+    F += [f'## {c["name"]}', '', c['intro'], f'Página: {BASE}catalogo/{c["id"]}/', '']
+    for x in PRODUCTS:
+        if x['cat'] is c:
+            F += [f'### {x["ref"]} · {x["name"]}', f'- Material: {x["mat"]}', f'- Descrição: {x["desc"]}', f'- Página: {BASE}joia/{x["slug"]}/', f'- Foto: {BASE}img/{x["imgs"][0]}.jpg', '']
+F += ['## Guia de uso e cuidados', '']
+for g in GUIDES:
+    F += [f'### {g["t"]} ({g["lbl"]})', g['lead']] + [f'{i+1}. {a}: {b}' for i, (a, b) in enumerate(g['s'])] + [g['small'], '']
+F += ['## Perguntas frequentes', ''] + [f'**{q}**\n{a}\n' for q, a in faq]
+F += ['## Observação', 'As cores das pedras naturais variam de uma peça para outra. Os significados das pedras e dos óleos são associações tradicionais, não promessas terapêuticas.']
+open(os.path.join(OUT, 'llms-full.txt'), 'w', encoding='utf8').write('\n'.join(F) + '\n')
 print(len(urls), 'páginas')

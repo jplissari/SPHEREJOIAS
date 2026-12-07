@@ -1,0 +1,26 @@
+# SPHERE Joias
+
+> SPHERE Joias é uma marca brasileira de joias de bem-estar. Vende japamalas de pedras naturais, difusores pessoais para aromaterapia, chamadores de anjo (bolas de harmonia), relicários com pedras, pulseiras de pedras naturais e joias de prata e douradas. Os preços são sob consulta: o cliente envia o código da peça (por exemplo, JP01) pelo WhatsApp ou pelo Instagram @spherejoias, ou monta um orçamento no site, e recebe preço, disponibilidade e prazo. Envio para todo o Brasil.
+
+## Páginas principais
+- [Início](https://spherejoias.com.br/): apresentação da marca e destaques
+- [Catálogo](https://spherejoias.com.br/catalogo/): 57 joias em 9 coleções, com busca
+- [Orçamento](https://spherejoias.com.br/orcamento/): monte a lista de joias e envie pelo WhatsApp
+- [Como comprar](https://spherejoias.com.br/contato/): passo a passo e perguntas frequentes
+- [Guia de uso e cuidados](https://spherejoias.com.br/guia/): como usar japamala, difusor, relicário, pulseiras e como cuidar das joias
+- [Sobre](https://spherejoias.com.br/sobre/): quem é a SPHERE
+- [Instagram](https://www.instagram.com/spherejoias/)
+
+## Coleções
+- [Japamalas](https://spherejoias.com.br/catalogo/japamalas/): Colares de contas de pedras naturais com tassel de seda, inspirados nos malas usados na meditação. Servem para contar mantras e também como colar longo ou pulseira de várias voltas.
+- [Difusor Pessoal](https://spherejoias.com.br/catalogo/difusor/): Pingentes vazados que guardam uma pedra vulcânica. Pingue o óleo essencial na pedra e leve o aroma com você o dia inteiro.
+- [Chamadores de Anjo](https://spherejoias.com.br/catalogo/prata/): Pingentes de prata com uma esfera que emite um som suave e delicado a cada movimento. Também chamados de bola de harmonia, são um presente clássico de proteção e carinho.
+- [Colares de Prata](https://spherejoias.com.br/catalogo/colares-prata/): Colares delicados de prata para usar todos os dias, incluindo o pingente que revela uma mensagem de amor.
+- [Relicário de Pedras](https://spherejoias.com.br/catalogo/relicario/): Um colar, várias pedras. O relicário redondo abre e recebe a pedra que combina com a roupa ou com a intenção do dia. Vem em caixa, pronto para presentear.
+- [Dourados e Signos](https://spherejoias.com.br/catalogo/dourados/): Pingentes dourados com pedra natural, mandalas de chakra e medalhas de signo, para presentear com significado.
+- [Pulseiras de Pedras](https://spherejoias.com.br/catalogo/pulseiras/): Pulseiras elásticas de pedras naturais com berloques de proteção e espiritualidade. Lindas sozinhas e ainda melhores em mix.
+- [Pulseiras de Prata](https://spherejoias.com.br/catalogo/pulseiras-prata/): Braceletes finos e pulseiras de berloques, incluindo a Pulseira Aroma com difusor.
+- [Brincos](https://spherejoias.com.br/catalogo/brincos/): Brincos dourados e prateados com pedras naturais que conversam com os colares das coleções.
+
+## Mais detalhes
+- [Catálogo completo em texto](https://spherejoias.com.br/llms-full.txt): todas as joias com código, material e descrição, guias e perguntas frequentes
