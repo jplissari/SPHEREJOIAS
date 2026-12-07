@@ -19,6 +19,8 @@ GA_ID = 'G-P8VT9YV1HW'
 # Pinterest: código da meta tag p:domain_verify (reivindicar o site) e endereço do perfil, quando houver
 PINTEREST_VERIFY = ''
 PINTEREST = ''
+# Área de vendedores (Firebase: login + Firestore). Vazio = página mostra "em configuração".
+FIREBASE = {'apiKey': 'AIzaSyD1NXrxSEyFNpcihy1uZ2NpYU_-T5t6ZvY', 'authDomain': 'sphere-joias-vendedores.firebaseapp.com', 'projectId': 'sphere-joias-vendedores', 'appId': '1:840455687960:web:ade596f874a4bbc1cd986d'}
 ADS = {'id': '', 'whatsapp': '', 'orcamento': '', 'instagram': ''}
 def ads_head():
     first = GA_ID or ADS['id']
@@ -82,7 +84,7 @@ def data_br(d):
 
 NAV = [('', 'Início'), ('catalogo/', 'Catálogo'), ('guia/', 'Guia de uso'), ('artigos/', 'Artigos'), ('sobre/', 'Sobre'), ('orcamento/', 'Orçamento'), ('contato/', 'Como comprar')]
 
-def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', ld=None, crumbs=None, og_type='website'):
+def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', ld=None, crumbs=None, og_type='website', robots='index,follow,max-image-preview:large,max-snippet:-1'):
     depth = path.count('/')
     r = '../' * depth
     url = BASE + (path[:-len('index.html')] if path.endswith('index.html') else path)
@@ -105,7 +107,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
 <title>{e(full_title)}</title>
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{url}">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="robots" content="{robots}">
 <meta property="og:type" content="{og_type}"><meta property="og:site_name" content="SPHERE Joias"><meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="{e(full_title)}"><meta property="og:description" content="{e(desc)}">
 <meta property="og:image" content="{BASE}{og_img}"><meta property="og:url" content="{url}">
@@ -650,6 +652,38 @@ orc = f'''
 </div></section>
 <script>window.SPHERE={{wa:"{WA_NUM}",p:{pdata},promo:{PROMO}}};</script>'''
 urls.append(page('orcamento/index.html', 'Orçamento', 'Monte seu orçamento de joias SPHERE e envie pelo WhatsApp.', orc, 'orcamento/', crumbs=[('Orçamento', 'orcamento/')]))
+
+
+# ---------- ÁREA DE VENDEDORES (privada: login Firebase, dados no Firestore) ----------
+fotos = {p['ref']: p['imgs'][0] for p in PRODUCTS}
+ven = f"""<section class="band phead"><div class="wrap narrow"><p class="kick">Acesso restrito</p><h1>Área de vendedores</h1>
+<p class="lead" id="v-lead">Preços, estoque e fotos atualizados da tabela da SPHERE.</p></div></section>
+<section class="band tight"><div class="wrap">
+  <div id="v-carregando" class="vbox"><p>Carregando…</p></div>
+  <form id="v-login" class="vbox" hidden novalidate>
+    <h2>Entrar</h2>
+    <label>E-mail<input type="email" name="email" autocomplete="username" required></label>
+    <label>Senha<input type="password" name="senha" autocomplete="current-password" required></label>
+    <p class="err" id="v-err" role="alert" hidden></p>
+    <button class="btn wide" type="submit">Entrar</button>
+    <p class="hint"><button type="button" class="linkbtn" id="v-esqueci">Esqueci minha senha / primeiro acesso</button></p>
+    <p class="hint">O acesso é liberado pela SPHERE. Ainda não tem? Fale com a gente pelo <a href="{WA}" target="_blank" rel="noopener">WhatsApp</a>.</p>
+  </form>
+  <div id="v-painel" hidden>
+    <div class="vtop"><p>Olá, <b id="v-quem"></b>. <span id="v-atual"></span></p><button class="btn ghost" id="v-sair" type="button">Sair</button></div>
+    <div class="vfiltro">
+      <label><span class="sr">Buscar</span><input type="search" id="v-busca" placeholder="Buscar por código, nome, pedra…"></label>
+      <label><span class="sr">Coleção</span><select id="v-cat"><option value="">Todas as coleções</option>{''.join(f'<option>{e(c["name"])}</option>' for c in C)}</select></label>
+      <label class="check"><input type="checkbox" id="v-disp"> Só com estoque</label>
+    </div>
+    <p class="vresumo" id="v-resumo"></p>
+    <div class="vlista" id="v-lista"></div>
+  </div>
+  <p class="err" id="v-semacesso" hidden>Este e-mail ainda não está liberado para a área de vendedores. Fale com a SPHERE.</p>
+</div></section>
+<script>window.SPHERE_V={{fb:{json.dumps(FIREBASE)},fotos:{json.dumps(fotos)}}};</script>
+<script type="module" src="../assets/vendedores.js"></script>"""
+page('vendedores/index.html', 'Área de vendedores', 'Acesso restrito para vendedores da SPHERE Joias.', ven, robots='noindex,nofollow')
 
 # ---------- 404 ----------
 nf = f'''<section class="band phead"><div class="wrap"><h1>Página não encontrada</h1><p class="lead">O endereço pode ter mudado. Que tal ver o catálogo?</p><p><a class="btn" href="{BASE}catalogo/">Ver o catálogo</a> <a class="btn ghost" href="{BASE}">Ir para o início</a></p></div></section>'''
