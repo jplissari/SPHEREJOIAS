@@ -330,7 +330,8 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .vtop{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .vtop p{margin:0}
 .vfiltro{display:grid;grid-template-columns:2fr 1fr auto;gap:12px;align-items:center;margin-bottom:10px}
-.vfiltro .check{display:flex;gap:8px;align-items:center;white-space:nowrap}
+.vfiltro .check{display:flex;gap:8px;align-items:center;justify-content:flex-start;white-space:nowrap}
+.vfiltro input[type=checkbox]{width:auto;padding:0}
 .vresumo{color:var(--mute);margin:0 0 14px}
 .vlista{display:grid;gap:10px}
 .vitem{display:grid;grid-template-columns:84px 1fr auto;gap:16px;align-items:center;border:1px solid var(--line);padding:10px;background:#fff}
