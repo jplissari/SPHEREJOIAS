@@ -2,9 +2,10 @@
   // Google Ads: conversões (só funciona se a tag estiver configurada)
   const track = (k) => {
     const A = window.SPHERE_ADS;
-    if (!A || typeof gtag !== 'function') return;
-    gtag('event', k + '_click', { page_path: location.pathname });
-    if (A[k]) gtag('event', 'conversion', { send_to: A.id + '/' + A[k] });
+    if (typeof gtag !== 'function') return;
+    const ref = (location.pathname.match(/joia\/([a-z0-9]+)/) || [])[1];
+    gtag('event', k === 'orcamento' ? 'generate_lead' : k + '_click', { page_path: location.pathname, item_ref: ref ? ref.toUpperCase() : undefined });
+    if (A && A.id && A[k]) gtag('event', 'conversion', { send_to: A.id + '/' + A[k] });
   };
   document.addEventListener('click', ev => {
     const a = ev.target.closest && ev.target.closest('a[href]');
