@@ -27,14 +27,15 @@ function sincronizar(forcar) {
   if (!lock.tryLock(20000)) return;
   try {
     const ss = SpreadsheetApp.getActive();
-    const emails = vendedores_(ss);
+    const v = vendedores_(ss), emails = v.emails;
     const itens = tabela_(ss);
-    const hash = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([emails, itens])));
+    const hash = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([v.perfis, itens])));
     const props = PropertiesService.getScriptProperties();
     if (forcar !== true && props.getProperty('hash') === hash) return;
     const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', "dd/MM/yyyy 'às' HH:mm");
     gravar_('privado/acesso', { emails: emails });
     gravar_('privado/catalogo', { atualizado: agora, itens: itens });
+    v.perfis.forEach(p => gravar_('perfis/' + encodeURIComponent(p.email), { nome: p.nome, codigo: p.codigo }));
     props.setProperty('hash', hash);
   } finally { lock.releaseLock(); }
 }
@@ -57,18 +58,33 @@ function vendedores_(ss) {
     sh.getRange(1, 1, 1, 4).setValues([['Nome', 'E-mail', 'Ativo (Sim/Não)', 'Status (preenchido sozinho)']]).setFontWeight('bold');
     sh.setFrozenRows(1); sh.setColumnWidths(1, 4, 220);
   }
+  if (!sh.getRange(1, 5).getValue()) sh.getRange(1, 5).setValue('Código do vendedor (link: spherejoias.com.br/?vendedor=CÓDIGO)').setFontWeight('bold');
   const n = sh.getLastRow() - 1;
-  if (n < 1) return [];
-  const rows = sh.getRange(2, 1, n, 4).getValues(), ativos = [];
+  if (n < 1) return { emails: [], perfis: [] };
+  const rows = sh.getRange(2, 1, n, 5).getValues(), ativos = [], perfis = [];
+  const usados = new Set(rows.map(r => String(r[4]).trim().toUpperCase()).filter(String));
   rows.forEach((r, i) => {
     const nome = String(r[0]).trim(), email = String(r[1]).trim().toLowerCase();
     const ativo = !/^n/i.test(String(r[2]).trim());
     if (!email || !/@/.test(email)) return;
+    let codigo = String(r[4]).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    if (codigo.length < 2) { codigo = novoCodigo_(nome || email, usados); usados.add(codigo); sh.getRange(i + 2, 5).setValue(codigo); }
+    else if (codigo !== String(r[4]).trim()) sh.getRange(i + 2, 5).setValue(codigo);
     if (!ativo) { if (!/^Desativado/.test(r[3])) sh.getRange(i + 2, 4).setValue('Desativado: sem acesso'); return; }
-    ativos.push(email);
+    ativos.push(email); perfis.push({ email: email, nome: nome, codigo: codigo });
     if (!r[3] || /^(Desativado|Erro)/.test(r[3])) sh.getRange(i + 2, 4).setValue(convidar_(nome, email));
   });
-  return ativos;
+  return { emails: ativos, perfis: perfis };
+}
+
+// Código do link do vendedor: 4 primeiras letras do nome + 2 dígitos (ex.: CAMI27), sem repetir.
+function novoCodigo_(base, usados) {
+  const letras = (base.normalize('NFD').replace(/[^A-Za-z]/g, '').toUpperCase() + 'VEND').slice(0, 4);
+  for (let t = 0; t < 200; t++) {
+    const c = letras + String(Math.floor(Math.random() * 90) + 10);
+    if (!usados.has(c)) return c;
+  }
+  return letras + Date.now().toString().slice(-4);
 }
 
 // Cria a conta (se ainda não existir) e manda o e-mail para criar a senha.

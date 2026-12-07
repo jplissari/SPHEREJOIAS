@@ -11,6 +11,10 @@ service cloud.firestore {
     match /privado/catalogo {
       allow get: if vendedor();
     }
+    // Perfil do vendedor (nome e código do link): cada um lê só o seu.
+    match /perfis/{email} {
+      allow get: if vendedor() && request.auth.token.email.lower() == email;
+    }
     match /{doc=**} {
       allow read, write: if false;
     }

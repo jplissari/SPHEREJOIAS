@@ -385,3 +385,8 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .ofgar b{color:var(--dark)}
 .orc small.opt{color:var(--mute);font-weight:300}
 .orc input[name=vendedor]{text-transform:uppercase}
+.vlink{border:1px solid var(--teal);background:var(--soft2);padding:16px 18px;margin-bottom:18px;display:grid;gap:6px}
+.vlink p{margin:0}
+.vlinkrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.vlinkrow input{flex:1 1 260px;font:400 15px Jost,sans-serif;padding:12px 14px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.vlinkrow .btn{padding:12px 18px}
