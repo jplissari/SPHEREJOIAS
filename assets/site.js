@@ -49,4 +49,51 @@
     q.addEventListener('input', run);
     run();
   }
+  // orçamento
+  const form = document.getElementById('orc');
+  if (form && window.SPHERE) {
+    const P = SPHERE.p, KEY = 'sphere-orcamento', itens = document.getElementById('itens'), tpl = document.getElementById('tpl-item');
+    const prev = document.getElementById('preview'), err = document.getElementById('err');
+    const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rows())); } catch {} };
+    const rows = () => [...itens.querySelectorAll('.item')].map(i => ({ ref: i.querySelector('select').value, q: Math.max(1, parseInt(i.querySelector('input').value) || 1) }));
+    const addRow = (ref = '', q = 1) => {
+      const n = tpl.content.firstElementChild.cloneNode(true), sel = n.querySelector('select'), im = n.querySelector('img');
+      const pic = () => { im.src = sel.value ? '../img/' + P[sel.value][1] + '.jpg' : '../img/logo-dark.png'; };
+      sel.value = ref; n.querySelector('input').value = q; pic();
+      sel.addEventListener('change', () => { pic(); update(); });
+      n.querySelector('input').addEventListener('input', update);
+      n.querySelector('.rm').addEventListener('click', () => { n.remove(); if (!itens.children.length) addRow(); update(); });
+      itens.appendChild(n); return sel;
+    };
+    const msg = () => {
+      const f = new FormData(form), its = rows().filter(r => r.ref);
+      const L = ['Olá! Gostaria de um orçamento SPHERE Joias:', ''];
+      its.forEach(r => L.push(`• ${r.q}x ${r.ref} - ${P[r.ref][0]}`));
+      if (!its.length) L.push('• (joias a combinar)');
+      L.push('');
+      const add = (k, v) => { v = (v || '').trim(); if (v) L.push(`${k}: ${v}`); };
+      add('Nome', f.get('nome')); add('Cidade', f.get('cidade')); add('CEP', f.get('cep')); add('Entrega', f.get('entrega'));
+      if (f.get('presente')) L.push('Para presente: sim');
+      add('Observações', f.get('obs'));
+      return L.join('\n');
+    };
+    const update = () => { prev.textContent = msg(); save(); };
+    const saved = load().filter(r => P[r.ref]);
+    const qs = new URLSearchParams(location.search).get('add');
+    if (qs && P[qs] && !saved.some(r => r.ref === qs)) saved.push({ ref: qs, q: 1 });
+    saved.length ? saved.forEach(r => addRow(r.ref, r.q)) : addRow();
+    if (qs) history.replaceState(null, '', location.pathname);
+    document.getElementById('add').addEventListener('click', () => { addRow().focus(); update(); });
+    form.addEventListener('input', update);
+    form.addEventListener('submit', ev => {
+      ev.preventDefault();
+      const nome = form.elements.nome;
+      if (!nome.value.trim()) { err.textContent = 'Preencha seu nome para enviarmos o orçamento.'; err.hidden = false; nome.focus(); return; }
+      if (!rows().some(r => r.ref) && !form.elements.obs.value.trim()) { err.textContent = 'Escolha pelo menos uma joia ou descreva o que procura nas observações.'; err.hidden = false; itens.querySelector('select').focus(); return; }
+      err.hidden = true;
+      window.open('https://wa.me/' + SPHERE.wa + '?text=' + encodeURIComponent(msg()), '_blank', 'noopener');
+    });
+    update();
+  }
 })();
