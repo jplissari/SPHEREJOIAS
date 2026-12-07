@@ -632,6 +632,7 @@ orc = f'''
         <label>Nome *<input name="nome" required autocomplete="name"></label>
         <label>Cidade / UF<input name="cidade" autocomplete="address-level2" placeholder="Ex.: São Paulo / SP"></label>
         <label>CEP (para calcular o frete)<input name="cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000"></label>
+        <label><span>Código do vendedor <small class="opt">(opcional)</small></span><input name="vendedor" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="Se alguém te indicou, coloque o código aqui"></label>
         <label>Como prefere receber?<select name="entrega"><option>Envio pelos Correios / transportadora</option><option>Combinar retirada</option><option>Ainda não sei</option></select></label>
       </div>
     </fieldset>
