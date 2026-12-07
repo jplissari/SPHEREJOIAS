@@ -61,6 +61,7 @@
     };
     chips.forEach(c => c.addEventListener('click', () => { f = c.dataset.f; run(); }));
     q.addEventListener('input', run);
+    const q0 = new URLSearchParams(location.search).get('q'); if (q0) q.value = q0;
     run();
   }
 
