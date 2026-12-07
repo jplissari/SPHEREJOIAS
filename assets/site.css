@@ -383,3 +383,16 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .oftxt .btn.big{font-size:17px;padding:16px 30px}
 .ofgar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#eafaf0;border:1px solid #9fdcb5;padding:12px 14px;margin:14px 0 4px;color:#137a3a}
 .ofgar b{color:var(--dark)}
+
+/* cadastro de ofertas */
+.news{margin:22px 0 0;padding:16px 18px;background:#fff;border:1px dashed var(--teal)}
+.news .ntit{margin:0 0 10px}
+.nrow{display:flex;gap:8px;flex-wrap:wrap}
+.nrow input{flex:1 1 220px;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line)}
+.nrow .btn{padding:11px 20px}
+.news .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.nmsg{margin:8px 0 0;font-size:15px}.nmsg.ok{color:#137a3a;font-weight:500}.nmsg.bad{color:#b8322a}
+.nlgpd{margin:8px 0 0;font-size:13px;color:var(--mute)}
+.check.optin{align-items:flex-start;margin-top:14px}
+.check.optin span{display:flex;flex-direction:column}.check.optin small{color:var(--mute);font-size:13.5px}
+.prose h2{font-size:24px;margin:28px 0 8px}

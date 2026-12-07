@@ -17,6 +17,8 @@ WA = wa()
 # Medição: Google Analytics 4 (ga) e, quando houver, Google Ads (id AW-... e rótulos das conversões)
 GA_ID = 'G-P8VT9YV1HW'
 # Área de vendedores (Firebase: login + Firestore). Vazio = página mostra "em configuração".
+# Lista de clientes (app da Web do Apps Script na planilha; veja _fonte/vendedores/clientes.gs)
+CLIENTES_URL = ''
 FIREBASE = {'apiKey': 'AIzaSyD1NXrxSEyFNpcihy1uZ2NpYU_-T5t6ZvY', 'authDomain': 'sphere-joias-vendedores.firebaseapp.com', 'projectId': 'sphere-joias-vendedores', 'appId': '1:840455687960:web:ade596f874a4bbc1cd986d'}
 ADS = {'id': '', 'whatsapp': '', 'orcamento': '', 'instagram': ''}
 def ads_head():
@@ -132,8 +134,9 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
   <div class="fcol"><b>Coleções</b>{''.join(f'<a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a>' for c in C)}</div>
   <div class="fcol"><b>Site</b>{fnav}</div>
   <div class="fcol"><b>Fale com a gente</b><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><a href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a></div>
-  <p class="note">Preços sob consulta. As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias.</p>
+  <p class="note">Preços sob consulta. As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias. <a href="{r}privacidade/">Privacidade e descadastro</a></p>
 </div></footer>
+<script>window.SPHERE_CLI={json.dumps(CLIENTES_URL)};</script>
 <a class="wafloat" href="{WA}" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">{WA_ICON}</a>
 <a class="vendfloat" href="{r}vendedores/" rel="nofollow" aria-label="Área de vendedores" title="Área de vendedores"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9zm3 4a1.5 1.5 0 0 1 .8 2.8V18h-1.6v-1.2A1.5 1.5 0 0 1 12 14z"/></svg></a>
 <script src="{r}assets/site.js" defer></script>
@@ -193,6 +196,12 @@ def oferta_block():
       <p class="ofprazo">🚚 {e(O.get("prazo",""))}</p>
       <p class="ofclock">A cada hora, uma oferta nova</p>
       <div class="ofdots" aria-hidden="true"></div>
+      <form class="news" data-origem="Oferta da hora" novalidate>
+        <p class="ntit">📩 <b>Receba as próximas ofertas</b> antes de todo mundo</p>
+        <div class="nrow"><label class="sr" for="news-of">Seu WhatsApp ou e-mail</label><input id="news-of" name="contato" placeholder="Seu WhatsApp ou e-mail" autocomplete="email" inputmode="email"><input name="site" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true"><button class="btn" type="submit">Quero receber</button></div>
+        <p class="nmsg" role="status" hidden></p>
+        <p class="nlgpd">Ao enviar, você aceita receber ofertas da SPHERE Joias por WhatsApp ou e-mail. Dá para sair quando quiser, respondendo SAIR ou na página de <a href="privacidade/">privacidade</a>.</p>
+      </form>
     </div>
   </div>
 </div></section>
@@ -642,10 +651,12 @@ orc = f'''
         <label class="check envio" id="envio" hidden><input type="checkbox" name="envio" checked> <span><b>ENVIO COM PREÇO ESPECIAL</b><small>Liberado pelo código de Natal. O valor do frete é confirmado no atendimento.</small></span></label>
       </div>
       <label>Observações<textarea name="obs" rows="4" placeholder="Cor da pedra, data em que precisa receber, ideia de kit…"></textarea></label>
+      <label class="check optin"><input type="checkbox" name="ofertas"> <span><b>Quero receber ofertas e novidades da SPHERE</b><small>Por WhatsApp ou e-mail. Dá para sair quando quiser.</small></span></label>
+      <label id="optc" hidden>Seu WhatsApp ou e-mail para as ofertas<input name="contato" placeholder="(11) 90000-0000 ou nome@email.com" autocomplete="email"></label>
     </fieldset>
     <p class="err" id="err" role="alert" hidden></p>
     <button class="btn wab big" type="submit">{WA_ICON}Enviar orçamento pelo WhatsApp</button>
-    <p class="hint">Seus dados não ficam salvos no site: vão só na mensagem que você envia pelo seu WhatsApp.</p>
+    <p class="hint">Seus dados vão só na mensagem que você envia pelo seu WhatsApp. Se marcar a opção de ofertas, guardamos seu nome e contato para enviar ofertas, como explicamos na página de <a href="../privacidade/">privacidade</a>.</p>
   </form>
   <aside class="resumo"><h2>Prévia da mensagem</h2><pre id="preview"></pre></aside>
 </div></section>
@@ -683,6 +694,32 @@ ven = f"""<section class="band phead"><div class="wrap narrow"><p class="kick">A
 <script>window.SPHERE_V={{fb:{json.dumps(FIREBASE)},fotos:{json.dumps(fotos)}}};</script>
 <script type="module" src="../assets/vendedores.js"></script>"""
 page('vendedores/index.html', 'Área de vendedores', 'Acesso restrito para vendedores da SPHERE Joias.', ven, robots='noindex,nofollow')
+
+# ---------- PRIVACIDADE ----------
+priv = f'''
+<section class="band phead"><div class="wrap narrow">
+  <p class="crumbs"><a href="../">Início</a> / Privacidade</p>
+  <h1>Privacidade e descadastro</h1>
+  <p class="lead">Como a SPHERE Joias cuida dos seus dados, de acordo com a LGPD (Lei 13.709/2018).</p>
+</div></section>
+<section class="band tight"><div class="wrap narrow prose">
+  <h2>O que guardamos</h2>
+  <p>Só guardamos seu nome e seu WhatsApp ou e-mail quando você pede para receber ofertas, na Oferta da hora da página inicial ou no Orçamento. Também registramos a data e onde você se cadastrou.</p>
+  <h2>Para que usamos</h2>
+  <p>Para enviar ofertas, lançamentos e novidades da SPHERE Joias. Não vendemos nem repassamos seus dados a ninguém.</p>
+  <h2>Orçamentos</h2>
+  <p>O orçamento é enviado por você, pelo seu WhatsApp. O site não guarda essas informações, a não ser que você marque a opção de receber ofertas.</p>
+  <h2>Medição de visitas</h2>
+  <p>Usamos o Google Analytics para contar visitas e cliques de forma estatística, sem identificar você.</p>
+  <h2>Seus direitos</h2>
+  <p>Você pode pedir para ver, corrigir ou apagar seus dados quando quiser, pelo WhatsApp ou pelo direct do @spherejoias. Para parar de receber ofertas, responda SAIR em qualquer mensagem ou use o formulário abaixo.</p>
+  <h2 id="sair">Não quero mais receber ofertas</h2>
+  <form class="news" data-origem="Privacidade" data-acao="descadastrar" novalidate>
+    <div class="nrow"><label class="sr" for="news-sair">Seu WhatsApp ou e-mail</label><input id="news-sair" name="contato" placeholder="Seu WhatsApp ou e-mail" autocomplete="email"><input name="site" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true"><button class="btn ghost" type="submit">Descadastrar</button></div>
+    <p class="nmsg" role="status" hidden></p>
+  </form>
+</div></section>'''
+urls.append(page('privacidade/index.html', 'Privacidade e descadastro', 'Como a SPHERE Joias cuida dos seus dados (LGPD) e como parar de receber ofertas.', priv, None, crumbs=[('Privacidade', 'privacidade/')]))
 
 # ---------- 404 ----------
 nf = f'''<section class="band phead"><div class="wrap"><h1>Página não encontrada</h1><p class="lead">O endereço pode ter mudado. Que tal ver o catálogo?</p><p><a class="btn" href="{BASE}catalogo/">Ver o catálogo</a> <a class="btn ghost" href="{BASE}">Ir para o início</a></p></div></section>'''
