@@ -114,7 +114,7 @@
       if (!its.length) L.push('• (joias a combinar)');
       L.push('');
       const add = (k, v) => { v = (v || '').trim(); if (v) L.push(`${k}: ${v}`); };
-      add('Nome', f.get('nome')); add('Cidade', f.get('cidade')); add('CEP', f.get('cep')); add('Entrega', f.get('entrega'));
+      add('Nome', f.get('nome')); add('Código do vendedor', (f.get('vendedor') || '').toUpperCase()); add('Cidade', f.get('cidade')); add('CEP', f.get('cep')); add('Entrega', f.get('entrega'));
       if (f.get('presente')) L.push('Para presente: sim');
       if (ofertaOk) { L.push(`Oferta da hora garantida: ${ofertaOk.o} – ${ofertaOk.n}${ofertaOk.r ? ' (' + ofertaOk.r + ')' : ''}, escolhida em ${new Date(ofertaOk.t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`); if (!cupomOk && f.get('envio')) L.push('Envio: ENVIO COM PREÇO ESPECIAL'); }
       if (cupomOk) { L.push(`Código promocional: ${cupomOk} (oferta de Natal)`); if (f.get('envio')) L.push('Envio: ENVIO COM PREÇO ESPECIAL'); }

@@ -383,3 +383,5 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .oftxt .btn.big{font-size:17px;padding:16px 30px}
 .ofgar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#eafaf0;border:1px solid #9fdcb5;padding:12px 14px;margin:14px 0 4px;color:#137a3a}
 .ofgar b{color:var(--dark)}
+.orc small.opt{color:var(--mute);font-weight:300}
+.orc input[name=vendedor]{text-transform:uppercase}
