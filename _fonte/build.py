@@ -685,6 +685,11 @@ ven = f"""<section class="band phead"><div class="wrap narrow"><p class="kick">A
   </form>
   <div id="v-painel" hidden>
     <div class="vtop"><p>Olá, <b id="v-quem"></b>. <span id="v-atual"></span></p><button class="btn ghost" id="v-sair" type="button">Sair</button></div>
+    <div class="vlink" id="v-link" hidden>
+      <p><b>Seu link de vendedor</b> · código <b id="v-cod"></b></p>
+      <p class="hint">Mande este link para seus clientes: o orçamento que eles enviarem pelo site já vai com o seu código.</p>
+      <div class="vlinkrow"><input id="v-url" readonly aria-label="Seu link de vendedor"><button class="btn" type="button" id="v-copiar">Copiar</button><a class="btn wab" id="v-wa" target="_blank" rel="noopener">{WA_ICON}Enviar no WhatsApp</a></div>
+    </div>
     <div class="vfiltro">
       <label><span class="sr">Buscar</span><input type="search" id="v-busca" placeholder="Buscar por código, nome, pedra…"></label>
       <label><span class="sr">Coleção</span><select id="v-cat"><option value="">Todas as coleções</option>{''.join(f'<option>{e(c["name"])}</option>' for c in C)}</select></label>

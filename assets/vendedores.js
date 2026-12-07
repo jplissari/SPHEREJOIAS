@@ -43,6 +43,11 @@ async function main() {
     show('v-err', true);
   });
   $('v-sair').addEventListener('click', () => A.signOut(auth));
+  $('v-copiar').addEventListener('click', async () => {
+    const i = $('v-url'); i.select();
+    try { await navigator.clipboard.writeText(i.value); } catch (e) { document.execCommand('copy'); }
+    $('v-copiar').textContent = 'Copiado!'; setTimeout(() => { $('v-copiar').textContent = 'Copiar'; }, 2000);
+  });
   ['v-busca', 'v-cat', 'v-disp'].forEach((id) => $(id).addEventListener('input', desenha));
 
   A.onAuthStateChanged(auth, async (u) => {
@@ -56,6 +61,14 @@ async function main() {
       $('v-quem').textContent = u.displayName || u.email;
       $('v-atual').textContent = d.atualizado ? `Tabela atualizada em ${d.atualizado}.` : '';
       show('v-painel', true); desenha();
+      F.getDoc(F.doc(db, 'perfis', u.email.toLowerCase())).then((ps) => {
+        const c = ps.exists() && ps.data().codigo;
+        if (!c) return;
+        const url = 'https://spherejoias.com.br/?vendedor=' + encodeURIComponent(c);
+        $('v-cod').textContent = c; $('v-url').value = url;
+        $('v-wa').href = 'https://wa.me/?text=' + encodeURIComponent('Conheça as joias de bem-estar da SPHERE: ' + url);
+        show('v-link', true);
+      }).catch(() => {});
     } catch (e) {
       show('v-painel', false); show('v-semacesso', true);
       setTimeout(() => A.signOut(auth), 50);
