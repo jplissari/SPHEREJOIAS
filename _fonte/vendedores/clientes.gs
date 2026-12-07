@@ -15,6 +15,12 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
+    if (p.tipo === 'orcamento') {
+      const ab = abaOrcamentos_();
+      ab.appendRow([new Date(), limpar_(p.nome), contato, tipo_(contato), limpar_(p.cidade), limpar_(p.cep), limpar_(p.entrega), limpar_(p.pecas),
+                    limpar_(p.presente), limpar_(p.oferta), limpar_(p.cupom), limpar_(p.envio), limpar_(p.vendedor), limpar_(p.obs), limpar_(p.ofertas), 'Sim: ' + limpar_(p.consentimento), 'Novo']);
+      return resposta_({ ok: true });
+    }
     const aba = abaClientes_();
     const agora = new Date();
     if (p.acao === 'descadastrar') {
@@ -37,6 +43,22 @@ function doPost(e) {
 }
 
 function doGet() { return resposta_({ ok: true, servico: 'SPHERE clientes' }); }
+
+const ABA_ORC = 'Orçamentos';
+const TITULOS_ORC = ['Data', 'Nome', 'Contato', 'Tipo', 'Cidade', 'CEP', 'Entrega', 'Peças', 'Presente', 'Oferta da hora', 'Cupom', 'Envio', 'Vendedor', 'Observações', 'Quer ofertas', 'Consentimento', 'Status'];
+function abaOrcamentos_() {
+  const ss = SpreadsheetApp.getActive();
+  let aba = ss.getSheetByName(ABA_ORC);
+  if (!aba) {
+    aba = ss.insertSheet(ABA_ORC);
+    aba.getRange(1, 1, 1, TITULOS_ORC.length).setValues([TITULOS_ORC]).setFontWeight('bold').setBackground('#18cbcf');
+    aba.setFrozenRows(1);
+    aba.getRange('A:A').setNumberFormat('dd/MM/yyyy HH:mm');
+    aba.getRange('C:C').setNumberFormat('@');
+    aba.getRange('F:F').setNumberFormat('@');
+  }
+  return aba;
+}
 
 function abaClientes_() {
   const ss = SpreadsheetApp.getActive();

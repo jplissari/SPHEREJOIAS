@@ -7,6 +7,7 @@ OUT = sys.argv[2]
 BASE = sys.argv[3] if len(sys.argv) > 3 else 'https://spherejoias.com.br/'
 C, U = DATA['C'], DATA['U']
 IG = 'https://www.instagram.com/spherejoias/'
+EMAIL = 'contato@spherejoias.com.br'
 DM = 'https://ig.me/m/spherejoias'
 from urllib.parse import quote
 WA_NUM = '5511942461204'
@@ -133,7 +134,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
   <div class="fbrand"><img src="{r}img/logo-light.png" alt="" width="72" height="72"><div><b>SPHERE Joias</b><span>Joias de bem-estar</span></div></div>
   <div class="fcol"><b>Coleções</b>{''.join(f'<a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a>' for c in C)}</div>
   <div class="fcol"><b>Site</b>{fnav}</div>
-  <div class="fcol"><b>Fale com a gente</b><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><a href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a></div>
+  <div class="fcol"><b>Fale com a gente</b><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><a href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a><a href="mailto:{EMAIL}">{EMAIL}</a></div>
   <p class="note">Preços sob consulta. As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias. <a href="{r}privacidade/">Privacidade e descadastro</a></p>
 </div></footer>
 <script>window.SPHERE_CLI={json.dumps(CLIENTES_URL)};</script>
@@ -386,7 +387,7 @@ ORG = {'@type': ['Organization', 'OnlineStore'], '@id': ORG_ID, 'name': 'SPHERE 
        'logo': {'@type': 'ImageObject', 'url': BASE + 'img/logo-dark.png'}, 'image': BASE + 'og.jpg', 'slogan': 'Joias de bem-estar',
        'description': 'Marca brasileira de joias de bem-estar: japamalas de pedras naturais, difusores pessoais para aromaterapia, chamadores de anjo, relicários, pulseiras de pedras naturais e joias de prata e douradas. Vendas pelo WhatsApp e pelo Instagram, com envio para todo o Brasil.',
        'sameAs': [IG], 'areaServed': {'@type': 'Country', 'name': 'Brasil'},
-       'contactPoint': [{'@type': 'ContactPoint', 'contactType': 'customer service', 'url': WA, 'availableLanguage': 'Portuguese', 'areaServed': 'BR'},
+       'email': EMAIL, 'contactPoint': [{'@type': 'ContactPoint', 'contactType': 'customer service', 'email': EMAIL, 'url': WA, 'availableLanguage': 'Portuguese', 'areaServed': 'BR'},
                         {'@type': 'ContactPoint', 'contactType': 'sales', 'url': DM, 'availableLanguage': 'Portuguese', 'areaServed': 'BR'}],
        'knowsAbout': ['japamala', 'aromaterapia', 'difusor pessoal', 'chamador de anjo', 'pedras naturais', 'joias de prata', 'relicário', 'olho grego'],
        'hasOfferCatalog': {'@type': 'OfferCatalog', 'name': 'Catálogo SPHERE Joias', 'url': BASE + 'catalogo/',
@@ -606,7 +607,7 @@ contato = f'''
     <li><b>Mande uma mensagem</b><span>Envie o código pelo WhatsApp ou no direct do @spherejoias. Na página de cada joia, o botão do WhatsApp já abre a conversa com o código da peça.</span></li>
     <li><b>Receba os detalhes</b><span>Respondemos com preço, disponibilidade e prazo de entrega.</span></li>
   </ol>
-  <div class="cta-box"><div><h2>Fale com a gente</h2><p>Tire dúvidas, peça fotos de uma peça ou monte um presente.</p></div><div class="ctas"><a class="btn wab" href="{WA}" target="_blank" rel="noopener">{WA_ICON}WhatsApp</a><a class="btn ghost light" href="{DM}" target="_blank" rel="noopener">Instagram</a></div></div>
+  <div class="cta-box"><div><h2>Fale com a gente</h2><p>Tire dúvidas, peça fotos de uma peça ou monte um presente. Também pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div><div class="ctas"><a class="btn wab" href="{WA}" target="_blank" rel="noopener">{WA_ICON}WhatsApp</a><a class="btn ghost light" href="{DM}" target="_blank" rel="noopener">Instagram</a></div></div>
 </div></section>
 <section class="band soft"><div class="wrap narrow">
   <h2>Perguntas frequentes</h2>
@@ -640,6 +641,7 @@ orc = f'''
         <label>Nome *<input name="nome" required autocomplete="name"></label>
         <label>Cidade / UF<input name="cidade" autocomplete="address-level2" placeholder="Ex.: São Paulo / SP"></label>
         <label>CEP (para calcular o frete)<input name="cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000"></label>
+        <label><span>Código do vendedor <small class="opt">(opcional)</small></span><input name="vendedor" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="Se alguém te indicou, coloque o código aqui"></label>
         <label>Como prefere receber?<select name="entrega"><option>Envio pelos Correios / transportadora</option><option>Combinar retirada</option><option>Ainda não sei</option></select></label>
       </div>
     </fieldset>
@@ -652,11 +654,13 @@ orc = f'''
       </div>
       <label>Observações<textarea name="obs" rows="4" placeholder="Cor da pedra, data em que precisa receber, ideia de kit…"></textarea></label>
       <label class="check optin"><input type="checkbox" name="ofertas"> <span><b>Quero receber ofertas e novidades da SPHERE</b><small>Por WhatsApp ou e-mail. Dá para sair quando quiser.</small></span></label>
-      <label id="optc" hidden>Seu WhatsApp ou e-mail para as ofertas<input name="contato" placeholder="(11) 90000-0000 ou nome@email.com" autocomplete="email"></label>
+      <label class="check optin"><input type="checkbox" name="salvar"> <span><b>Salvar meu orçamento na SPHERE</b><small>Guardamos seus dados e as peças escolhidas para agilizar o atendimento e acompanhar o pedido.</small></span></label>
+      <label id="optc" hidden>Seu WhatsApp ou e-mail<input name="contato" placeholder="(11) 90000-0000 ou nome@email.com" autocomplete="email"></label>
     </fieldset>
     <p class="err" id="err" role="alert" hidden></p>
     <button class="btn wab big" type="submit">{WA_ICON}Enviar orçamento pelo WhatsApp</button>
-    <p class="hint">Seus dados vão só na mensagem que você envia pelo seu WhatsApp. Se marcar a opção de ofertas, guardamos seu nome e contato para enviar ofertas, como explicamos na página de <a href="../privacidade/">privacidade</a>.</p>
+    <p class="hint" id="privhint" data-nao="Seus dados não ficam salvos no site: vão só na mensagem que você envia pelo seu WhatsApp." data-sim="Seus dados serão salvos com segurança pela SPHERE, só para o que você marcou acima.">Seus dados não ficam salvos no site: vão só na mensagem que você envia pelo seu WhatsApp.</p>
+    <p class="hint"><a href="../privacidade/">Privacidade e descadastro</a></p>
   </form>
   <aside class="resumo"><h2>Prévia da mensagem</h2><pre id="preview"></pre></aside>
 </div></section>
@@ -708,11 +712,11 @@ priv = f'''
   <h2>Para que usamos</h2>
   <p>Para enviar ofertas, lançamentos e novidades da SPHERE Joias. Não vendemos nem repassamos seus dados a ninguém.</p>
   <h2>Orçamentos</h2>
-  <p>O orçamento é enviado por você, pelo seu WhatsApp. O site não guarda essas informações, a não ser que você marque a opção de receber ofertas.</p>
+  <p>O orçamento é enviado por você, pelo seu WhatsApp. O site só guarda as informações do orçamento (nome, contato, cidade, CEP, peças, código do vendedor e observações) se você marcar a opção "Salvar meu orçamento na SPHERE". Usamos esses dados apenas para atender e acompanhar o seu pedido.</p>
   <h2>Medição de visitas</h2>
   <p>Usamos o Google Analytics para contar visitas e cliques de forma estatística, sem identificar você.</p>
   <h2>Seus direitos</h2>
-  <p>Você pode pedir para ver, corrigir ou apagar seus dados quando quiser, pelo WhatsApp ou pelo direct do @spherejoias. Para parar de receber ofertas, responda SAIR em qualquer mensagem ou use o formulário abaixo.</p>
+  <p>Você pode pedir para ver, corrigir ou apagar seus dados quando quiser, pelo WhatsApp, pelo direct do @spherejoias ou pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>. Para parar de receber ofertas, responda SAIR em qualquer mensagem ou use o formulário abaixo.</p>
   <h2 id="sair">Não quero mais receber ofertas</h2>
   <form class="news" data-origem="Privacidade" data-acao="descadastrar" novalidate>
     <div class="nrow"><label class="sr" for="news-sair">Seu WhatsApp ou e-mail</label><input id="news-sair" name="contato" placeholder="Seu WhatsApp ou e-mail" autocomplete="email"><input name="site" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true"><button class="btn ghost" type="submit">Descadastrar</button></div>
@@ -752,13 +756,13 @@ L = [f'# SPHERE Joias', '', f'> {INTRO}', '',
      f'- [Orçamento]({BASE}orcamento/): monte a lista de joias e envie pelo WhatsApp',
      f'- [Como comprar]({BASE}contato/): passo a passo e perguntas frequentes',
      f'- [Guia de uso e cuidados]({BASE}guia/): como usar japamala, difusor, relicário, pulseiras e como cuidar das joias',
-     f'- [Artigos]({BASE}artigos/): textos semanais sobre japamala, aromaterapia, pedras naturais e presentes', f'- [Sobre]({BASE}sobre/): quem é a SPHERE', f'- [Instagram]({IG})', '', '## Coleções']
+     f'- [Artigos]({BASE}artigos/): textos semanais sobre japamala, aromaterapia, pedras naturais e presentes', f'- [Sobre]({BASE}sobre/): quem é a SPHERE', f'- [Instagram]({IG})', f'- E-mail: {EMAIL}', '', '## Coleções']
 L += [f'- [{c["name"]}]({BASE}catalogo/{c["id"]}/): {c["intro"]}' for c in C]
 if ARTICLES:
     L += ['', '## Artigos'] + [f'- [{a["t"]}]({BASE}artigos/{a["slug"]}/): {a["desc"]}' for a in ARTICLES]
 L += ['', '## Mais detalhes', f'- [Catálogo completo em texto]({BASE}llms-full.txt): todas as joias com código, material e descrição, guias e perguntas frequentes']
 open(os.path.join(OUT, 'llms.txt'), 'w', encoding='utf8').write('\n'.join(L) + '\n')
-F = [f'# SPHERE Joias: catálogo completo', '', f'> {INTRO}', '', f'Site: {BASE}', f'Instagram: {IG}', f'Atendimento: WhatsApp ({WA}) e direct do Instagram ({DM})', 'Preços: sob consulta.', '']
+F = [f'# SPHERE Joias: catálogo completo', '', f'> {INTRO}', '', f'Site: {BASE}', f'Instagram: {IG}', f'E-mail: {EMAIL}', f'Atendimento: WhatsApp ({WA}), direct do Instagram ({DM}) e e-mail ({EMAIL})', 'Preços: sob consulta.', '']
 for c in C:
     F += [f'## {c["name"]}', '', c['intro'], f'Página: {BASE}catalogo/{c["id"]}/', '']
     for x in PRODUCTS:

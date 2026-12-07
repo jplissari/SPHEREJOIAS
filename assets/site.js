@@ -114,7 +114,7 @@
       if (!its.length) L.push('• (joias a combinar)');
       L.push('');
       const add = (k, v) => { v = (v || '').trim(); if (v) L.push(`${k}: ${v}`); };
-      add('Nome', f.get('nome')); add('Cidade', f.get('cidade')); add('CEP', f.get('cep')); add('Entrega', f.get('entrega'));
+      add('Nome', f.get('nome')); add('Código do vendedor', (f.get('vendedor') || '').toUpperCase()); add('Cidade', f.get('cidade')); add('CEP', f.get('cep')); add('Entrega', f.get('entrega'));
       if (f.get('presente')) L.push('Para presente: sim');
       if (ofertaOk) { L.push(`Oferta da hora garantida: ${ofertaOk.o} – ${ofertaOk.n}${ofertaOk.r ? ' (' + ofertaOk.r + ')' : ''}, escolhida em ${new Date(ofertaOk.t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`); if (!cupomOk && f.get('envio')) L.push('Envio: ENVIO COM PREÇO ESPECIAL'); }
       if (cupomOk) { L.push(`Código promocional: ${cupomOk} (oferta de Natal)`); if (f.get('envio')) L.push('Envio: ENVIO COM PREÇO ESPECIAL'); }
@@ -157,17 +157,30 @@
     try { const c = localStorage.getItem(KEY + '-cupom'); if (c) { cin.value = c; checar(true); } } catch {}
     document.getElementById('add').addEventListener('click', () => { addRow().focus(); update(); });
     form.addEventListener('input', update);
-    form.elements.ofertas.addEventListener('change', () => { document.getElementById('optc').hidden = !form.elements.ofertas.checked; });
+    const optSync = () => {
+      const o = form.elements.ofertas.checked, sv = form.elements.salvar.checked, h = document.getElementById('privhint');
+      document.getElementById('optc').hidden = !(o || sv);
+      h.textContent = (o || sv) ? h.dataset.sim : h.dataset.nao;
+    };
+    form.elements.ofertas.addEventListener('change', optSync); form.elements.salvar.addEventListener('change', optSync);
     form.addEventListener('submit', ev => {
       ev.preventDefault();
       const nome = form.elements.nome;
       if (!nome.value.trim()) { err.textContent = 'Preencha seu nome para enviarmos o orçamento.'; err.hidden = false; nome.focus(); return; }
       if (!rows().some(r => r.ref) && !form.elements.obs.value.trim()) { err.textContent = 'Escolha pelo menos uma joia ou descreva o que procura nas observações.'; err.hidden = false; itens.querySelector('select').focus(); return; }
       err.hidden = true;
-      if (form.elements.ofertas.checked) {
+      const querOf = form.elements.ofertas.checked, salvar = form.elements.salvar.checked;
+      if (querOf || salvar) {
         const ct = form.elements.contato;
-        if (!window.SPHERE_NORM || !window.SPHERE_NORM(ct.value)) { err.textContent = 'Para receber ofertas, digite seu WhatsApp com DDD ou seu e-mail (ou desmarque a opção).'; err.hidden = false; ct.focus(); return; }
-        window.SPHERE_ENVIAR_CLIENTE({ nome: nome.value.trim(), contato: ct.value, origem: 'Orçamento', acao: 'cadastrar', oferta: rows().filter(r => r.ref).map(r => r.ref).join(', '), consentimento: 'marcou a opção no orçamento' });
+        if (!window.SPHERE_NORM || !window.SPHERE_NORM(ct.value)) { err.textContent = 'Digite seu WhatsApp com DDD ou seu e-mail (ou desmarque as opções de salvar e de ofertas).'; err.hidden = false; ct.focus(); return; }
+        if (querOf) window.SPHERE_ENVIAR_CLIENTE({ nome: nome.value.trim(), contato: ct.value, origem: 'Orçamento', acao: 'cadastrar', oferta: rows().filter(r => r.ref).map(r => r.ref).join(', '), consentimento: 'marcou a opção no orçamento' });
+        if (salvar) {
+          const f = new FormData(form);
+          window.SPHERE_ENVIAR_CLIENTE({ tipo: 'orcamento', nome: nome.value.trim(), contato: ct.value, cidade: f.get('cidade') || '', cep: f.get('cep') || '', entrega: f.get('entrega') || '',
+            pecas: rows().filter(r => r.ref).map(r => `${r.q}x ${r.ref} - ${P[r.ref][0]}`).join('; '), presente: f.get('presente') ? 'Sim' : 'Não',
+            oferta: ofertaOk ? ofertaOk.o + ' – ' + ofertaOk.n : '', cupom: cupomOk || '', envio: (cupomOk || ofertaOk) && f.get('envio') ? 'Envio com preço especial' : '',
+            vendedor: (f.get('vendedor') || '').toUpperCase(), obs: f.get('obs') || '', ofertas: querOf ? 'Sim' : 'Não', consentimento: 'marcou Salvar meu orçamento' });
+        }
       }
       track('orcamento');
       window.open('https://wa.me/' + SPHERE.wa + '?text=' + encodeURIComponent(msg()), '_blank', 'noopener');
@@ -247,4 +260,19 @@
       if (!sair && typeof gtag === 'function') gtag('event', 'sign_up', { method: f.dataset.origem });
     });
   });
+})();
+
+/* Link de vendedor: ?vendedor=XX guarda o código por 30 dias e preenche o Orçamento */
+(() => {
+  const K = 'sphere-vendedor', q = new URLSearchParams(location.search).get('vendedor');
+  try {
+    if (q && /^[A-Za-z0-9_-]{2,30}$/.test(q)) {
+      localStorage.setItem(K, JSON.stringify({ c: q.toUpperCase(), t: Date.now() }));
+      if (typeof gtag === 'function') gtag('event', 'vendedor_link', { vendedor: q.toUpperCase() });
+      const u = new URL(location.href); u.searchParams.delete('vendedor'); history.replaceState(null, '', u.pathname + u.search + u.hash);
+    }
+    const v = JSON.parse(localStorage.getItem(K) || 'null');
+    const inp = document.querySelector('#orc input[name=vendedor]');
+    if (v && Date.now() - v.t < 30 * 864e5 && inp && !inp.value) { inp.value = v.c; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+  } catch {}
 })();

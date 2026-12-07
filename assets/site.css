@@ -396,3 +396,5 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .check.optin{align-items:flex-start;margin-top:14px}
 .check.optin span{display:flex;flex-direction:column}.check.optin small{color:var(--mute);font-size:13.5px}
 .prose h2{font-size:24px;margin:28px 0 8px}
+.orc small.opt{color:var(--mute);font-weight:300}
+.orc input[name=vendedor]{text-transform:uppercase}
