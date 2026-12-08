@@ -24,5 +24,8 @@
 - [Pulseiras de Prata](https://spherejoias.com.br/catalogo/pulseiras-prata/): Braceletes finos e pulseiras de berloques, incluindo a Pulseira Aroma com difusor.
 - [Brincos](https://spherejoias.com.br/catalogo/brincos/): Brincos dourados e prateados com pedras naturais que conversam com os colares das coleções.
 
+## Artigos
+- [Presente de Natal com significado: 8 joias de bem-estar para cada pessoa](https://spherejoias.com.br/artigos/presente-de-natal-com-significado/): Ideias de presente de Natal com significado: japamala, difusor pessoal, chamador de anjo, olho grego e mais, escolhidas pelo jeito de ser de quem vai ganhar.
+
 ## Mais detalhes
 - [Catálogo completo em texto](https://spherejoias.com.br/llms-full.txt): todas as joias com código, material e descrição, guias e perguntas frequentes
