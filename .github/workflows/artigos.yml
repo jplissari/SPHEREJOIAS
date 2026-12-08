@@ -1,10 +1,13 @@
 name: Publicar artigos agendados
 
-# Todo dia às 9h (Brasília) o site é gerado de novo. Artigos em _fonte/artigos/ com data de hoje
+# Todo dia às 9h (Brasília), com repescagens às 12h e 18h porque o GitHub às vezes atrasa ou pula horários agendados.
+# o site é gerado de novo. Artigos em _fonte/artigos/ com data de hoje
 # ou anterior entram no ar sozinhos; os de data futura ficam esperando.
 on:
   schedule:
     - cron: '7 12 * * *'
+    - cron: '17 15 * * *'
+    - cron: '47 21 * * *'
   workflow_dispatch:
 
 permissions:
