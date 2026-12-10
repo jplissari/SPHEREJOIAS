@@ -1,11 +1,13 @@
 /* SPHERE Joias · site
    Turquesa #18cbcf + grafite, Marcellus (títulos) + Jost (texto). */
 :root{color-scheme:light;--bg:#fff;--ink:#2f3739;--mute:#5d686a;--teal:#18cbcf;--deep:#0b7f83;--dark:#073c3e;--soft:#ecf9f9;--soft2:#f5fbfb;--line:#d5e6e6;--graph:#2f3739;--pad:max(5vw,16px)}
+@font-face{font-family:Jost;font-style:normal;font-weight:300 600;font-display:swap;src:url(fonts/jost.woff2) format('woff2')}
+@font-face{font-family:Marcellus;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/marcellus.woff2) format('woff2')}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:80px}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:300 16.5px/1.6 Jost,system-ui,sans-serif;overflow-x:clip}
-img{display:block;max-width:100%}
+img{display:block;max-width:100%;height:auto}
 [hidden]{display:none!important}
 h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.08;letter-spacing:-.01em;margin:0}
 a{color:var(--deep)}
@@ -403,3 +405,4 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .vlinkrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
 .vlinkrow input{flex:1 1 260px;font:400 15px Jost,sans-serif;padding:12px 14px;border:1px solid var(--line);background:#fff;color:var(--ink)}
 .vlinkrow .btn{padding:12px 18px}
+.glinks{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
