@@ -12,13 +12,13 @@
  *   MP_ACCESS_TOKEN  token de produção do Mercado Pago (Suas integrações > Credenciais de produção)
  *   WEBAPP_URL       endereço /exec do app da Web (o mesmo CLIENTES_URL do site)
  *   ME_TOKEN         token do Melhor Envio (Configurações > Permissões de acesso > Gerar novo token)
- * Ajustes do dia a dia ficam na aba "Loja" da planilha (frete fixo, CEP de origem, caixa, avisos).
+ * Ajustes do dia a dia ficam na aba "FRETE E ENTREGA" da planilha (frete fixo, CEP de origem, caixa, avisos).
  *
  * Uma vez: rode instalarLoja() no editor (cria as abas e os gatilhos: aviso ao editar VENDAS e
  * conferência de pagamentos a cada 10 minutos). Depois: Implantar > Gerenciar implantações > editar > Nova versão.
  */
 const LOJA = {
-  aba: 'VENDAS', abaCfg: 'Loja', site: 'https://spherejoias.com.br/',
+  aba: 'VENDAS', abaCfg: 'FRETE E ENTREGA', site: 'https://spherejoias.com.br/',
   status: ['Aguardando pagamento', 'Aguardando postagem', 'Postado', 'Entregue', 'Cancelado'],
 };
 // Colunas da aba VENDAS (as 5 primeiras são as que a SPHERE mexe à mão)
@@ -333,15 +333,16 @@ function abaVendas_() {
   return aba;
 }
 function abaCfg_() {
+  // A aba "FRETE E ENTREGA" é o painel da planilha (legenda e Merchant Center no topo): nunca é recriada nem
+  // sobrescrita aqui. Só acrescenta no fim os ajustes da loja que ainda não tiverem linha.
   const ss = SpreadsheetApp.getActive();
   let sh = ss.getSheetByName(LOJA.abaCfg);
   if (!sh) {
     sh = ss.insertSheet(LOJA.abaCfg);
-    sh.getRange(1, 1, 1, 2).setValues([['Ajuste da loja do site', 'Valor']]).setFontWeight('bold').setBackground('#18cbcf');
-    sh.getRange(2, 1, CFG_PADRAO.length, 2).setValues(CFG_PADRAO);
-    sh.getRange(2, 2, CFG_PADRAO.length, 1).setBackground('#e3f7f7').setNumberFormat('@');
-    sh.setColumnWidth(1, 380); sh.setColumnWidth(2, 220); sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, 3).setValues([['Parâmetro', 'Valor', 'Descrição']]).setFontWeight('bold');
   }
+  const tem = cfg_(), faltam = CFG_PADRAO.filter(r => !(r[0] in tem));
+  if (faltam.length) sh.getRange(sh.getLastRow() + 1, 1, faltam.length, 2).setValues(faltam);
   return sh;
 }
 // rode uma vez: cria as abas e os gatilhos da loja (não mexe nos gatilhos da área de vendedores)
@@ -350,5 +351,5 @@ function instalarLoja() {
   ScriptApp.getProjectTriggers().filter(t => ['aoEditarVendas', 'verificarPagamentos'].indexOf(t.getHandlerFunction()) >= 0).forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('aoEditarVendas').forSpreadsheet(SpreadsheetApp.getActive()).onEdit().create();
   ScriptApp.newTrigger('verificarPagamentos').timeBased().everyMinutes(10).create();
-  SpreadsheetApp.getActive().toast('Loja instalada: abas VENDAS e Loja, avisos ligados.', 'SPHERE');
+  SpreadsheetApp.getActive().toast('Loja instalada: aba VENDAS e ajustes em FRETE E ENTREGA, avisos ligados.', 'SPHERE');
 }

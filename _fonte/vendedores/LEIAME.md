@@ -14,7 +14,7 @@
   - Pagamento combinado por fora (Pix direto): marque a caixa **OK pagamento**.
   - Postou: cole o **Código de rastreio**. Status vira "Postado" e o cliente recebe o link.
   - Entregou: mude o Status para **Entregue**. O cliente recebe o e-mail final.
-- Aba **Loja**: frete fixo provisório, CEP de origem, medidas da caixa, frete grátis, e-mail que recebe aviso de venda.
+- Aba **FRETE E ENTREGA** (linhas do carrinho, coluna B): frete fixo provisório, CEP de origem, medidas da caixa, frete grátis, e-mail que recebe aviso de venda.
 - Propriedades do script: `MP_ACCESS_TOKEN` (Mercado Pago, produção), `ME_TOKEN` (Melhor Envio), `WEBAPP_URL` (endereço /exec).
 - Instalação: colar `loja.gs` no projeto, atualizar `clientes.gs`, `sync.gs` e o manifesto (`appsscript.json`, escopo de e-mail),
   rodar `instalarLoja()` uma vez, e publicar nova versão do app da Web (Gerenciar implantações > editar > Nova versão).
