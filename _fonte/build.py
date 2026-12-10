@@ -152,7 +152,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
   <div class="fcol"><b>Coleções</b>{''.join(f'<a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a>' for c in C)}</div>
   <div class="fcol"><b>Site</b>{fnav}</div>
   <div class="fcol"><b>Fale com a gente</b><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><a href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a>{f'<a href="{PINTEREST}" target="_blank" rel="noopener">Pinterest</a>' if PINTEREST else ''}<a href="mailto:{EMAIL}">{EMAIL}</a></div>
-  <p class="note">{'Preços em reais, frete a combinar.' if PRECOS_PUBLICOS else 'Preços sob consulta.'} As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias. <a href="{r}privacidade/">Privacidade e descadastro</a></p>
+  <p class="note">{'Preços em reais, frete a combinar.' if PRECOS_PUBLICOS else 'Preços sob consulta.'} As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias. <a href="{r}trocas/">Trocas e devoluções</a> · <a href="{r}privacidade/">Privacidade e descadastro</a></p>
 </div></footer>
 <script>window.SPHERE_CLI={json.dumps(CLIENTES_URL)};</script>
 <a class="wafloat" href="{WA}" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">{WA_ICON}</a>
@@ -795,6 +795,37 @@ priv = f'''
   </form>
 </div></section>'''
 urls.append(page('privacidade/index.html', 'Privacidade e descadastro', 'Como a SPHERE Joias cuida dos seus dados (LGPD) e como parar de receber ofertas.', priv, None, crumbs=[('Privacidade', 'privacidade/')]))
+
+# ---------- TROCAS E DEVOLUÇÕES ----------
+# Regras da loja (confirmadas pelo Jandrey). TROCA_DIAS = prazo extra para troca por gosto, além dos 7 dias da lei.
+TROCA_DIAS = 30
+trocas = f'''
+<section class="band phead"><div class="wrap narrow">
+  <p class="crumbs"><a href="../">Início</a> / Trocas e devoluções</p>
+  <h1>Trocas e devoluções</h1>
+  <p class="lead">Queremos que você ame a sua joia. Se não for assim, veja como trocar ou devolver, de acordo com o Código de Defesa do Consumidor.</p>
+</div></section>
+<section class="band tight"><div class="wrap narrow prose">
+  <h2>Desistiu da compra? Você tem 7 dias</h2>
+  <p>Como a compra é feita a distância (pelo site, WhatsApp ou Instagram), você pode desistir em até <b>7 dias corridos depois de receber</b> a joia, sem precisar explicar o motivo (art. 49 do Código de Defesa do Consumidor). Devolvemos todo o valor pago, inclusive o frete de envio, e <b>o frete de devolução fica por nossa conta</b>.</p>
+  <h2>Quer trocar por outra peça, cor ou pedra?</h2>
+  <p>Você tem até <b>{TROCA_DIAS} dias depois de receber</b> para trocar por outra joia do catálogo. Se a nova peça custar mais, você paga a diferença; se custar menos, a diferença vira crédito. Nesse caso, o frete de envio da peça para nós é por sua conta e o frete da nova peça até você é por nossa conta.</p>
+  <h2>Veio com defeito?</h2>
+  <p>Toda joia tem <b>garantia de 90 dias</b> contra defeito de fabricação (art. 26 do CDC), contados a partir do recebimento. Se acontecer, fale com a gente: consertamos, trocamos por uma peça igual ou devolvemos o valor, e pagamos o frete nos dois sentidos. A garantia não cobre desgaste natural do banho, quebra por queda ou mau uso, nem contato com perfume, cloro, água do mar ou produtos de limpeza (veja o <a href="../guia/">guia de cuidados</a>).</p>
+  <h2>Condições para a troca</h2>
+  <ul>
+    <li>A joia precisa voltar sem sinais de uso, com a embalagem e os itens que a acompanham (pedras extras, refis de feltro, tassel).</li>
+    <li>Brincos, por higiene, só são trocados por gosto se ainda estiverem lacrados. Isso não muda o seu direito de desistir em 7 dias nem a garantia contra defeito.</li>
+    <li>As pedras naturais variam de cor e de desenho de uma peça para outra. Essa variação faz parte da joia e não é considerada defeito.</li>
+  </ul>
+  <h2>Como pedir</h2>
+  <ol>
+    <li>Chame a gente no <a href="{e(wa('Olá! Quero trocar ou devolver uma joia da SPHERE.'))}" target="_blank" rel="noopener">WhatsApp</a>, no direct do <a href="{DM}" target="_blank" rel="noopener">@spherejoias</a> ou pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>, com o código da peça e o motivo.</li>
+    <li>Enviamos as instruções de postagem. Quando o frete é por nossa conta, mandamos o código de postagem dos Correios.</li>
+    <li>Ao receber a joia, conferimos e, em até 7 dias úteis, enviamos a nova peça ou devolvemos o valor pela mesma forma de pagamento (Pix em até 7 dias úteis).</li>
+  </ol>
+</div></section>'''
+urls.append(page('trocas/index.html', 'Trocas e devoluções', 'Política de trocas e devoluções da SPHERE Joias: 7 dias para desistir, troca por gosto e garantia de 90 dias contra defeito.', trocas, None, crumbs=[('Trocas e devoluções', 'trocas/')]))
 
 # ---------- 404 ----------
 nf = f'''<section class="band phead"><div class="wrap"><h1>Página não encontrada</h1><p class="lead">O endereço pode ter mudado. Que tal ver o catálogo?</p><p><a class="btn" href="{BASE}catalogo/">Ver o catálogo</a> <a class="btn ghost" href="{BASE}">Ir para o início</a></p></div></section>'''
