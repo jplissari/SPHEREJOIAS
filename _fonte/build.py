@@ -19,7 +19,7 @@ WA = wa()
 GA_ID = 'G-P8VT9YV1HW'
 # Pinterest: código da meta tag p:domain_verify (reivindicar o site) e endereço do perfil, quando houver
 PINTEREST_VERIFY = '8eb123c1425f2aa7bd92bcb68fbd5d51'
-PINTEREST = ''
+PINTEREST = 'https://br.pinterest.com/spherejoias/'
 # Área de vendedores (Firebase: login + Firestore). Vazio = página mostra "em configuração".
 # Lista de clientes (app da Web do Apps Script na planilha; veja _fonte/vendedores/clientes.gs)
 CLIENTES_URL = 'https://script.google.com/macros/s/AKfycbyvHrvJcsgzUXBvhHrICj_qFSwSCAIvL_RVnMKBX9Habof8uO2eKTE4zbCkioIZeRGD/exec'
@@ -137,7 +137,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
   <div class="fbrand"><img src="{r}img/logo-light.png" alt="" width="72" height="72"><div><b>SPHERE Joias</b><span>Joias de bem-estar</span></div></div>
   <div class="fcol"><b>Coleções</b>{''.join(f'<a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a>' for c in C)}</div>
   <div class="fcol"><b>Site</b>{fnav}</div>
-  <div class="fcol"><b>Fale com a gente</b><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><a href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a><a href="mailto:{EMAIL}">{EMAIL}</a></div>
+  <div class="fcol"><b>Fale com a gente</b><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><a href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a>{f'<a href="{PINTEREST}" target="_blank" rel="noopener">Pinterest</a>' if PINTEREST else ''}<a href="mailto:{EMAIL}">{EMAIL}</a></div>
   <p class="note">Preços sob consulta. As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias. <a href="{r}privacidade/">Privacidade e descadastro</a></p>
 </div></footer>
 <script>window.SPHERE_CLI={json.dumps(CLIENTES_URL)};</script>
