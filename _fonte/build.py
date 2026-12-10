@@ -24,6 +24,9 @@ PINTEREST = 'https://br.pinterest.com/spherejoias/'
 # Lista de clientes (app da Web do Apps Script na planilha; veja _fonte/vendedores/clientes.gs)
 CLIENTES_URL = 'https://script.google.com/macros/s/AKfycbyvHrvJcsgzUXBvhHrICj_qFSwSCAIvL_RVnMKBX9Habof8uO2eKTE4zbCkioIZeRGD/exec'
 FIREBASE = {'apiKey': 'AIzaSyD1NXrxSEyFNpcihy1uZ2NpYU_-T5t6ZvY', 'authDomain': 'sphere-joias-vendedores.firebaseapp.com', 'projectId': 'sphere-joias-vendedores', 'appId': '1:840455687960:web:ade596f874a4bbc1cd986d'}
+# Preços: _fonte/precos.json (copiados da planilha). PRECOS_PUBLICOS = True mostra o preço nas páginas das joias,
+# põe a oferta no JSON-LD e gera o feed do Google Merchant Center (feed/google.xml). False = "sob consulta" e sem feed.
+PRECOS_PUBLICOS = False
 ADS = {'id': '', 'whatsapp': '', 'orcamento': '', 'instagram': ''}
 def ads_head():
     first = GA_ID or ADS['id']
@@ -41,6 +44,17 @@ for ci, c in enumerate(C):
     for it in c['items']:
         ref, name, imgs, desc, mat = it
         PRODUCTS.append(dict(ref=ref, slug=ref.lower(), name=name, imgs=imgs, desc=desc, mat=mat, cat=c, ci=ci))
+_PF = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'precos.json')
+PRECOS = json.load(open(_PF, encoding='utf8'))['itens'] if os.path.exists(_PF) else {}
+for p in PRODUCTS:
+    x = PRECOS.get(p['ref']) or {}
+    if PRECOS_PUBLICOS and x.get('preco'):
+        p['price'] = float(x['preco'])
+        p['stock'] = x.get('estoque')
+def brl(v):
+    return 'R$ ' + f'{v:,.2f}'.replace(',', 'X').replace('.', ',').replace('X', '.')
+def in_stock(p):
+    return p.get('stock') is None or p['stock'] > 0
 BYREF = {p['ref']: p for p in PRODUCTS}
 
 ORG_ID, SITE_ID = BASE + '#org', BASE + '#site'
@@ -138,7 +152,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
   <div class="fcol"><b>Coleções</b>{''.join(f'<a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a>' for c in C)}</div>
   <div class="fcol"><b>Site</b>{fnav}</div>
   <div class="fcol"><b>Fale com a gente</b><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><a href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a>{f'<a href="{PINTEREST}" target="_blank" rel="noopener">Pinterest</a>' if PINTEREST else ''}<a href="mailto:{EMAIL}">{EMAIL}</a></div>
-  <p class="note">Preços sob consulta. As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias. <a href="{r}privacidade/">Privacidade e descadastro</a></p>
+  <p class="note">{'Preços em reais, frete a combinar.' if PRECOS_PUBLICOS else 'Preços sob consulta.'} As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias. <a href="{r}trocas/">Trocas e devoluções</a> · <a href="{r}privacidade/">Privacidade e descadastro</a></p>
 </div></footer>
 <script>window.SPHERE_CLI={json.dumps(CLIENTES_URL)};</script>
 <a class="wafloat" href="{WA}" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">{WA_ICON}</a>
@@ -447,7 +461,7 @@ cat_body = f'''
 <section class="band phead"><div class="wrap">
   <p class="crumbs"><a href="../">Início</a> / Catálogo</p>
   <h1>Catálogo 2026</h1>
-  <p class="lead">{len(PRODUCTS)} joias em {len(C)} coleções. Preços sob consulta: envie o código da peça no Instagram.</p>
+  <p class="lead">{len(PRODUCTS)} joias em {len(C)} coleções. {'Veja o preço na página de cada joia e peça pelo WhatsApp.' if PRECOS_PUBLICOS else 'Preços sob consulta: envie o código da peça no Instagram.'}</p>
   <div class="filters"><label class="search"><span class="sr">Buscar</span><input type="search" id="q" placeholder="Buscar por nome, pedra ou código"></label><div class="chips" role="group" aria-label="Filtrar por coleção">{chips}</div></div>
 </div></section>
 <section class="band tight"><div class="wrap">
@@ -499,7 +513,9 @@ for p in PRODUCTS:
           "category": f"Joias > {c['name']}", "isRelatedTo": [{"@type": "Product", "name": x['name'], "url": f'{BASE}joia/{x["slug"]}/'} for x in rel],
           "additionalProperty": [{"@type": "PropertyValue", "name": "Coleção", "value": c['name']}, {"@type": "PropertyValue", "name": "Preço", "value": "Sob consulta pelo WhatsApp ou Instagram"}]}
     if p.get('price'):
-        ld['offers'] = {"@type": "Offer", "price": f"{p['price']:.2f}", "priceCurrency": "BRL", "availability": "https://schema.org/InStock", "url": purl, "seller": {"@id": ORG_ID}}
+        ld['offers'] = {"@type": "Offer", "price": f"{p['price']:.2f}", "priceCurrency": "BRL", "availability": "https://schema.org/" + ("InStock" if in_stock(p) else "OutOfStock"),
+                        "itemCondition": "https://schema.org/NewCondition", "url": purl, "seller": {"@id": ORG_ID}}
+        ld['additionalProperty'] = ld['additionalProperty'][:1]
     body = f'''
 <section class="band prod"><div class="wrap">
   <p class="crumbs"><a href="{r}">Início</a> / <a href="{r}catalogo/">Catálogo</a> / <a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a> / {e(p["name"])}</p>
@@ -509,7 +525,7 @@ for p in PRODUCTS:
       <span class="ref">{p["ref"]}</span>
       <h1>{e(p["name"])}</h1>
       <p class="pdesc">{e(p["desc"])}</p>
-      <dl><dt>Coleção</dt><dd><a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a></dd><dt>Material</dt><dd>{e(p["mat"])}</dd><dt>Preço</dt><dd>Sob consulta</dd></dl>
+      <dl><dt>Coleção</dt><dd><a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a></dd><dt>Material</dt><dd>{e(p["mat"])}</dd><dt>Preço</dt><dd>{f'<b class="price">{brl(p["price"])}</b>' + ('' if in_stock(p) else ' <small>(esgotado, consulte reposição)</small>') if p.get('price') else 'Sob consulta'}</dd></dl>
       <a class="btn wide wab" href="{e(wa(f'Olá! Tenho interesse na joia {p["ref"]} - {p["name"]}. {BASE}joia/{p["slug"]}/'))}" target="_blank" rel="noopener">{WA_ICON}Pedir pelo WhatsApp</a>
       <a class="btn ghost wide" href="{r}orcamento/?add={p["ref"]}">+ Adicionar ao orçamento</a>
       <a class="btn ghost wide" href="{DM}" target="_blank" rel="noopener">Pedir no Instagram</a>
@@ -780,6 +796,35 @@ priv = f'''
 </div></section>'''
 urls.append(page('privacidade/index.html', 'Privacidade e descadastro', 'Como a SPHERE Joias cuida dos seus dados (LGPD) e como parar de receber ofertas.', priv, None, crumbs=[('Privacidade', 'privacidade/')]))
 
+# ---------- TROCAS E DEVOLUÇÕES ----------
+# Regras no mínimo da lei (Jandrey, 10/12): sem troca por gosto além dos 7 dias de arrependimento.
+trocas = f'''
+<section class="band phead"><div class="wrap narrow">
+  <p class="crumbs"><a href="../">Início</a> / Trocas e devoluções</p>
+  <h1>Trocas e devoluções</h1>
+  <p class="lead">Queremos que você ame a sua joia. Se não for assim, veja como trocar ou devolver, de acordo com o Código de Defesa do Consumidor.</p>
+</div></section>
+<section class="band tight"><div class="wrap narrow prose">
+  <h2>Desistiu da compra? Você tem 7 dias</h2>
+  <p>Como a compra é feita a distância (pelo site, WhatsApp ou Instagram), você pode desistir em até <b>7 dias corridos depois de receber</b> a joia, sem precisar explicar o motivo (art. 49 do Código de Defesa do Consumidor). Devolvemos todo o valor pago, inclusive o frete de envio, e <b>o frete de devolução fica por nossa conta</b>.</p>
+  <h2>Veio com defeito?</h2>
+  <p>Toda joia tem <b>garantia de 90 dias</b> contra defeito de fabricação (art. 26 do CDC), contados a partir do recebimento. Se acontecer, fale com a gente: temos até 30 dias para resolver o problema. Se não for resolvido nesse prazo, você escolhe entre trocar por uma peça igual, receber o valor de volta ou ficar com a peça com desconto (art. 18 do CDC). O frete nos dois sentidos é por nossa conta. A garantia não cobre desgaste natural do banho, quebra por queda ou mau uso, nem contato com perfume, cloro, água do mar ou produtos de limpeza (veja o <a href="../guia/">guia de cuidados</a>).</p>
+  <h2>Trocas por gosto</h2>
+  <p>Depois dos 7 dias para desistir, não fazemos troca por gosto, tamanho ou cor. Na dúvida, chame a gente antes de comprar que mandamos mais fotos e vídeos da peça.</p>
+  <h2>Bom saber</h2>
+  <ul>
+    <li>Na desistência, devolva a joia com a embalagem e os itens que a acompanham (pedras extras, refis de feltro, tassel).</li>
+    <li>As pedras naturais variam de cor e de desenho de uma peça para outra. Essa variação faz parte da joia e não é considerada defeito.</li>
+  </ul>
+  <h2>Como pedir</h2>
+  <ol>
+    <li>Chame a gente no <a href="{e(wa('Olá! Quero trocar ou devolver uma joia da SPHERE.'))}" target="_blank" rel="noopener">WhatsApp</a>, no direct do <a href="{DM}" target="_blank" rel="noopener">@spherejoias</a> ou pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>, com o código da peça e o motivo.</li>
+    <li>Enviamos as instruções e o código de postagem dos Correios, sem custo para você.</li>
+    <li>Ao receber a joia, conferimos e, em até 7 dias úteis, enviamos a peça trocada ou devolvemos o valor pela mesma forma de pagamento.</li>
+  </ol>
+</div></section>'''
+urls.append(page('trocas/index.html', 'Trocas e devoluções', 'Política de trocas e devoluções da SPHERE Joias: 7 dias para desistir da compra e garantia de 90 dias contra defeito.', trocas, None, crumbs=[('Trocas e devoluções', 'trocas/')]))
+
 # ---------- 404 ----------
 nf = f'''<section class="band phead"><div class="wrap"><h1>Página não encontrada</h1><p class="lead">O endereço pode ter mudado. Que tal ver o catálogo?</p><p><a class="btn" href="{BASE}catalogo/">Ver o catálogo</a> <a class="btn ghost" href="{BASE}">Ir para o início</a></p></div></section>'''
 page('404.html', 'Página não encontrada', 'Página não encontrada.', nf)
@@ -802,8 +847,8 @@ BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', '
 open(os.path.join(OUT, 'robots.txt'), 'w').write('# SPHERE Joias: todo o conteúdo pode ser lido por buscadores e assistentes de IA.\n'
     + ''.join(f'User-agent: {b}\n' for b in BOTS) + 'Allow: /\n\nUser-agent: *\nAllow: /\n\n' + f'Sitemap: {BASE}sitemap.xml\n# Resumo para IAs: {BASE}llms.txt\n')
 INTRO = ('SPHERE Joias é uma marca brasileira de joias de bem-estar. Vende japamalas de pedras naturais, difusores pessoais para aromaterapia, '
-         'chamadores de anjo (bolas de harmonia), relicários com pedras, pulseiras de pedras naturais e joias de prata e douradas. '
-         'Os preços são sob consulta: o cliente envia o código da peça (por exemplo, JP01) pelo WhatsApp ou pelo Instagram @spherejoias, '
+         'chamadores de anjo (bolas de harmonia), relicários com pedras, pulseiras de pedras naturais e joias de prata e douradas. ' +
+         ('Os preços aparecem na página de cada joia; o cliente envia' if PRECOS_PUBLICOS else 'Os preços são sob consulta: o cliente envia') + ' o código da peça (por exemplo, JP01) pelo WhatsApp ou pelo Instagram @spherejoias, '
          'ou monta um orçamento no site, e recebe preço, disponibilidade e prazo. Envio para todo o Brasil.')
 L = [f'# SPHERE Joias', '', f'> {INTRO}', '',
      '## Páginas principais', f'- [Início]({BASE}): apresentação da marca e destaques',
@@ -817,7 +862,7 @@ if ARTICLES:
     L += ['', '## Artigos'] + [f'- [{a["t"]}]({BASE}artigos/{a["slug"]}/): {a["desc"]}' for a in ARTICLES]
 L += ['', '## Mais detalhes', f'- [Catálogo completo em texto]({BASE}llms-full.txt): todas as joias com código, material e descrição, guias e perguntas frequentes']
 open(os.path.join(OUT, 'llms.txt'), 'w', encoding='utf8').write('\n'.join(L) + '\n')
-F = [f'# SPHERE Joias: catálogo completo', '', f'> {INTRO}', '', f'Site: {BASE}', f'Instagram: {IG}', f'E-mail: {EMAIL}', f'Atendimento: WhatsApp ({WA}), direct do Instagram ({DM}) e e-mail ({EMAIL})', 'Preços: sob consulta.', '']
+F = [f'# SPHERE Joias: catálogo completo', '', f'> {INTRO}', '', f'Site: {BASE}', f'Instagram: {IG}', f'E-mail: {EMAIL}', f'Atendimento: WhatsApp ({WA}), direct do Instagram ({DM}) e e-mail ({EMAIL})', ('Preços: na página de cada joia, em reais.' if PRECOS_PUBLICOS else 'Preços: sob consulta.'), '']
 for c in C:
     F += [f'## {c["name"]}', '', c['intro'], f'Página: {BASE}catalogo/{c["id"]}/', '']
     for x in PRODUCTS:
@@ -855,4 +900,28 @@ def rss(fname, title, desc, link, ps):
 rss('joias.xml', 'SPHERE Joias: todas as joias', 'Joias de bem-estar: japamalas, difusores pessoais, chamadores de anjo, relicários, pulseiras e joias de prata.', BASE + 'catalogo/', PRODUCTS)
 for c in C:
     rss(f'{c["id"]}.xml', f'{c["name"]} · SPHERE Joias', c['intro'], f'{BASE}catalogo/{c["id"]}/', [x for x in PRODUCTS if x['cat'] is c])
+
+# ---------- GOOGLE MERCHANT CENTER (Google Shopping) ----------
+# Feed RSS 2.0 com atributos g:. Só sai com PRECOS_PUBLICOS = True, porque o Google exige preço igual ao da página.
+GCAT = {'pulseiras': 191, 'pulseiras-prata': 191, 'brincos': 194}  # 196 = Colares, 191 = Pulseiras, 194 = Brincos, 188 = Joias
+gfile = os.path.join(OUT, 'feed', 'google.xml')
+if PRECOS_PUBLICOS:
+    gi = ''
+    for x in [p for p in PRODUCTS if p.get('price')]:
+        u = f'{BASE}joia/{x["slug"]}/'
+        title = f'{x["name"]} · SPHERE Joias'
+        desc = f'{x["desc"]} Material: {x["mat"]}. Coleção {x["cat"]["name"]}, código {x["ref"]}.'
+        cat = 188 if x['ref'] == 'RL05' else GCAT.get(x['cat']['id'], 196)
+        extra = ''.join(f'<g:additional_image_link>{BASE}img/{i}.jpg</g:additional_image_link>' for i in x['imgs'][1:10])
+        gi += (f'<item><g:id>{x["ref"]}</g:id><title>{e(title[:150])}</title><description>{e(desc[:5000])}</description><link>{u}</link>'
+               f'<g:image_link>{BASE}img/{x["imgs"][0]}.jpg</g:image_link>{extra}'
+               f'<g:availability>{"in_stock" if in_stock(x) else "out_of_stock"}</g:availability><g:price>{x["price"]:.2f} BRL</g:price>'
+               f'<g:brand>SPHERE Joias</g:brand><g:condition>new</g:condition><g:identifier_exists>no</g:identifier_exists><g:mpn>{x["ref"]}</g:mpn>'
+               f'<g:google_product_category>{cat}</g:google_product_category><g:product_type>Joias &gt; {e(x["cat"]["name"])}</g:product_type>'
+               f'<g:gender>female</g:gender><g:age_group>adult</g:age_group><g:material>{e(x["mat"][:200])}</g:material></item>\n')
+    os.makedirs(os.path.dirname(gfile), exist_ok=True)
+    open(gfile, 'w', encoding='utf8').write('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel>\n'
+        f'<title>SPHERE Joias</title><link>{BASE}</link><description>Joias de bem-estar SPHERE: produtos para o Google Merchant Center</description>\n{gi}</channel></rss>\n')
+elif os.path.exists(gfile):
+    os.remove(gfile)
 print(len(urls), 'páginas')

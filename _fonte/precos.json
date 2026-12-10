@@ -1,0 +1,233 @@
+{
+ "_leia": "Preço (R$) e estoque por código, copiados da planilha 'Tabela de Preços SPHERE Joias'. estoque null = não informado (conta como disponível); 0 = esgotado.",
+ "itens": {
+  "JP01": {
+   "preco": 85.0,
+   "estoque": null
+  },
+  "JP02": {
+   "preco": 75.0,
+   "estoque": null
+  },
+  "JP03": {
+   "preco": 90.0,
+   "estoque": null
+  },
+  "JP04": {
+   "preco": 90.0,
+   "estoque": null
+  },
+  "JP05": {
+   "preco": 90.0,
+   "estoque": null
+  },
+  "JP06": {
+   "preco": 90.0,
+   "estoque": null
+  },
+  "JP07": {
+   "preco": 85.0,
+   "estoque": null
+  },
+  "DF01": {
+   "preco": 95.0,
+   "estoque": 4
+  },
+  "DF02": {
+   "preco": 95.0,
+   "estoque": 6
+  },
+  "DF03": {
+   "preco": 95.0,
+   "estoque": 1
+  },
+  "DF04": {
+   "preco": 80.0,
+   "estoque": 17
+  },
+  "DF05": {
+   "preco": 80.0,
+   "estoque": 45
+  },
+  "DF06": {
+   "preco": 80.0,
+   "estoque": 19
+  },
+  "DF07": {
+   "preco": 80.0,
+   "estoque": 21
+  },
+  "DF08": {
+   "preco": 80.0,
+   "estoque": 17
+  },
+  "DF09": {
+   "preco": 50.0,
+   "estoque": null
+  },
+  "CP02": {
+   "preco": 65.0,
+   "estoque": 23
+  },
+  "CP03": {
+   "preco": 75.0,
+   "estoque": 43
+  },
+  "CP04": {
+   "preco": 70.0,
+   "estoque": 8
+  },
+  "CP05": {
+   "preco": 70.0,
+   "estoque": null
+  },
+  "CP06": {
+   "preco": 70.0,
+   "estoque": 47
+  },
+  "CP07": {
+   "preco": 65.0,
+   "estoque": 21
+  },
+  "CP08": {
+   "preco": 100.0,
+   "estoque": 22
+  },
+  "CP09": {
+   "preco": 110.0,
+   "estoque": 18
+  },
+  "CP10": {
+   "preco": 110.0,
+   "estoque": 11
+  },
+  "RL01": {
+   "preco": 150.0,
+   "estoque": 0
+  },
+  "RL02": {
+   "preco": 150.0,
+   "estoque": 0
+  },
+  "RL03": {
+   "preco": 150.0,
+   "estoque": 1
+  },
+  "RL04": {
+   "preco": 170.0,
+   "estoque": 1
+  },
+  "RL05": {
+   "preco": 150.0,
+   "estoque": 0
+  },
+  "DR01": {
+   "preco": 95.0,
+   "estoque": 1
+  },
+  "DR02": {
+   "preco": 95.0,
+   "estoque": 1
+  },
+  "DR03": {
+   "preco": 95.0,
+   "estoque": 1
+  },
+  "DR04": {
+   "preco": 95.0,
+   "estoque": 1
+  },
+  "DR05": {
+   "preco": 95.0,
+   "estoque": 0
+  },
+  "DR06": {
+   "preco": 110.0,
+   "estoque": 1
+  },
+  "PS01": {
+   "preco": 35.0,
+   "estoque": null
+  },
+  "PS02": {
+   "preco": 25.0,
+   "estoque": 6
+  },
+  "PS03": {
+   "preco": 25.0,
+   "estoque": 5
+  },
+  "PS04": {
+   "preco": 35.0,
+   "estoque": 4
+  },
+  "PS05": {
+   "preco": 30.0,
+   "estoque": 6
+  },
+  "PS06": {
+   "preco": 35.0,
+   "estoque": 3
+  },
+  "PS07": {
+   "preco": 35.0,
+   "estoque": 5
+  },
+  "PS08": {
+   "preco": 35.0,
+   "estoque": null
+  },
+  "PS09": {
+   "preco": 35.0,
+   "estoque": null
+  },
+  "PS10": {
+   "preco": 25.0,
+   "estoque": null
+  },
+  "PS11": {
+   "preco": 35.0,
+   "estoque": 7
+  },
+  "PS12": {
+   "preco": 35.0,
+   "estoque": null
+  },
+  "PS13": {
+   "preco": 35.0,
+   "estoque": 9
+  },
+  "PS14": {
+   "preco": 35.0,
+   "estoque": 36
+  },
+  "PS15": {
+   "preco": 35.0,
+   "estoque": 7
+  },
+  "PS16": {
+   "preco": 30.0,
+   "estoque": 15
+  },
+  "PP01": {
+   "preco": 80.0,
+   "estoque": 17
+  },
+  "PP02": {
+   "preco": 70.0,
+   "estoque": null
+  },
+  "BR01": {
+   "preco": 70.0,
+   "estoque": 0
+  },
+  "BR02": {
+   "preco": 70.0,
+   "estoque": 2
+  },
+  "BR03": {
+   "preco": 70.0,
+   "estoque": 2
+  }
+ }
+}

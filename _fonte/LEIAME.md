@@ -15,3 +15,10 @@ As imagens verticais dos Pins (1000x1500) ficam em `img/pin/` e são geradas a p
 Rode antes do `build.py` quando entrar joia nova. O build gera os feeds RSS em `feed/`: `joias.xml` (todas) e um por coleção (`feed/<coleção>.xml`).
 No Pinterest, cada feed é ligado a uma pasta e cada item novo vira um Pin sozinho.
 Para reivindicar o site, coloque o código da meta tag em `PINTEREST_VERIFY` no `build.py` e gere de novo.
+
+## Preços e Google Shopping
+
+Os preços e o estoque ficam em `precos.json` (copiados da planilha "Tabela de Preços SPHERE Joias"; estoque `null` = não informado, `0` = esgotado).
+Com `PRECOS_PUBLICOS = True` no `build.py`, cada joia mostra o preço, o JSON-LD ganha a oferta e o build gera `feed/google.xml`,
+o feed de produtos do Google Merchant Center (https://spherejoias.com.br/feed/google.xml, busca programada no Merchant Center).
+Com `False`, o site volta a "sob consulta" e o feed é apagado.
