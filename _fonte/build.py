@@ -27,6 +27,12 @@ FIREBASE = {'apiKey': 'AIzaSyD1NXrxSEyFNpcihy1uZ2NpYU_-T5t6ZvY', 'authDomain': '
 # Preços: _fonte/precos.json (copiados da planilha). PRECOS_PUBLICOS = True mostra o preço nas páginas das joias,
 # põe a oferta no JSON-LD e gera o feed do Google Merchant Center (feed/google.xml). False = "sob consulta" e sem feed.
 PRECOS_PUBLICOS = False
+# Loja: carrinho, pagamento pelo Mercado Pago e página "Meu pedido" (backend: _fonte/vendedores/loja.gs, no mesmo
+# app da Web do CLIENTES_URL). Precisa de PRECOS_PUBLICOS = True. False = site segue só com orçamento pelo WhatsApp.
+CARRINHO = False
+if os.environ.get('SPHERE_PREVIA_LOJA'):  # prévia local da loja: SPHERE_PREVIA_LOJA=1
+    PRECOS_PUBLICOS = CARRINHO = True
+assert not CARRINHO or PRECOS_PUBLICOS, 'CARRINHO precisa de PRECOS_PUBLICOS = True'
 ADS = {'id': '', 'whatsapp': '', 'orcamento': '', 'instagram': ''}
 def ads_head():
     first = GA_ID or ADS['id']
@@ -140,7 +146,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
 </head><body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 <header class="top"><div class="bar">
-  <a class="brand" href="{r or './'}"><img src="{r}img/logo-dark.png" alt="" width="40" height="40"><span>SPHERE <small>Joias</small></span></a>
+  <a class="brand" href="{r or './'}"><img src="{r}img/logo-dark.png" alt="" width="40" height="40"><span>SPHERE <small>Joias</small></span></a>{f'<a class="cartlink" href="{r}carrinho/" aria-label="Carrinho de compras"><svg viewBox="0 0 24 24" aria-hidden="true" width="24" height="24"><path fill="currentColor" d="M7 4V3a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v1h3a1 1 0 0 1 1 1.1l-1.4 14A2 2 0 0 1 17.6 21H6.4a2 2 0 0 1-2-1.9L3 5.1A1 1 0 0 1 4 4h3zm2 0h6V4H9zm-4 2 1.3 13h11.4L19 6h-2v2h-2V6H9v2H7V6H5z"/></svg><span class="cartn" hidden>0</span></a>' if CARRINHO else ''}
   <button class="menu" aria-expanded="false" aria-controls="mainnav" aria-label="Abrir menu"><span></span><span></span><span></span></button>
   <nav id="mainnav" aria-label="Principal">{nav}<a class="pill wa" href="{WA}" target="_blank" rel="noopener">{WA_ICON}WhatsApp</a></nav>
 </div></header>
@@ -152,12 +158,12 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
   <div class="fcol"><b>Coleções</b>{''.join(f'<a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a>' for c in C)}</div>
   <div class="fcol"><b>Site</b>{fnav}</div>
   <div class="fcol"><b>Fale com a gente</b><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><a href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a>{f'<a href="{PINTEREST}" target="_blank" rel="noopener">Pinterest</a>' if PINTEREST else ''}<a href="mailto:{EMAIL}">{EMAIL}</a></div>
-  <p class="note">{'Preços em reais, frete a combinar.' if PRECOS_PUBLICOS else 'Preços sob consulta.'} As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias. <a href="{r}trocas/">Trocas e devoluções</a> · <a href="{r}privacidade/">Privacidade e descadastro</a></p>
+  <p class="note">{('Preços em reais. Pagamento pelo Mercado Pago (Pix, cartão ou boleto), frete calculado pelo CEP no carrinho.' if CARRINHO else 'Preços em reais, frete a combinar.') if PRECOS_PUBLICOS else 'Preços sob consulta.'} As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias. <a href="{r}trocas/">Trocas e devoluções</a> · {f'<a href="{r}termos/">Termos de compra</a> · <a href="{r}pedido/">Meu pedido</a> · ' if CARRINHO else ''}<a href="{r}privacidade/">Privacidade e descadastro</a></p>
 </div></footer>
 <script>window.SPHERE_CLI={json.dumps(CLIENTES_URL)};</script>
 <a class="wafloat" href="{WA}" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">{WA_ICON}</a>
 <a class="vendfloat" href="{r}vendedores/" rel="nofollow" aria-label="Área de vendedores" title="Área de vendedores"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9zm3 4a1.5 1.5 0 0 1 .8 2.8V18h-1.6v-1.2A1.5 1.5 0 0 1 12 14z"/></svg></a>
-<script src="{r}assets/site.js" defer></script>
+<script src="{r}assets/site.js" defer></script>{f'<script src="{r}assets/loja.js" defer></script>' if CARRINHO else ''}
 </body></html>
 '''
     dest = os.path.join(OUT, path)
@@ -526,7 +532,7 @@ for p in PRODUCTS:
       <h1>{e(p["name"])}</h1>
       <p class="pdesc">{e(p["desc"])}</p>
       <dl><dt>Coleção</dt><dd><a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a></dd><dt>Material</dt><dd>{e(p["mat"])}</dd><dt>Preço</dt><dd>{f'<b class="price">{brl(p["price"])}</b>' + ('' if in_stock(p) else ' <small>(esgotado, consulte reposição)</small>') if p.get('price') else 'Sob consulta'}</dd></dl>
-      <a class="btn wide wab" href="{e(wa(f'Olá! Tenho interesse na joia {p["ref"]} - {p["name"]}. {BASE}joia/{p["slug"]}/'))}" target="_blank" rel="noopener">{WA_ICON}Pedir pelo WhatsApp</a>
+      {f'<button type="button" class="btn wide buy" data-cart="{p["ref"]}">Adicionar ao carrinho</button>' + chr(10) + '      ' if CARRINHO and p.get('price') and in_stock(p) else ''}<a class="btn wide wab" href="{e(wa(f'Olá! Tenho interesse na joia {p["ref"]} - {p["name"]}. {BASE}joia/{p["slug"]}/'))}" target="_blank" rel="noopener">{WA_ICON}Pedir pelo WhatsApp</a>
       <a class="btn ghost wide" href="{r}orcamento/?add={p["ref"]}">+ Adicionar ao orçamento</a>
       <a class="btn ghost wide" href="{DM}" target="_blank" rel="noopener">Pedir no Instagram</a>
       <button type="button" class="linkbtn copy" data-copy="Olá! Tenho interesse na joia {p["ref"]} - {e(p["name"])}.">Copiar mensagem com o código para o Instagram</button>
@@ -669,7 +675,7 @@ contato = f'''
 </div></section>
 <section class="band tight"><div class="wrap">
   <ol class="steps">
-    <li><b>Escolha a joia</b><span>Navegue pelo <a href="../catalogo/">catálogo</a> e anote o código da peça, ou monte tudo na página de <a href="../orcamento/">orçamento</a>.</span></li>
+    <li><b>Escolha a joia</b><span>Navegue pelo <a href="../catalogo/">catálogo</a> e anote o código da peça, ou monte tudo na página de <a href="../orcamento/">orçamento</a>.{' Se preferir, compre direto pelo <a href="../carrinho/">carrinho</a>, com Pix, cartão ou boleto, e acompanhe a entrega em <a href="../pedido/">Meu pedido</a>.' if CARRINHO else ''}</span></li>
     <li><b>Mande uma mensagem</b><span>Envie o código pelo WhatsApp ou no direct do @spherejoias. Na página de cada joia, o botão do WhatsApp já abre a conversa com o código da peça.</span></li>
     <li><b>Receba os detalhes</b><span>Respondemos com preço, disponibilidade e prazo de entrega.</span></li>
   </ol>
@@ -734,6 +740,106 @@ orc = f'''
 urls.append(page('orcamento/index.html', 'Orçamento', 'Monte seu orçamento de joias SPHERE e envie pelo WhatsApp.', orc, 'orcamento/', crumbs=[('Orçamento', 'orcamento/')]))
 
 
+# ---------- LOJA: CARRINHO, MEU PEDIDO E TERMOS (só com CARRINHO = True) ----------
+if CARRINHO:
+    UF = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split()
+    lp = {p['ref']: [p['name'], p['imgs'][0], p['price'], 1 if in_stock(p) else 0, p['slug']] for p in PRODUCTS if p.get('price')}
+    LOJA_JS = f'<script>window.SPHERE_LOJA={{api:{json.dumps(CLIENTES_URL)},wa:"{WA_NUM}",p:{json.dumps(lp, ensure_ascii=False)}}};</script>'
+    car = f"""
+<section class="band phead"><div class="wrap">
+  <p class="crumbs"><a href="../">Início</a> / Carrinho</p>
+  <h1>Seu carrinho</h1>
+  <p class="lead">Confira as joias, calcule o frete pelo CEP e pague com segurança pelo Mercado Pago: Pix, cartão de crédito ou boleto.</p>
+</div></section>
+<section class="band tight"><div class="wrap orc loja">
+  <form id="checkout" novalidate>
+    <fieldset><legend>1. Joias</legend>
+      <div id="c-itens"></div>
+      <p class="hint" id="c-vazio" hidden>Seu carrinho está vazio. <a href="../catalogo/">Ver o catálogo</a></p>
+      <p class="hint"><a href="../catalogo/">+ Continuar comprando</a></p>
+    </fieldset>
+    <fieldset><legend>2. Entrega</legend>
+      <div class="row2">
+        <label>CEP *<span class="cupin"><input name="cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" maxlength="9" required><button type="button" class="btn ghost" id="c-calc">Calcular frete</button></span></label>
+        <label>Rua *<input name="endereco" autocomplete="address-line1" required></label>
+        <label>Número *<input name="numero" autocomplete="address-line2" required></label>
+        <label>Complemento<input name="complemento" placeholder="Apto, bloco…"></label>
+        <label>Bairro<input name="bairro"></label>
+        <label>Cidade *<input name="cidade" autocomplete="address-level2" required></label>
+        <label>Estado *<select name="uf" autocomplete="address-level1" required><option value="">UF</option>{''.join(f'<option>{u}</option>' for u in UF)}</select></label>
+      </div>
+      <div id="c-fretes" class="fretes" role="radiogroup" aria-label="Forma de envio"><p class="hint">Digite o CEP para ver as opções de envio e os prazos.</p></div>
+    </fieldset>
+    <fieldset><legend>3. Seus dados</legend>
+      <div class="row2">
+        <label>Nome completo *<input name="nome" required autocomplete="name"></label>
+        <label>E-mail *<input name="email" type="email" required autocomplete="email" placeholder="Para receber o acompanhamento"></label>
+        <label>WhatsApp<input name="whatsapp" inputmode="tel" autocomplete="tel" placeholder="(11) 90000-0000"></label>
+        <label><span>CPF <small class="opt">(algumas transportadoras pedem)</small></span><input name="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"></label>
+        <label><span>Código do vendedor <small class="opt">(opcional)</small></span><input name="vendedor" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="presente"> É para presente (embalagem especial)</label>
+      <label>Observações<textarea name="obs" rows="3" placeholder="Cor da pedra preferida, recado para o cartão…"></textarea></label>
+      <label class="check optin"><input type="checkbox" name="ofertas"> <span><b>Quero receber ofertas e novidades da SPHERE</b><small>Por e-mail ou WhatsApp. Dá para sair quando quiser.</small></span></label>
+      <label class="check optin"><input type="checkbox" name="aceite" required> <span><b>Li e aceito os <a href="../termos/" target="_blank">termos de compra</a></b><small>Inclui a <a href="../trocas/" target="_blank">política de trocas</a> e a de <a href="../privacidade/" target="_blank">privacidade</a>.</small></span></label>
+      <input name="site" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
+    </fieldset>
+    <p class="err" id="c-err" role="alert" hidden></p>
+    <button class="btn big wide" type="submit" id="c-pagar">Ir para o pagamento</button>
+    <p class="hint">Você será levado ao ambiente seguro do Mercado Pago. Os dados do cartão não passam pelo nosso site.</p>
+  </form>
+  <aside class="resumo"><h2>Resumo</h2>
+    <dl class="tot"><dt>Joias</dt><dd id="c-sub">R$ 0,00</dd><dt>Frete</dt><dd id="c-frete">calcule pelo CEP</dd><dt class="big">Total</dt><dd class="big" id="c-total">R$ 0,00</dd></dl>
+    <p class="hint">Pix, cartão de crédito em até 6x ou boleto, pelo Mercado Pago.</p>
+    <p class="hint">Postamos em até 2 dias úteis depois da confirmação do pagamento. Você acompanha tudo em <a href="../pedido/">Meu pedido</a>.</p>
+  </aside>
+</div></section>
+<section class="band tight" id="c-feito" hidden><div class="wrap narrow vbox"></div></section>
+{LOJA_JS}"""
+    page('carrinho/index.html', 'Carrinho', 'Seu carrinho de compras na SPHERE Joias.', car, robots='noindex,follow', crumbs=[('Carrinho', 'carrinho/')])
+    ped = f"""
+<section class="band phead"><div class="wrap narrow">
+  <p class="crumbs"><a href="../">Início</a> / Meu pedido</p>
+  <h1>Meu pedido</h1>
+  <p class="lead">Acompanhe o pagamento, a postagem e a entrega das suas joias.</p>
+</div></section>
+<section class="band tight"><div class="wrap narrow">
+  <form id="p-busca" class="vbox orc1" novalidate>
+    <div class="row2"><label>Número do pedido<input name="p" placeholder="SPH-1001" autocapitalize="characters" required></label>
+    <label>E-mail usado na compra<input name="email" type="email" autocomplete="email" required></label></div>
+    <p class="err" id="p-err" role="alert" hidden></p>
+    <button class="btn" type="submit">Ver meu pedido</button>
+  </form>
+  <div id="p-res" hidden></div>
+  <p class="hint">Dúvidas sobre o pedido? Fale com a gente pelo <a href="{e(wa('Olá! Tenho uma dúvida sobre o meu pedido.'))}" target="_blank" rel="noopener">WhatsApp</a> ou pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+</div></section>
+{LOJA_JS}"""
+    page('pedido/index.html', 'Meu pedido', 'Acompanhe seu pedido na SPHERE Joias.', ped, robots='noindex,follow', crumbs=[('Meu pedido', 'pedido/')])
+    termos = f"""
+<section class="band phead"><div class="wrap narrow">
+  <p class="crumbs"><a href="../">Início</a> / Termos de compra</p>
+  <h1>Termos de compra</h1>
+  <p class="lead">As regras das compras feitas no site da SPHERE Joias, de acordo com o Código de Defesa do Consumidor e o Decreto 7.962/2013 (comércio eletrônico).</p>
+</div></section>
+<section class="band tight"><div class="wrap narrow prose">
+  <h2>Quem vende</h2>
+  <p>SPHERE Joias, joias de bem-estar. Atendimento pelo <a href="{WA}" target="_blank" rel="noopener">WhatsApp</a>, pelo direct do <a href="{IG}" target="_blank" rel="noopener">@spherejoias</a> e pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+  <h2>Preços e disponibilidade</h2>
+  <p>Os preços estão em reais e valem para compras pelo site. O valor final, com o frete, aparece no carrinho antes do pagamento. Como trabalhamos com pedras naturais, cada joia é única: cor e desenho podem variar um pouco em relação à foto. Se uma peça esgotar depois do pagamento, avisamos você e oferecemos outra peça ou a devolução integral do valor.</p>
+  <h2>Pagamento</h2>
+  <p>O pagamento é feito pelo Mercado Pago, por Pix, cartão de crédito (em até 6 vezes) ou boleto. O pedido só é confirmado depois que o Mercado Pago aprova o pagamento. Pedidos não pagos em até 3 dias são cancelados automaticamente.</p>
+  <h2>Envio e prazos</h2>
+  <p>Enviamos para todo o Brasil pelos Correios ou outras transportadoras, calculados pelo Melhor Envio. Você escolhe a forma de envio no carrinho e vê o preço e o prazo antes de pagar. Postamos em até 2 dias úteis depois da confirmação do pagamento; o prazo da transportadora começa a contar na postagem. Assim que postarmos, você recebe o código de rastreio por e-mail e pode acompanhar em <a href="../pedido/">Meu pedido</a>.</p>
+  <p>Confira o endereço com atenção. Se o pacote voltar por endereço incorreto ou ausência repetida, combinamos um novo envio, com novo frete.</p>
+  <h2>Acompanhamento</h2>
+  <p>Cada etapa é avisada por e-mail: pagamento confirmado, pedido postado (com o código de rastreio) e pedido entregue.</p>
+  <h2>Desistência, trocas e garantia</h2>
+  <p>Você pode desistir em até 7 dias depois de receber, e toda joia tem garantia de 90 dias contra defeito de fabricação. Veja como funciona na página de <a href="../trocas/">trocas e devoluções</a>.</p>
+  <h2>Seus dados</h2>
+  <p>Usamos seus dados só para processar o pagamento, entregar e atender o pedido. Veja a <a href="../privacidade/">política de privacidade</a>.</p>
+</div></section>"""
+    urls.append(page('termos/index.html', 'Termos de compra', 'Termos de compra da SPHERE Joias: preços, pagamento pelo Mercado Pago, envio, prazos e acompanhamento do pedido.', termos, None, crumbs=[('Termos de compra', 'termos/')]))
+
 # ---------- ÁREA DE VENDEDORES (privada: login Firebase, dados no Firestore) ----------
 fotos = {p['ref']: p['imgs'][0] for p in PRODUCTS}
 ven = f"""<section class="band phead"><div class="wrap narrow"><p class="kick">Acesso restrito</p><h1>Área de vendedores</h1>
@@ -771,6 +877,11 @@ ven = f"""<section class="band phead"><div class="wrap narrow"><p class="kick">A
 page('vendedores/index.html', 'Área de vendedores', 'Acesso restrito para vendedores da SPHERE Joias.', ven, robots='noindex,nofollow')
 
 # ---------- PRIVACIDADE ----------
+PRIV_LOJA = '''  <h2>Compras pelo site</h2>
+  <p>Quando você compra pelo carrinho, guardamos o que é preciso para entregar o pedido e cumprir a lei: nome, e-mail, WhatsApp, CPF (se informado), endereço de entrega, joias compradas, valores, forma de envio, código do vendedor e código de rastreio. A base legal é a execução do contrato de compra e o cumprimento de obrigações legais e fiscais (art. 7º, II e V, da LGPD).</p>
+  <p>Compartilhamos só o necessário com quem participa da venda: o <b>Mercado Pago</b>, que processa o pagamento (os dados do seu cartão são digitados no ambiente do Mercado Pago e nunca chegam até nós), e a transportadora escolhida (Correios ou outra, pelo <b>Melhor Envio</b>), que recebe nome, endereço e, quando exigido, CPF para a etiqueta. Os pedidos ficam guardados em planilha do Google com acesso restrito à SPHERE, pelo prazo exigido pela legislação fiscal e de defesa do consumidor (até 5 anos).</p>
+  <p>Usamos seu e-mail para avisar cada etapa do pedido (pagamento confirmado, postagem e entrega). Isso não te inscreve em ofertas: para receber ofertas, é preciso marcar a opção no carrinho.</p>
+''' if CARRINHO else ''
 priv = f'''
 <section class="band phead"><div class="wrap narrow">
   <p class="crumbs"><a href="../">Início</a> / Privacidade</p>
@@ -779,12 +890,12 @@ priv = f'''
 </div></section>
 <section class="band tight"><div class="wrap narrow prose">
   <h2>O que guardamos</h2>
-  <p>Só guardamos seu nome e seu WhatsApp ou e-mail quando você pede para receber ofertas, na Oferta da hora da página inicial ou no Orçamento. Também registramos a data e onde você se cadastrou.</p>
+  <p>Para enviar ofertas, guardamos seu nome e seu WhatsApp ou e-mail só quando você pede para recebê-las, na Oferta da hora da página inicial ou no Orçamento. Também registramos a data e onde você se cadastrou.</p>
   <h2>Para que usamos</h2>
   <p>Para enviar ofertas, lançamentos e novidades da SPHERE Joias. Não vendemos nem repassamos seus dados a ninguém.</p>
   <h2>Orçamentos</h2>
   <p>O orçamento é enviado por você, pelo seu WhatsApp. O site só guarda as informações do orçamento (nome, contato, cidade, CEP, peças, código do vendedor e observações) se você marcar a opção "Salvar meu orçamento na SPHERE". Usamos esses dados apenas para atender e acompanhar o seu pedido.</p>
-  <h2>Medição de visitas</h2>
+{PRIV_LOJA}  <h2>Medição de visitas</h2>
   <p>Usamos o Google Analytics para contar visitas e cliques de forma estatística, sem identificar você.</p>
   <h2>Seus direitos</h2>
   <p>Você pode pedir para ver, corrigir ou apagar seus dados quando quiser, pelo WhatsApp, pelo direct do @spherejoias ou pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>. Para parar de receber ofertas, responda SAIR em qualquer mensagem ou use o formulário abaixo.</p>

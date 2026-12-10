@@ -16,7 +16,7 @@ function onOpen() {
 function atualizarAgora() { sincronizar(true); SpreadsheetApp.getActive().toast('Área de vendedores atualizada.', 'SPHERE'); }
 
 function instalar() {
-  ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'sincronizar').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('sincronizar').timeBased().everyMinutes(10).create();
   ScriptApp.newTrigger('sincronizar').forSpreadsheet(SpreadsheetApp.getActive()).onChange().create();
   sincronizar(true);
