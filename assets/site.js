@@ -4,7 +4,8 @@
     const A = window.SPHERE_ADS;
     if (typeof gtag !== 'function') return;
     const ref = (location.pathname.match(/joia\/([a-z0-9]+)/) || [])[1];
-    gtag('event', k === 'orcamento' ? 'generate_lead' : k + '_click', { page_path: location.pathname, item_ref: ref ? ref.toUpperCase() : undefined });
+    const col = (document.querySelector('meta[name="sphere:colecao"]') || {}).content;
+    gtag('event', k === 'orcamento' ? 'generate_lead' : k + '_click', { page_path: location.pathname, item_ref: ref ? ref.toUpperCase() : undefined, colecao: col || undefined });
     if (A && A.id && A[k]) gtag('event', 'conversion', { send_to: A.id + '/' + A[k] });
   };
   document.addEventListener('click', ev => {
@@ -32,7 +33,7 @@
   // galeria do produto
   const main = document.querySelector('.gmain img');
   document.querySelectorAll('.gthumbs button').forEach(b => b.addEventListener('click', () => {
-    main.src = b.dataset.src;
+    main.removeAttribute('srcset'); main.src = b.dataset.src;
     document.querySelectorAll('.gthumbs button').forEach(x => x.setAttribute('aria-pressed', x === b));
   }));
 

@@ -121,8 +121,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
 <link rel="alternate" type="application/rss+xml" title="Joias SPHERE (RSS)" href="{BASE}feed/joias.xml">{f'<meta name="p:domain_verify" content="{PINTEREST_VERIFY}">' if PINTEREST_VERIFY else ''}
 <meta name="theme-color" content="#18cbcf">
 <link rel="icon" type="image/png" href="{r}favicon.png"><link rel="apple-touch-icon" href="{r}favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="{r}assets/fonts/jost.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="{r}assets/fonts/marcellus.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{r}assets/site.css">{ads_head()}{extra_head}{ldtag}
 </head><body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
@@ -152,8 +151,34 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
     open(dest, 'w', encoding='utf8').write(doc)
     return url
 
-def img(r, name, alt, cls='', lazy=True, sizes=''):
-    return f'<img src="{r}img/{name}.jpg" alt="{e(alt)}"{f" class={cls}" if cls else ""}{" loading=lazy decoding=async" if lazy else ""}>'
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
+_ISZ = {}
+def _imginfo(name):
+    # tamanho da foto + versão pequena (img/s/, 480 px) para celular; criada sozinha quando entra foto nova
+    if name in _ISZ:
+        return _ISZ[name]
+    src, res = os.path.join(OUT, 'img', name + '.jpg'), None
+    if Image and os.path.exists(src):
+        with Image.open(src) as im:
+            w, h = im.size
+            res = (w, h, w > 560)
+            if res[2]:
+                dst = os.path.join(OUT, 'img', 's', name + '.jpg')
+                if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src):
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    im.convert('RGB').resize((480, round(h * 480 / w)), Image.LANCZOS).save(dst, quality=80, optimize=True, progressive=True)
+    _ISZ[name] = res
+    return res
+
+def img(r, name, alt, cls='', lazy=True, sizes=None):
+    info = _imginfo(name)
+    sizes = sizes or ('(max-width: 700px) 50vw, 340px' if lazy else '(max-width: 700px) 100vw, 50vw')
+    wh = f' width="{info[0]}" height="{info[1]}"' if info else ''
+    ss = f' srcset="{r}img/s/{name}.jpg 480w, {r}img/{name}.jpg {info[0]}w" sizes="{sizes}"' if info and info[2] else ''
+    return f'<img src="{r}img/{name}.jpg"{ss}{wh} alt="{e(alt)}"{f" class={cls}" if cls else ""}{" loading=lazy decoding=async" if lazy else " fetchpriority=high"}>'
 
 def card(p, r, lazy=True):
     c = p['cat']
@@ -161,14 +186,30 @@ def card(p, r, lazy=True):
             f'<span class="ph">{img(r, p["imgs"][0], p["name"], lazy=lazy)}{img(r, p["imgs"][1], "", "alt", True) if len(p["imgs"]) > 1 else ""}<span class="ref">{p["ref"]}</span></span>'
             f'<span class="ct">{e(c["name"])}</span><h3>{e(p["name"])}</h3><span class="mat">{e(p["mat"])}</span></a>')
 
+def cat_articles(c):
+    refs = {x['ref'] for x in PRODUCTS if x['cat'] is c}
+    hits = [(sum(x in refs for x in a['refs']), a) for a in ARTICLES if a['refs']]
+    hits = [(n, a) for n, a in hits if n >= 2 or a['refs'][0] in refs]
+    return [a for n, a in sorted(hits, key=lambda h: -h[0])]
+
 def guide_block(g, r, flip=False, link_cat=True):
+    arts = cat_articles(g['cat'])[:1]
     pics = ''.join(f'<div class="pic">{img(r, i, g["lbl"])}</div>' for i in g['img'])
     steps = ''.join(f'<li><b>{e(a)}</b><span>{e(b)}</span></li>' for a, b in g['s'])
     more = f'<a class="link" href="{r}catalogo/{g["cat"]["id"]}/">Ver {e(g["cat"]["name"])} →</a>' if link_cat else ''
     return (f'<section class="band use{" flip" if flip else ""}" id="{g["id"]}"><div class="wrap">'
             f'<div class="pics{" duo" if len(g["img"]) > 1 else ""}">{pics}<span class="lbl">{e(g["lbl"])}</span></div>'
             f'<div><p class="kick">{e(g["kick"])}</p><h2>{e(g["t"])}</h2><p class="lead">{e(g["lead"])}</p><ol>{steps}</ol>'
-            f'<p class="small">{e(g["small"])}</p>{more}</div></div></section>')
+            f'<p class="small">{e(g["small"])}</p>{more}'
+            + ''.join(f' <a class="link" href="{r}artigos/{a["slug"]}/">Leia o artigo: {e(a["t"])} →</a>' for a in arts)
+            + '</div></div></section>')
+
+# títulos de busca das coleções (o H1 continua o nome da coleção)
+SEO_T = {'japamalas': 'Japamalas de pedras naturais', 'difusor': 'Colares difusores para aromaterapia',
+         'prata': 'Chamadores de anjo de prata (bola de harmonia)', 'colares-prata': 'Colares de prata delicados',
+         'relicario': 'Relicário de pedras naturais', 'dourados': 'Pingentes dourados, chakras e signos',
+         'pulseiras': 'Pulseiras de pedras naturais', 'pulseiras-prata': 'Pulseiras e braceletes de prata',
+         'brincos': 'Brincos com pedras naturais'}
 
 urls = []
 r0 = ''
@@ -398,7 +439,7 @@ ORG = {'@type': ['Organization', 'OnlineStore'], '@id': ORG_ID, 'name': 'SPHERE 
                            'itemListElement': [{'@type': 'OfferCatalog', 'name': c['name'], 'url': f'{BASE}catalogo/{c["id"]}/'} for c in C]}}
 SITE = {'@type': 'WebSite', '@id': SITE_ID, 'url': BASE, 'name': 'SPHERE Joias', 'inLanguage': 'pt-BR', 'publisher': {'@id': ORG_ID},
         'potentialAction': {'@type': 'SearchAction', 'target': {'@type': 'EntryPoint', 'urlTemplate': BASE + 'catalogo/?q={search_term_string}'}, 'query-input': 'required name=search_term_string'}}
-urls.append(page('index.html', 'SPHERE Joias · Joias de bem-estar', 'SPHERE Joias: japamalas de pedras naturais, difusores pessoais para aromaterapia, chamadores de anjo, pulseiras de pedras e joias de prata.', home, '', ld=[ORG, SITE]))
+urls.append(page('index.html', 'Japamalas, difusores e joias de prata · SPHERE Joias', 'SPHERE Joias: japamalas de pedras naturais, difusores pessoais para aromaterapia, chamadores de anjo, pulseiras de pedras e joias de prata.', home, '', ld=[ORG, SITE]))
 
 # ---------- CATÁLOGO ----------
 chips = '<button class="chip" aria-pressed="true" data-f="">Todas</button>' + ''.join(f'<button class="chip" aria-pressed="false" data-f="{c["id"]}">{e(c["name"])}</button>' for c in C)
@@ -433,7 +474,12 @@ for ci, c in enumerate(C):
 <nav class="subnav" aria-label="Coleções"><div class="wrap">{other}</div></nav>
 <section class="band tight"><div class="wrap"><div class="grid">{''.join(card(p, r) for p in items)}</div></div></section>
 {''.join(guide_block(g, r, i % 2 == 1, False) for i, g in enumerate(gs))}'''
-    urls.append(page(f'catalogo/{c["id"]}/index.html', c['name'], c['intro'], body, 'catalogo/', og_img=f'img/{c["img"]}.jpg',
+    arts = cat_articles(c)[:3]
+    if arts:
+        body += ('<section class="band tight"><div class="wrap"><div class="shead"><h2>Artigos sobre ' + e(c['name'].lower()) + '</h2></div><div class="glinks">'
+                 + ''.join(f'<a class="glink" href="{r}artigos/{a["slug"]}/"><b>Artigo</b>{e(a["t"])} →</a>' for a in arts) + '</div></div></section>')
+    urls.append(page(f'catalogo/{c["id"]}/index.html', SEO_T.get(c['id'], c['name']), c['intro'], body, 'catalogo/', og_img=f'img/{c["img"]}.jpg',
+                     extra_head=f'\n<meta name="sphere:colecao" content="{c["id"]}">',
                      crumbs=[('Catálogo', 'catalogo/'), (c['name'], f'catalogo/{c["id"]}/')], ld=[item_list(c['name'], items)]))
 
 # ---------- PRODUTOS ----------
@@ -476,7 +522,7 @@ for p in PRODUCTS:
 </div></section>
 <section class="band soft"><div class="wrap"><div class="shead"><h2>Você também pode gostar</h2></div><div class="grid">{''.join(card(x, r) for x in rel)}</div></div></section>'''
     urls.append(page(f'joia/{p["slug"]}/index.html', f'{p["name"]} ({p["ref"]})', f'{p["name"]}: {p["desc"]}', body, 'catalogo/',
-                     og_img=f'img/{p["imgs"][0]}.jpg', og_type='product', ld=[ld],
+                     og_img=f'img/{p["imgs"][0]}.jpg', og_type='product', ld=[ld], extra_head=f'\n<meta name="sphere:colecao" content="{c["id"]}">',
                      crumbs=[('Catálogo', 'catalogo/'), (c['name'], f'catalogo/{c["id"]}/'), (p['name'], f'joia/{p["slug"]}/')]))
 
 # ---------- GUIA ----------
