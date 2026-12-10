@@ -24,9 +24,9 @@ PINTEREST = 'https://br.pinterest.com/spherejoias/'
 # Lista de clientes (app da Web do Apps Script na planilha; veja _fonte/vendedores/clientes.gs)
 CLIENTES_URL = 'https://script.google.com/macros/s/AKfycbyvHrvJcsgzUXBvhHrICj_qFSwSCAIvL_RVnMKBX9Habof8uO2eKTE4zbCkioIZeRGD/exec'
 FIREBASE = {'apiKey': 'AIzaSyD1NXrxSEyFNpcihy1uZ2NpYU_-T5t6ZvY', 'authDomain': 'sphere-joias-vendedores.firebaseapp.com', 'projectId': 'sphere-joias-vendedores', 'appId': '1:840455687960:web:ade596f874a4bbc1cd986d'}
-# Preços: _fonte/precos.json (copiados da planilha). PRECOS_PUBLICOS = True mostra o preço nas páginas das joias,
+# Preços: _fonte/precos.json (copiados da planilha; joia sem preço continua "sob consulta" e fica fora do feed). PRECOS_PUBLICOS = True mostra o preço nas páginas das joias,
 # põe a oferta no JSON-LD e gera o feed do Google Merchant Center (feed/google.xml). False = "sob consulta" e sem feed.
-PRECOS_PUBLICOS = False
+PRECOS_PUBLICOS = True
 # Loja: carrinho, pagamento pelo Mercado Pago e página "Meu pedido" (backend: _fonte/vendedores/loja.gs, no mesmo
 # app da Web do CLIENTES_URL). Precisa de PRECOS_PUBLICOS = True. False = site segue só com orçamento pelo WhatsApp.
 CARRINHO = False
@@ -158,7 +158,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
   <div class="fcol"><b>Coleções</b>{''.join(f'<a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a>' for c in C)}</div>
   <div class="fcol"><b>Site</b>{fnav}</div>
   <div class="fcol"><b>Fale com a gente</b><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><a href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a>{f'<a href="{PINTEREST}" target="_blank" rel="noopener">Pinterest</a>' if PINTEREST else ''}<a href="mailto:{EMAIL}">{EMAIL}</a></div>
-  <p class="note">{('Preços em reais. Pagamento pelo Mercado Pago (Pix, cartão ou boleto), frete calculado pelo CEP no carrinho.' if CARRINHO else 'Preços em reais, frete a combinar.') if PRECOS_PUBLICOS else 'Preços sob consulta.'} As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias. <a href="{r}trocas/">Trocas e devoluções</a> · {f'<a href="{r}termos/">Termos de compra</a> · <a href="{r}pedido/">Meu pedido</a> · ' if CARRINHO else ''}<a href="{r}privacidade/">Privacidade e descadastro</a></p>
+  <p class="note">{('Preços em reais. Pagamento pelo Mercado Pago (Pix, cartão ou boleto), frete calculado pelo CEP no carrinho.' if CARRINHO else 'Preços em reais, frete a combinar. Peças sem preço: sob consulta.') if PRECOS_PUBLICOS else 'Preços sob consulta.'} As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias. <a href="{r}trocas/">Trocas e devoluções</a> · {f'<a href="{r}termos/">Termos de compra</a> · <a href="{r}pedido/">Meu pedido</a> · ' if CARRINHO else ''}<a href="{r}privacidade/">Privacidade e descadastro</a></p>
 </div></footer>
 <script>window.SPHERE_CLI={json.dumps(CLIENTES_URL)};</script>
 <a class="wafloat" href="{WA}" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">{WA_ICON}</a>
