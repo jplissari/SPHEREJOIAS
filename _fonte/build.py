@@ -741,6 +741,7 @@ urls.append(page('orcamento/index.html', 'Orçamento', 'Monte seu orçamento de 
 
 
 # ---------- LOJA: CARRINHO, MEU PEDIDO E TERMOS (só com CARRINHO = True) ----------
+LOJA_ENDERECO = 'R. Ernesto Marsiaj, 612 - Petrópolis, Caxias do Sul - RS, CEP 95070-530'  # Decreto 7.962/2013: endereço físico de quem vende
 if CARRINHO:
     UF = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split()
     lp = {p['ref']: [p['name'], p['imgs'][0], p['price'], 1 if in_stock(p) else 0, p['slug']] for p in PRODUCTS if p.get('price')}
@@ -823,7 +824,7 @@ if CARRINHO:
 </div></section>
 <section class="band tight"><div class="wrap narrow prose">
   <h2>Quem vende</h2>
-  <p>SPHERE Joias, joias de bem-estar. Atendimento pelo <a href="{WA}" target="_blank" rel="noopener">WhatsApp</a>, pelo direct do <a href="{IG}" target="_blank" rel="noopener">@spherejoias</a> e pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+  <p>SPHERE Joias, joias de bem-estar. Endereço: {LOJA_ENDERECO}. Atendimento pelo <a href="{WA}" target="_blank" rel="noopener">WhatsApp</a>, pelo direct do <a href="{IG}" target="_blank" rel="noopener">@spherejoias</a> e pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
   <h2>Preços e disponibilidade</h2>
   <p>Os preços estão em reais e valem para compras pelo site. O valor final, com o frete, aparece no carrinho antes do pagamento. Como trabalhamos com pedras naturais, cada joia é única: cor e desenho podem variar um pouco em relação à foto. Se uma peça esgotar depois do pagamento, avisamos você e oferecemos outra peça ou a devolução integral do valor.</p>
   <h2>Pagamento</h2>

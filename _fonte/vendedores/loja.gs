@@ -28,7 +28,7 @@ const VCOL = ['Pedido', 'Data', 'Status', 'OK pagamento', 'Código de rastreio',
 const V = {}; VCOL.forEach((t, i) => { V[t] = i + 1; });
 const CFG_PADRAO = [
   ['E-mail da loja (recebe aviso de venda paga)', ''],
-  ['CEP de origem (de onde sai o envio)', ''],
+  ['CEP de origem (de onde sai o envio)', '95070-530'],
   ['Frete fixo provisório (R$), usado sem Melhor Envio', ''],
   ['Prazo do frete fixo (texto)', 'até 10 dias úteis'],
   ['Frete grátis acima de (R$), vazio = nunca', ''],
