@@ -510,7 +510,7 @@ for p in PRODUCTS:
     purl = f'{BASE}joia/{p["slug"]}/'
     ld = {"@type": "Product", "@id": purl + '#product', "url": purl, "name": p['name'], "sku": p['ref'], "mpn": p['ref'], "description": p['desc'], "material": p['mat'],
           "image": [f'{BASE}img/{x}.jpg' for x in p['imgs']], "brand": {"@type": "Brand", "name": "SPHERE Joias"}, "manufacturer": {"@id": ORG_ID},
-          "category": f"Joias > {c['name']}", "isRelatedTo": [{"@type": "Product", "name": x['name'], "url": f'{BASE}joia/{x["slug"]}/'} for x in rel],
+          "category": f"Joias > {c['name']}", "isRelatedTo": [{"@id": f'{BASE}joia/{x["slug"]}/#product'} for x in rel],
           "additionalProperty": [{"@type": "PropertyValue", "name": "Coleção", "value": c['name']}, {"@type": "PropertyValue", "name": "Preço", "value": "Sob consulta pelo WhatsApp ou Instagram"}]}
     if p.get('price'):
         ld['offers'] = {"@type": "Offer", "price": f"{p['price']:.2f}", "priceCurrency": "BRL", "availability": "https://schema.org/" + ("InStock" if in_stock(p) else "OutOfStock"),
@@ -589,7 +589,7 @@ for i, a in enumerate(ARTICLES):
           'image': [f'{BASE}img/{a["capa"]}.jpg'] + ([f'{BASE}img/artigos/{a["slug"]}.jpg'] if a['pin'] else []),
           'datePublished': a['date'].isoformat(), 'dateModified': a['date'].isoformat(), 'author': {'@id': ORG_ID}, 'publisher': {'@id': ORG_ID},
           'mainEntityOfPage': {'@id': aurl + '#webpage'}, 'isPartOf': {'@id': BASE + 'artigos/#blog'}, 'articleSection': a['cat'], 'keywords': ', '.join(a['tags']),
-          'wordCount': words, 'mentions': [{'@id': f'{BASE}joia/{p["slug"]}/#product', '@type': 'Product', 'name': p['name'], 'url': f'{BASE}joia/{p["slug"]}/'} for p in ps]}
+          'wordCount': words, 'mentions': [{'@id': f'{BASE}joia/{p["slug"]}/#product'} for p in ps]}
     ART_URLS.append(page(f'artigos/{a["slug"]}/index.html', a['t'], a['desc'], body, 'artigos/', og_img=f'img/{a["capa"]}.jpg', og_type='article', ld=[ld],
                          crumbs=[('Artigos', 'artigos/'), (a['t'], f'artigos/{a["slug"]}/')],
                          extra_head=f'\n<meta property="article:published_time" content="{a["date"]}"><meta property="article:section" content="{e(a["cat"])}">'))
