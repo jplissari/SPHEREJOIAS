@@ -5,3 +5,17 @@
 - `firestore.rules`: regras de segurança (só e-mails da lista leem; ninguém grava pelo site).
 - `sync.gs` + `appsscript.json`: script da planilha "Tabela de Preços" (Extensões > Apps Script). Envia a tabela ao Firestore a cada 10 min e quando a planilha muda; a aba "Vendedores" libera acessos e manda o convite para criar a senha.
 - `assets/fb.js`: SDK do Firebase empacotado (npm firebase@13.4.0 + esbuild), para não depender de CDN.
+
+# Loja do site (carrinho, pagamento e Meu pedido)
+
+- `loja.gs`: mesmo projeto Apps Script e mesmo app da Web do `CLIENTES_URL` (rotas `?loja=...`, ligadas em `clientes.gs`).
+- Aba **VENDAS**: cada compra vira uma linha (Pedido, Status, OK pagamento, Código de rastreio, cliente, endereço, itens, valores...).
+  - Pagamento pelo Mercado Pago marca sozinho: Status "Aguardando postagem", OK marcado, e-mail ao cliente e à loja.
+  - Pagamento combinado por fora (Pix direto): marque a caixa **OK pagamento**.
+  - Postou: cole o **Código de rastreio**. Status vira "Postado" e o cliente recebe o link.
+  - Entregou: mude o Status para **Entregue**. O cliente recebe o e-mail final.
+- Aba **FRETE E ENTREGA** (linhas do carrinho, coluna B): frete fixo provisório, CEP de origem, medidas da caixa, frete grátis, e-mail que recebe aviso de venda.
+- Propriedades do script: `MP_ACCESS_TOKEN` (Mercado Pago, produção), `ME_TOKEN` (Melhor Envio), `WEBAPP_URL` (endereço /exec).
+- Instalação: colar `loja.gs` no projeto, atualizar `clientes.gs`, `sync.gs` e o manifesto (`appsscript.json`, escopo de e-mail),
+  rodar `instalarLoja()` uma vez, e publicar nova versão do app da Web (Gerenciar implantações > editar > Nova versão).
+- Site: `CARRINHO = True` em `build.py` (exige `PRECOS_PUBLICOS = True`). Prévia local: `SPHERE_PREVIA_LOJA=1`.
