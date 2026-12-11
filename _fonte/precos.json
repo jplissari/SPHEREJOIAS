@@ -228,6 +228,18 @@
   "BR03": {
    "preco": 70.0,
    "estoque": 2
+  },
+  "PP03": {
+   "preco": 70.0,
+   "estoque": null
+  },
+  "PP04": {
+   "preco": 70.0,
+   "estoque": null
+  },
+  "PP05": {
+   "preco": 70.0,
+   "estoque": null
   }
  }
 }
