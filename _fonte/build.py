@@ -10,8 +10,8 @@ IG = 'https://www.instagram.com/spherejoias/'
 EMAIL = 'contato@spherejoias.com.br'
 DM = 'https://ig.me/m/spherejoias'
 from urllib.parse import quote
-WA_NUM = '5511942461204'
-WA_SHOW = '(11) 94246-1204'
+WA_NUM = '5511914936106'
+WA_SHOW = '(11) 91493-6106'
 def wa(text='Olá! Vim pelo site da SPHERE Joias.'):
     return f'https://wa.me/{WA_NUM}?text={quote(text)}'
 WA = wa()
