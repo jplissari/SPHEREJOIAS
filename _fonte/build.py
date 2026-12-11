@@ -527,7 +527,7 @@ for p in PRODUCTS:
       <p class="pdesc">{e(p["desc"])}</p>
       <dl><dt>Coleção</dt><dd><a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a></dd><dt>Material</dt><dd>{e(p["mat"])}</dd><dt>Preço</dt><dd>{f'<b class="price">{brl(p["price"])}</b>' + ('' if in_stock(p) else ' <small>(esgotado, consulte reposição)</small>') if p.get('price') else 'Sob consulta'}</dd></dl>
       <a class="btn wide wab" href="{e(wa(f'Olá! Tenho interesse na joia {p["ref"]} - {p["name"]}. {BASE}joia/{p["slug"]}/'))}" target="_blank" rel="noopener">{WA_ICON}Pedir pelo WhatsApp</a>
-      <a class="btn ghost wide" href="{r}orcamento/?add={p["ref"]}">+ Adicionar ao orçamento</a>
+      <a class="btn ghost wide" href="{r}orcamento/?add={p["ref"]}" rel="nofollow">+ Adicionar ao orçamento</a>
       <a class="btn ghost wide" href="{DM}" target="_blank" rel="noopener">Pedir no Instagram</a>
       <button type="button" class="linkbtn copy" data-copy="Olá! Tenho interesse na joia {p["ref"]} - {e(p["name"])}.">Copiar mensagem com o código para o Instagram</button>
       <p class="hint">O WhatsApp já abre com o código <b>{p["ref"]}</b>. Respondemos com preço, disponibilidade e prazo de entrega.</p>
@@ -731,7 +731,9 @@ orc = f'''
   <aside class="resumo"><h2>Prévia da mensagem</h2><pre id="preview"></pre></aside>
 </div></section>
 <script>window.SPHERE={{wa:"{WA_NUM}",p:{pdata},promo:{PROMO}}};</script>'''
-urls.append(page('orcamento/index.html', 'Orçamento', 'Monte seu orçamento de joias SPHERE e envie pelo WhatsApp.', orc, 'orcamento/', crumbs=[('Orçamento', 'orcamento/')]))
+urls.append(page('orcamento/index.html', 'Orçamento', 'Monte seu orçamento de joias SPHERE e envie pelo WhatsApp.', orc, 'orcamento/',
+                 # Links ?add=REF levam a joia para o orçamento; essa versão não deve entrar na busca (a ficha da joia é a página indexada).
+                 extra_head='<script>if(/[?&]add=/.test(location.search)){var m=document.querySelector(\'meta[name=robots]\');if(m)m.content=\'noindex,follow\'}</script>', crumbs=[('Orçamento', 'orcamento/')]))
 
 
 # ---------- ÁREA DE VENDEDORES (privada: login Firebase, dados no Firestore) ----------
