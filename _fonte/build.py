@@ -10,8 +10,8 @@ IG = 'https://www.instagram.com/spherejoias/'
 EMAIL = 'contato@spherejoias.com.br'
 DM = 'https://ig.me/m/spherejoias'
 from urllib.parse import quote
-WA_NUM = '5511942461204'
-WA_SHOW = '(11) 94246-1204'
+WA_NUM = '5511914936106'
+WA_SHOW = '(11) 91493-6106'
 def wa(text='Olá! Vim pelo site da SPHERE Joias.'):
     return f'https://wa.me/{WA_NUM}?text={quote(text)}'
 WA = wa()
@@ -516,7 +516,7 @@ for p in PRODUCTS:
     purl = f'{BASE}joia/{p["slug"]}/'
     ld = {"@type": "Product", "@id": purl + '#product', "url": purl, "name": p['name'], "sku": p['ref'], "mpn": p['ref'], "description": p['desc'], "material": p['mat'],
           "image": [f'{BASE}img/{x}.jpg' for x in p['imgs']], "brand": {"@type": "Brand", "name": "SPHERE Joias"}, "manufacturer": {"@id": ORG_ID},
-          "category": f"Joias > {c['name']}", "isRelatedTo": [{"@type": "Product", "name": x['name'], "url": f'{BASE}joia/{x["slug"]}/'} for x in rel],
+          "category": f"Joias > {c['name']}", "isRelatedTo": [{"@id": f'{BASE}joia/{x["slug"]}/#product'} for x in rel],
           "additionalProperty": [{"@type": "PropertyValue", "name": "Coleção", "value": c['name']}, {"@type": "PropertyValue", "name": "Preço", "value": "Sob consulta pelo WhatsApp ou Instagram"}]}
     if p.get('price'):
         ld['offers'] = {"@type": "Offer", "price": f"{p['price']:.2f}", "priceCurrency": "BRL", "availability": "https://schema.org/" + ("InStock" if in_stock(p) else "OutOfStock"),
@@ -533,7 +533,7 @@ for p in PRODUCTS:
       <p class="pdesc">{e(p["desc"])}</p>
       <dl><dt>Coleção</dt><dd><a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a></dd><dt>Material</dt><dd>{e(p["mat"])}</dd><dt>Preço</dt><dd>{f'<b class="price">{brl(p["price"])}</b>' + ('' if in_stock(p) else ' <small>(esgotado, consulte reposição)</small>') if p.get('price') else 'Sob consulta'}</dd></dl>
       {f'<button type="button" class="btn wide buy" data-cart="{p["ref"]}">Adicionar ao carrinho</button>' + chr(10) + '      ' if CARRINHO and p.get('price') and in_stock(p) else ''}<a class="btn wide wab" href="{e(wa(f'Olá! Tenho interesse na joia {p["ref"]} - {p["name"]}. {BASE}joia/{p["slug"]}/'))}" target="_blank" rel="noopener">{WA_ICON}Pedir pelo WhatsApp</a>
-      <a class="btn ghost wide" href="{r}orcamento/?add={p["ref"]}">+ Adicionar ao orçamento</a>
+      <a class="btn ghost wide" href="{r}orcamento/?add={p["ref"]}" rel="nofollow">+ Adicionar ao orçamento</a>
       <a class="btn ghost wide" href="{DM}" target="_blank" rel="noopener">Pedir no Instagram</a>
       <button type="button" class="linkbtn copy" data-copy="Olá! Tenho interesse na joia {p["ref"]} - {e(p["name"])}.">Copiar mensagem com o código para o Instagram</button>
       <p class="hint">O WhatsApp já abre com o código <b>{p["ref"]}</b>. Respondemos com preço, disponibilidade e prazo de entrega.</p>
@@ -595,7 +595,7 @@ for i, a in enumerate(ARTICLES):
           'image': [f'{BASE}img/{a["capa"]}.jpg'] + ([f'{BASE}img/artigos/{a["slug"]}.jpg'] if a['pin'] else []),
           'datePublished': a['date'].isoformat(), 'dateModified': a['date'].isoformat(), 'author': {'@id': ORG_ID}, 'publisher': {'@id': ORG_ID},
           'mainEntityOfPage': {'@id': aurl + '#webpage'}, 'isPartOf': {'@id': BASE + 'artigos/#blog'}, 'articleSection': a['cat'], 'keywords': ', '.join(a['tags']),
-          'wordCount': words, 'mentions': [{'@id': f'{BASE}joia/{p["slug"]}/#product', '@type': 'Product', 'name': p['name'], 'url': f'{BASE}joia/{p["slug"]}/'} for p in ps]}
+          'wordCount': words, 'mentions': [{'@id': f'{BASE}joia/{p["slug"]}/#product'} for p in ps]}
     ART_URLS.append(page(f'artigos/{a["slug"]}/index.html', a['t'], a['desc'], body, 'artigos/', og_img=f'img/{a["capa"]}.jpg', og_type='article', ld=[ld],
                          crumbs=[('Artigos', 'artigos/'), (a['t'], f'artigos/{a["slug"]}/')],
                          extra_head=f'\n<meta property="article:published_time" content="{a["date"]}"><meta property="article:section" content="{e(a["cat"])}">'))
@@ -737,7 +737,9 @@ orc = f'''
   <aside class="resumo"><h2>Prévia da mensagem</h2><pre id="preview"></pre></aside>
 </div></section>
 <script>window.SPHERE={{wa:"{WA_NUM}",p:{pdata},promo:{PROMO}}};</script>'''
-urls.append(page('orcamento/index.html', 'Orçamento', 'Monte seu orçamento de joias SPHERE e envie pelo WhatsApp.', orc, 'orcamento/', crumbs=[('Orçamento', 'orcamento/')]))
+urls.append(page('orcamento/index.html', 'Orçamento', 'Monte seu orçamento de joias SPHERE e envie pelo WhatsApp.', orc, 'orcamento/',
+                 # Links ?add=REF levam a joia para o orçamento; essa versão não deve entrar na busca (a ficha da joia é a página indexada).
+                 extra_head='<script>if(/[?&]add=/.test(location.search)){var m=document.querySelector(\'meta[name=robots]\');if(m)m.content=\'noindex,follow\'}</script>', crumbs=[('Orçamento', 'orcamento/')]))
 
 
 # ---------- LOJA: CARRINHO, MEU PEDIDO E TERMOS (só com CARRINHO = True) ----------

@@ -5,7 +5,7 @@
 Site: https://spherejoias.com.br/
 Instagram: https://www.instagram.com/spherejoias/
 E-mail: contato@spherejoias.com.br
-Atendimento: WhatsApp (https://wa.me/5511942461204?text=Ol%C3%A1%21%20Vim%20pelo%20site%20da%20SPHERE%20Joias.), direct do Instagram (https://ig.me/m/spherejoias) e e-mail (contato@spherejoias.com.br)
+Atendimento: WhatsApp (https://wa.me/5511914936106?text=Ol%C3%A1%21%20Vim%20pelo%20site%20da%20SPHERE%20Joias.), direct do Instagram (https://ig.me/m/spherejoias) e e-mail (contato@spherejoias.com.br)
 Preços: na página de cada joia, em reais.
 
 ## Japamalas
@@ -149,6 +149,12 @@ Página: https://spherejoias.com.br/catalogo/prata/
 - Página: https://spherejoias.com.br/joia/cp07/
 - Foto: https://spherejoias.com.br/img/a5.jpg
 
+### CP12 · Chamador Rosé
+- Material: Rosé e cordão
+- Descrição: Colar chamador de anjos com esfera lisa rosé com efeito sonoro tipo sino e cordão preto.
+- Página: https://spherejoias.com.br/joia/cp12/
+- Foto: https://spherejoias.com.br/img/cr1.jpg
+
 ## Colares de Prata
 
 Colares delicados de prata para usar todos os dias, incluindo o pingente que revela uma mensagem de amor.
@@ -171,6 +177,12 @@ Página: https://spherejoias.com.br/catalogo/colares-prata/
 - Descrição: Moldura navete cravejada de zircônias com olho grego azul pendente. Pode ser usado como colar gravatinha, com o olho grego pendurado abaixo da moldura.
 - Página: https://spherejoias.com.br/joia/cp10/
 - Foto: https://spherejoias.com.br/img/og1.jpg
+
+### CP11 · Colar Trevo
+- Material: Prata 925 e zircônias
+- Descrição: Colar de prata 925 com pingente redondo cravejado de zircônias e trevo de quatro folhas em zircônias pretas no centro.
+- Página: https://spherejoias.com.br/joia/cp11/
+- Foto: https://spherejoias.com.br/img/tv1.jpg
 
 ## Relicário de Pedras
 
@@ -360,11 +372,29 @@ Página: https://spherejoias.com.br/catalogo/pulseiras-prata/
 - Página: https://spherejoias.com.br/joia/pp01/
 - Foto: https://spherejoias.com.br/img/b1.jpg
 
-### PP02 · Pulseira Aroma
+### PP02 · Pulseira Aroma Vermelha
 - Material: Prata e cristais
 - Descrição: Pulseira de berloques com gaiola-difusor. Disponível em vermelho, verde, lilás e azul.
 - Página: https://spherejoias.com.br/joia/pp02/
-- Foto: https://spherejoias.com.br/img/pa4.jpg
+- Foto: https://spherejoias.com.br/img/pa5.jpg
+
+### PP03 · Pulseira Aroma Verde
+- Material: Prata e cristais
+- Descrição: Pulseira de berloques com gaiola-difusor. Disponível em vermelho, verde, lilás e azul.
+- Página: https://spherejoias.com.br/joia/pp03/
+- Foto: https://spherejoias.com.br/img/pa6.jpg
+
+### PP04 · Pulseira Aroma Lilás
+- Material: Prata e cristais
+- Descrição: Pulseira de berloques com gaiola-difusor. Disponível em vermelho, verde, lilás e azul.
+- Página: https://spherejoias.com.br/joia/pp04/
+- Foto: https://spherejoias.com.br/img/pa7.jpg
+
+### PP05 · Pulseira Aroma Azul
+- Material: Prata e cristais
+- Descrição: Pulseira de berloques com gaiola-difusor. Disponível em vermelho, verde, lilás e azul.
+- Página: https://spherejoias.com.br/joia/pp05/
+- Foto: https://spherejoias.com.br/img/pa8.jpg
 
 ## Brincos
 
@@ -507,7 +537,7 @@ Quando o valor é combinado e você nem conhece tão bem a pessoa, uma pulseira 
 
 Para quem lê o horóscopo todo dia, uma medalha do próprio signo é um presente muito pessoal. Temos o [Colar Signo Leão](https://spherejoias.com.br/joia/dr04/), o [Colar Signo Escorpião](https://spherejoias.com.br/joia/dr03/) e o [Colar Signo Câncer](https://spherejoias.com.br/joia/dr05/), dourados e cravejados.
 
-Joias: CP08 Colar Sol Eu te Amo, JP01 Japamala Amazonita, DF01 Difusor Coração Dourado, CP10 Colar Olho Grego, CP04 Chamador Mandala Azul, RL02 Kit Relicário Olho de Tigre, PP02 Pulseira Aroma, PS13 Dupla Om
+Joias: CP08 Colar Sol Eu te Amo, JP01 Japamala Amazonita, DF01 Difusor Coração Dourado, CP10 Colar Olho Grego, CP04 Chamador Mandala Azul, RL02 Kit Relicário Olho de Tigre, PP02 Pulseira Aroma Vermelha, PS13 Dupla Om
 
 ## Como transformar a joia em um presente com significado
 

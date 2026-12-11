@@ -4,7 +4,7 @@
 
 ## Páginas principais
 - [Início](https://spherejoias.com.br/): apresentação da marca e destaques
-- [Catálogo](https://spherejoias.com.br/catalogo/): 56 joias em 9 coleções, com busca
+- [Catálogo](https://spherejoias.com.br/catalogo/): 61 joias em 9 coleções, com busca
 - [Orçamento](https://spherejoias.com.br/orcamento/): monte a lista de joias e envie pelo WhatsApp
 - [Como comprar](https://spherejoias.com.br/contato/): passo a passo e perguntas frequentes
 - [Guia de uso e cuidados](https://spherejoias.com.br/guia/): como usar japamala, difusor, relicário, pulseiras e como cuidar das joias

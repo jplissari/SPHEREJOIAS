@@ -22,3 +22,8 @@ Os preços e o estoque ficam em `precos.json` (copiados da planilha "Tabela de P
 Com `PRECOS_PUBLICOS = True` no `build.py`, cada joia mostra o preço, o JSON-LD ganha a oferta e o build gera `feed/google.xml`,
 o feed de produtos do Google Merchant Center (https://spherejoias.com.br/feed/google.xml, busca programada no Merchant Center).
 Com `False`, o site volta a "sob consulta" e o feed é apagado.
+
+## IndexNow (Bing e outros buscadores)
+
+A chave IndexNow fica no arquivo `609b92fe0d515056751b7da25f6259d6.txt` na raiz (não apague nem renomeie).
+A cada push na main que muda páginas, `.github/workflows/indexnow.yml` envia as URLs alteradas para api.indexnow.org.

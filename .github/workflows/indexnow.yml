@@ -1,0 +1,29 @@
+# Avisa Bing, Yandex e outros buscadores (IndexNow) sempre que páginas do site mudam na main.
+# A chave fica em /609b92fe0d515056751b7da25f6259d6.txt na raiz do site.
+name: IndexNow
+on:
+  push:
+    branches: [main]
+    paths: ['**/index.html']
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Enviar páginas alteradas
+        env:
+          BEFORE: ${{ github.event.before }}
+          KEY: 609b92fe0d515056751b7da25f6259d6
+        run: |
+          BASE=https://spherejoias.com.br/
+          if git cat-file -e "$BEFORE" 2>/dev/null; then RANGE="$BEFORE..HEAD"; else RANGE="HEAD~1..HEAD"; fi
+          export URLS=$(git diff --name-only --diff-filter=AM "$RANGE" -- '*index.html' | grep -v '^_fonte/' | sed 's#index\.html$##' | sed "s#^#$BASE#" | head -10000)
+          [ -z "$URLS" ] && { echo "Nada para enviar"; exit 0; }
+          echo "$URLS"
+          python3 - <<'PY' > body.json
+          import json, os
+          urls = [u for u in os.environ['URLS'].split('\n') if u]
+          print(json.dumps({"host": "spherejoias.com.br", "key": os.environ['KEY'], "keyLocation": "https://spherejoias.com.br/" + os.environ['KEY'] + ".txt", "urlList": urls}))
+          PY
+          curl -sS -o /dev/null -w "IndexNow HTTP %{http_code}\n" -H 'Content-Type: application/json; charset=utf-8' --data @body.json https://api.indexnow.org/indexnow
