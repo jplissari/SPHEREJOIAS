@@ -449,3 +449,13 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .orc1 .row2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;margin-bottom:14px}
 @media(max-width:520px){.orc1 .row2{grid-template-columns:1fr}.citem{grid-template-columns:48px minmax(0,1fr) auto 28px;gap:8px}.citem img{width:48px;height:48px}}
 .loja .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}.vbox.orc1{max-width:none;display:block}#c-feito .vbox{max-width:620px;display:block}
+/* redes sociais (ícones) */
+.social{display:inline-flex;align-items:center;gap:2px;margin-left:6px}
+#mainnav .social a{padding:8px 6px;display:inline-flex;color:var(--ink)}
+#mainnav .social a:hover{color:var(--deep)}
+.fsocial{margin-left:0;margin-top:8px;gap:12px}
+.fcol .fsocial a{display:inline-flex;color:#b9cccc}
+.fcol .fsocial a:hover{color:var(--teal)}
+@media(max-width:900px){#mainnav .social{margin:12px 0 0;justify-content:center;gap:18px}#mainnav .social a{border-bottom:0;padding:8px}}
+.social svg{flex-shrink:0}
+@media(min-width:901px) and (max-width:1250px){#mainnav .social{display:none}}

@@ -20,6 +20,8 @@ GA_ID = 'G-P8VT9YV1HW'
 # Pinterest: código da meta tag p:domain_verify (reivindicar o site) e endereço do perfil, quando houver
 PINTEREST_VERIFY = '8eb123c1425f2aa7bd92bcb68fbd5d51'
 PINTEREST = 'https://br.pinterest.com/spherejoias/'
+# YouTube: canal @spherejoias (ID UCJXjOrt6HoGDLq6XKZibdVg). Vazio = some dos ícones e do sameAs.
+YOUTUBE = 'https://www.youtube.com/@spherejoias'
 # Área de vendedores (Firebase: login + Firestore). Vazio = página mostra "em configuração".
 # Lista de clientes (app da Web do Apps Script na planilha; veja _fonte/vendedores/clientes.gs)
 CLIENTES_URL = 'https://script.google.com/macros/s/AKfycbyvHrvJcsgzUXBvhHrICj_qFSwSCAIvL_RVnMKBX9Habof8uO2eKTE4zbCkioIZeRGD/exec'
@@ -34,6 +36,15 @@ if os.environ.get('SPHERE_PREVIA_LOJA'):  # prévia local da loja: SPHERE_PREVIA
     PRECOS_PUBLICOS = CARRINHO = True
 assert not CARRINHO or PRECOS_PUBLICOS, 'CARRINHO precisa de PRECOS_PUBLICOS = True'
 ADS = {'id': '', 'whatsapp': '', 'orcamento': '', 'instagram': ''}
+# Ícones das redes sociais (cabeçalho e rodapé)
+SOCIAL_SVG = {
+    'ig': '<path fill="currentColor" d="M12 2.2c3.2 0 3.6 0 4.8.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-1.2-.1-1.8-.2-2.2-.4-.6-.2-1-.5-1.4-.9-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4C8.4 2.2 8.8 2.2 12 2.2zm0 4.7a5.1 5.1 0 1 0 0 10.2 5.1 5.1 0 0 0 0-10.2zm0 8.4a3.3 3.3 0 1 1 0-6.6 3.3 3.3 0 0 1 0 6.6zm5.3-9.8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/>',
+    'pin': '<path fill="currentColor" d="M12 2a10 10 0 0 0-3.6 19.3c-.1-.8-.2-2 0-2.9l1.2-5s-.3-.6-.3-1.5c0-1.4.8-2.4 1.8-2.4.9 0 1.3.6 1.3 1.4 0 .9-.5 2.1-.8 3.3-.2 1 .5 1.8 1.5 1.8 1.8 0 3.1-1.9 3.1-4.6 0-2.4-1.7-4.1-4.2-4.1-2.9 0-4.5 2.1-4.5 4.4 0 .9.3 1.8.8 2.3.1.1.1.2.1.3l-.3 1.2c0 .2-.2.2-.4.1-1.3-.6-2.1-2.5-2.1-4 0-3.3 2.4-6.3 6.9-6.3 3.6 0 6.4 2.6 6.4 6 0 3.6-2.3 6.5-5.4 6.5-1.1 0-2.1-.6-2.4-1.2l-.7 2.5c-.2.9-.9 2.1-1.3 2.8A10 10 0 1 0 12 2z"/>',
+    'yt': '<path fill="currentColor" d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.3 5 12 5 12 5s-6.3 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.7 2 12 2 12s0 3.3.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.7 19 12 19 12 19s6.3 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.5.4-4.8.4-4.8s0-3.3-.4-4.8zM10 15V9l5.2 3L10 15z"/>',
+}
+def social_links(cls):
+    redes = [(IG, 'Instagram da SPHERE Joias', 'ig'), (PINTEREST, 'Pinterest da SPHERE Joias', 'pin'), (YOUTUBE, 'YouTube da SPHERE Joias', 'yt')]
+    return f'<span class="{cls}">' + ''.join(f'<a href="{u}" target="_blank" rel="noopener" aria-label="{t}" title="{t}"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20">{SOCIAL_SVG[k]}</svg></a>' for u, t, k in redes if u) + '</span>'
 def ads_head():
     first = GA_ID or ADS['id']
     if not first:
@@ -148,7 +159,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
 <header class="top"><div class="bar">
   <a class="brand" href="{r or './'}"><img src="{r}img/logo-dark.png" alt="" width="40" height="40"><span>SPHERE <small>Joias</small></span></a>{f'<a class="cartlink" href="{r}carrinho/" aria-label="Carrinho de compras"><svg viewBox="0 0 24 24" aria-hidden="true" width="24" height="24"><path fill="currentColor" d="M7 4V3a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v1h3a1 1 0 0 1 1 1.1l-1.4 14A2 2 0 0 1 17.6 21H6.4a2 2 0 0 1-2-1.9L3 5.1A1 1 0 0 1 4 4h3zm2 0h6V4H9zm-4 2 1.3 13h11.4L19 6h-2v2h-2V6H9v2H7V6H5z"/></svg><span class="cartn" hidden>0</span></a>' if CARRINHO else ''}
   <button class="menu" aria-expanded="false" aria-controls="mainnav" aria-label="Abrir menu"><span></span><span></span><span></span></button>
-  <nav id="mainnav" aria-label="Principal">{nav}<a class="pill wa" href="{WA}" target="_blank" rel="noopener">{WA_ICON}WhatsApp</a></nav>
+  <nav id="mainnav" aria-label="Principal">{nav}{social_links('social')}<a class="pill wa" href="{WA}" target="_blank" rel="noopener">{WA_ICON}WhatsApp</a></nav>
 </div></header>
 <main id="conteudo">
 {body}
@@ -157,7 +168,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
   <div class="fbrand"><img src="{r}img/logo-light.png" alt="" width="72" height="72"><div><b>SPHERE Joias</b><span>Joias de bem-estar</span></div></div>
   <div class="fcol"><b>Coleções</b>{''.join(f'<a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a>' for c in C)}</div>
   <div class="fcol"><b>Site</b>{fnav}</div>
-  <div class="fcol"><b>Fale com a gente</b><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><a href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a>{f'<a href="{PINTEREST}" target="_blank" rel="noopener">Pinterest</a>' if PINTEREST else ''}<a href="mailto:{EMAIL}">{EMAIL}</a></div>
+  <div class="fcol"><b>Fale com a gente</b><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><a href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a>{f'<a href="{PINTEREST}" target="_blank" rel="noopener">Pinterest</a>' if PINTEREST else ''}{f'<a href="{YOUTUBE}" target="_blank" rel="noopener" aria-label="YouTube da SPHERE Joias">YouTube</a>' if YOUTUBE else ''}<a href="mailto:{EMAIL}">{EMAIL}</a>{social_links('social fsocial')}</div>
   <p class="note">{('Preços em reais. Pagamento pelo Mercado Pago (Pix, cartão ou boleto), frete calculado pelo CEP no carrinho.' if CARRINHO else 'Preços em reais, frete a combinar. Peças sem preço: sob consulta.') if PRECOS_PUBLICOS else 'Preços sob consulta.'} As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias. <a href="{r}trocas/">Trocas e devoluções</a> · {f'<a href="{r}termos/">Termos de compra</a> · <a href="{r}pedido/">Meu pedido</a> · ' if CARRINHO else ''}<a href="{r}privacidade/">Privacidade e descadastro</a></p>
 </div></footer>
 <script>window.SPHERE_CLI={json.dumps(CLIENTES_URL)};</script>
@@ -451,7 +462,7 @@ home = f'''
 ORG = {'@type': ['Organization', 'OnlineStore'], '@id': ORG_ID, 'name': 'SPHERE Joias', 'alternateName': 'SPHERE', 'url': BASE,
        'logo': {'@type': 'ImageObject', 'url': BASE + 'img/logo-dark.png'}, 'image': BASE + 'og.jpg', 'slogan': 'Joias de bem-estar',
        'description': 'Marca brasileira de joias de bem-estar: japamalas de pedras naturais, difusores pessoais para aromaterapia, chamadores de anjo, relicários, pulseiras de pedras naturais e joias de prata e douradas. Vendas pelo WhatsApp e pelo Instagram, com envio para todo o Brasil.',
-       'sameAs': [IG] + ([PINTEREST] if PINTEREST else []), 'areaServed': {'@type': 'Country', 'name': 'Brasil'},
+       'sameAs': [IG] + ([PINTEREST] if PINTEREST else []) + ([YOUTUBE] if YOUTUBE else []), 'areaServed': {'@type': 'Country', 'name': 'Brasil'},
        'email': EMAIL, 'contactPoint': [{'@type': 'ContactPoint', 'contactType': 'customer service', 'email': EMAIL, 'url': WA, 'availableLanguage': 'Portuguese', 'areaServed': 'BR'},
                         {'@type': 'ContactPoint', 'contactType': 'sales', 'url': DM, 'availableLanguage': 'Portuguese', 'areaServed': 'BR'}],
        'knowsAbout': ['japamala', 'aromaterapia', 'difusor pessoal', 'chamador de anjo', 'pedras naturais', 'joias de prata', 'relicário', 'olho grego'],
@@ -970,13 +981,13 @@ L = [f'# SPHERE Joias', '', f'> {INTRO}', '',
      f'- [Orçamento]({BASE}orcamento/): monte a lista de joias e envie pelo WhatsApp',
      f'- [Como comprar]({BASE}contato/): passo a passo e perguntas frequentes',
      f'- [Guia de uso e cuidados]({BASE}guia/): como usar japamala, difusor, relicário, pulseiras e como cuidar das joias',
-     f'- [Artigos]({BASE}artigos/): textos semanais sobre japamala, aromaterapia, pedras naturais e presentes', f'- [Sobre]({BASE}sobre/): quem é a SPHERE', f'- [Instagram]({IG})', f'- E-mail: {EMAIL}', '', '## Coleções']
+     f'- [Artigos]({BASE}artigos/): textos semanais sobre japamala, aromaterapia, pedras naturais e presentes', f'- [Sobre]({BASE}sobre/): quem é a SPHERE', f'- [Instagram]({IG})', f'- [YouTube]({YOUTUBE})', f'- E-mail: {EMAIL}', '', '## Coleções']
 L += [f'- [{c["name"]}]({BASE}catalogo/{c["id"]}/): {c["intro"]}' for c in C]
 if ARTICLES:
     L += ['', '## Artigos'] + [f'- [{a["t"]}]({BASE}artigos/{a["slug"]}/): {a["desc"]}' for a in ARTICLES]
 L += ['', '## Mais detalhes', f'- [Catálogo completo em texto]({BASE}llms-full.txt): todas as joias com código, material e descrição, guias e perguntas frequentes']
 open(os.path.join(OUT, 'llms.txt'), 'w', encoding='utf8').write('\n'.join(L) + '\n')
-F = [f'# SPHERE Joias: catálogo completo', '', f'> {INTRO}', '', f'Site: {BASE}', f'Instagram: {IG}', f'E-mail: {EMAIL}', f'Atendimento: WhatsApp ({WA}), direct do Instagram ({DM}) e e-mail ({EMAIL})', ('Preços: na página de cada joia, em reais.' if PRECOS_PUBLICOS else 'Preços: sob consulta.'), '']
+F = [f'# SPHERE Joias: catálogo completo', '', f'> {INTRO}', '', f'Site: {BASE}', f'Instagram: {IG}', f'YouTube: {YOUTUBE}', f'E-mail: {EMAIL}', f'Atendimento: WhatsApp ({WA}), direct do Instagram ({DM}) e e-mail ({EMAIL})', ('Preços: na página de cada joia, em reais.' if PRECOS_PUBLICOS else 'Preços: sob consulta.'), '']
 for c in C:
     F += [f'## {c["name"]}', '', c['intro'], f'Página: {BASE}catalogo/{c["id"]}/', '']
     for x in PRODUCTS:
