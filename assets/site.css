@@ -406,3 +406,13 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .vlinkrow input{flex:1 1 260px;font:400 15px Jost,sans-serif;padding:12px 14px;border:1px solid var(--line);background:#fff;color:var(--ink)}
 .vlinkrow .btn{padding:12px 18px}
 .glinks{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+/* redes sociais (ícones) */
+.social{display:inline-flex;align-items:center;gap:2px;margin-left:6px}
+#mainnav .social a{padding:8px 6px;display:inline-flex;color:var(--ink)}
+#mainnav .social a:hover{color:var(--deep)}
+.fsocial{margin-left:0;margin-top:8px;gap:12px}
+.fcol .fsocial a{display:inline-flex;color:#b9cccc}
+.fcol .fsocial a:hover{color:var(--teal)}
+@media(max-width:900px){#mainnav .social{margin:12px 0 0;justify-content:center;gap:18px}#mainnav .social a{border-bottom:0;padding:8px}}
+.social svg{flex-shrink:0}
+@media(min-width:901px) and (max-width:1250px){#mainnav .social{display:none}}
