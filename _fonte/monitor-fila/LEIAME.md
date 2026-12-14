@@ -1,0 +1,24 @@
+# Monitor da FILA (Apps Script) — v2
+
+Planilha: FILA — Gestão Integrada das IAs — SPHERE (Drive, 07 — Tarefas).
+Base: código entregue pelo MUSE em 02 — Tecnologia (12/12/2026). Tarefa técnica: SPH-008 na FILA
+(no documento de tarefas aparecia como "SPH-004"; na FILA, SPH-004 é o reteste do MUSE).
+
+## O que a revisão do CLAUDE corrigiu (13/12/2026)
+1. "Concluída sem evidência" nunca disparava: o teste ficava depois do `return` das tarefas fechadas.
+2. Nova tarefa só era detectada com status "Nova", que a FILA não usa (as tarefas nascem "Aguardando X"). Agora compara com os IDs já vistos.
+3. Paralisada só olhava "Em execução"; a FILA usa "Em andamento" e "Bloqueado — …". Agora cobre os três.
+4. Sem EMAIL_ALERTAS, a v1 gravava um erro na aba ERROS a cada 5 minutos (288 linhas/dia). Agora 1x/dia.
+5. Alertas repetidos de atraso/paralisação: janela de 24h (era 2h, enchia o HISTÓRICO).
+6. "Última comunicação de cada IA" estava prometida mas não existia: alerta SEM_CONSULTA quando MUSE/CLAUDE/JARVIS passam 3h sem consulta entre 08h e 23h.
+7. Prova de funcionamento: cada execução atualiza a linha "MONITOR (Apps Script)" do MONITORAMENTO.
+8. Fuso fixo America/Sao_Paulo (appsscript.json e datas da planilha).
+
+## Teste isolado
+`node _fonte/monitor-fila/teste.js` — 8 cenários com o retrato real da FILA de 13/12 22:16 (sem Google, sem escrita).
+
+## Implantação (precisa do JANDREY)
+O script roda na conta Google de quem autoriza e envia e-mails por ela, por isso depende da aprovação dele:
+1. Na FILA, Extensões > Apps Script; colar monitor.gs (como Código.gs) e appsscript.json (Configurações do projeto > mostrar manifesto).
+2. Na aba CONFIGURAÇÕES, adicionar a linha EMAIL_ALERTAS com o e-mail de destino.
+3. Executar `instalarGatilhos()` e autorizar. Conferir em 5 minutos a linha MONITOR do MONITORAMENTO.

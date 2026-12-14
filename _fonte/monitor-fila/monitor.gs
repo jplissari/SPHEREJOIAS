@@ -1,0 +1,228 @@
+/**
+ * MONITOR DA FILA — Gestão Integrada das IAs — SPHERE JOIAS  (v2, revisão do CLAUDE 13/12/2026)
+ * Google Apps Script vinculado à planilha FILA (Extensões > Apps Script).
+ * Base: código entregue pelo MUSE em 02 — Tecnologia (12/12/2026). Mudanças da v2 em LEIAME.md.
+ *
+ * Implantação: colar este arquivo e appsscript.json, executar instalarGatilhos() uma vez e autorizar.
+ * Roda a cada 5 minutos, 24h/dia, sem onEdit. Nenhuma credencial é armazenada:
+ * o e-mail de alertas fica na aba CONFIGURAÇÕES (chave EMAIL_ALERTAS).
+ */
+
+var CONFIG = {
+  abaFila: 'FILA',
+  abaHistorico: 'HISTÓRICO',
+  abaMonitoramento: 'MONITORAMENTO',
+  abaErros: 'ERROS',
+  abaConfig: 'CONFIGURAÇÕES',
+  siteUrl: 'https://spherejoias.com.br',
+  fuso: 'America/Sao_Paulo',
+  horasParalisada: 4,            // tarefa em andamento/bloqueada sem atualização
+  horasSemConsulta: 3,           // IA sem consulta ao Drive dentro da janela 08:00–23:00
+  janelaIA: [8, 23],
+  dedupMin: { padrao: 120, ATRASADA: 1440, PARALISADA: 1440, SEM_EVIDENCIA: 1440, SEM_CONSULTA: 240, CONFIG: 1440 },
+  horaResumoDiario: 8,
+  linhaMonitor: 'MONITOR (Apps Script)'
+};
+
+function instalarGatilhos() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('monitorar').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('resumoDiario').timeBased().atHour(CONFIG.horaResumoDiario).everyDays(1)
+    .inTimezone(CONFIG.fuso).create();
+  // Primeira execução: só memoriza os IDs existentes (não alerta o que já está na FILA).
+  PropertiesService.getScriptProperties().setProperty('ids_conhecidos', JSON.stringify(
+    lerFila(SpreadsheetApp.getActiveSpreadsheet()).map(function (t) { return t.id; })));
+}
+
+function norm(s) { return String(s || '').trim().toLowerCase(); }
+function concluida(st) { return /^(concluída|concluida|cancelada|arquivada)/.test(norm(st)); }
+function emCurso(st) { return /^(em andamento|em execução|em execucao|bloquead)/.test(norm(st)); }
+
+/** Lógica pura (testável fora do Apps Script): devolve a lista de alertas. */
+function avaliar(fila, monit, agora, idsConhecidos) {
+  var alertas = [], vistos = {};
+  var conhecidos = idsConhecidos ? {} : null;
+  (idsConhecidos || []).forEach(function (i) { conhecidos[i] = true; });
+
+  fila.forEach(function (t) {
+    if (vistos[t.id]) alertas.push(alerta('DUPLICIDADE', t.id, 'ID repetido na FILA: ' + t.id));
+    vistos[t.id] = true;
+
+    if (concluida(t.status)) {
+      if (!norm(t.evidencia)) alertas.push(alerta('SEM_EVIDENCIA', t.id, 'Concluída sem evidência (' + t.responsavel + ').'));
+      return;
+    }
+    if (conhecidos && !conhecidos[t.id]) {
+      alertas.push(alerta('NOVA_TAREFA', t.id, 'Nova tarefa para ' + t.responsavel + ': ' + t.descricao));
+    }
+    if (t.prazo && agora > t.prazo) {
+      alertas.push(alerta('ATRASADA', t.id, 'Prazo vencido (' + t.responsavel + ', ' + t.status + '): ' + t.descricao));
+    }
+    if (emCurso(t.status) && t.atualizacao && (agora - t.atualizacao) > CONFIG.horasParalisada * 3600000) {
+      alertas.push(alerta('PARALISADA', t.id, 'Sem atualização há mais de ' + CONFIG.horasParalisada + 'h (' +
+        t.responsavel + ', ' + t.status + ').'));
+    }
+  });
+
+  var hora = horaLocal(agora);
+  if (hora >= CONFIG.janelaIA[0] + CONFIG.horasSemConsulta && hora < CONFIG.janelaIA[1]) {
+    monit.forEach(function (m) {
+      if (m.ia === CONFIG.linhaMonitor || !m.ia) return;
+      if (!m.consulta || (agora - m.consulta) > CONFIG.horasSemConsulta * 3600000) {
+        alertas.push(alerta('SEM_CONSULTA', m.ia, m.ia + ' sem consulta ao Drive há mais de ' + CONFIG.horasSemConsulta + 'h.'));
+      }
+    });
+  }
+  return alertas;
+}
+
+function monitorar() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return;
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var props = PropertiesService.getScriptProperties();
+    var fila = lerFila(ss);
+    var agora = new Date();
+    var ids = JSON.parse(props.getProperty('ids_conhecidos') || 'null');
+    var alertas = avaliar(fila, lerMonitoramento(ss), agora, ids);
+    props.setProperty('ids_conhecidos', JSON.stringify(fila.map(function (t) { return t.id; })));
+
+    try {
+      var resp = UrlFetchApp.fetch(CONFIG.siteUrl, { muteHttpExceptions: true, followRedirects: true });
+      if (resp.getResponseCode() >= 400) alertas.push(alerta('SITE_FORA', 'SITE', 'Site respondeu HTTP ' + resp.getResponseCode()));
+    } catch (e) {
+      alertas.push(alerta('SITE_FORA', 'SITE', 'Falha ao acessar o site: ' + e.message));
+    }
+
+    enviarAlertas(ss, alertas);
+    batimento(ss, agora, alertas.length);
+  } catch (e) {
+    registrarErro('MONITOR', '', e.message);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function resumoDiario() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var fila = lerFila(ss);
+  var abertas = fila.filter(function (t) { return !concluida(t.status); });
+  var linhas = ['Resumo diário da FILA — ' + formatar(new Date()),
+    'Abertas: ' + abertas.length + ' | Concluídas: ' + (fila.length - abertas.length), ''];
+  abertas.forEach(function (t) { linhas.push('- [' + t.id + '] ' + t.responsavel + ' — ' + t.status + ' — ' + t.descricao); });
+  if (enviarEmail(ss, '[SPHERE] Resumo diário da FILA', linhas.join('\n')))
+    registrarHistorico(ss, 'MONITOR', '—', 'Resumo diário', 'Resumo enviado com ' + abertas.length + ' tarefas abertas.');
+}
+
+/* ---------- utilidades ---------- */
+
+function lerFila(ss) {
+  var dados = ss.getSheetByName(CONFIG.abaFila).getDataRange().getValues();
+  var cab = dados[0].map(norm);
+  function col(n) { return cab.indexOf(n); }
+  var ix = { id: col('id'), criacao: col('data e hora de criação'), resp: col('ia responsável'),
+    desc: col('descrição da tarefa'), status: col('status'), prazo: col('prazo'),
+    atual: col('última atualização'), evid: col('evidência') };
+  var out = [];
+  for (var i = 1; i < dados.length; i++) {
+    var r = dados[i];
+    if (!r[ix.id]) continue;
+    out.push({ id: String(r[ix.id]).trim(), criacao: parseData(r[ix.criacao]), responsavel: String(r[ix.resp] || ''),
+      descricao: String(r[ix.desc] || '').slice(0, 200), status: String(r[ix.status] || ''),
+      prazo: parseData(r[ix.prazo]), atualizacao: parseData(r[ix.atual]),
+      evidencia: ix.evid >= 0 ? String(r[ix.evid] || '') : '' });
+  }
+  return out;
+}
+
+function lerMonitoramento(ss) {
+  var sh = ss.getSheetByName(CONFIG.abaMonitoramento);
+  if (!sh) return [];
+  return sh.getDataRange().getValues().slice(1).map(function (r) {
+    return { ia: String(r[0] || '').trim(), comunicacao: parseData(r[1]), consulta: parseData(r[2]) };
+  });
+}
+
+/** Atualiza a linha "MONITOR (Apps Script)" do MONITORAMENTO: prova de que o gatilho está rodando. */
+function batimento(ss, agora, nAlertas) {
+  var sh = ss.getSheetByName(CONFIG.abaMonitoramento);
+  if (!sh) return;
+  var col = sh.getRange(1, 1, sh.getLastRow(), 1).getValues();
+  for (var i = 0; i < col.length; i++) {
+    if (String(col[i][0]).trim() === CONFIG.linhaMonitor) {
+      sh.getRange(i + 1, 2, 1, 2).setValues([[formatar(agora), formatar(agora)]]);
+      sh.getRange(i + 1, 5).setValue('Ativo. Última verificação ' + formatar(agora) + ' com ' + nAlertas + ' alerta(s) avaliado(s).');
+      return;
+    }
+  }
+}
+
+function parseData(v) {
+  if (!v) return null;
+  if (Object.prototype.toString.call(v) === '[object Date]') return v;
+  var m = String(v).match(/(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+  if (!m) return null;
+  // Datas da planilha estão em America/Sao_Paulo (UTC-3, sem horário de verão desde 2019).
+  return new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 23) + 3, +(m[5] || 59)));
+}
+
+function horaLocal(d) { return (d.getUTCHours() + 21) % 24; }
+
+function alerta(tipo, id, mensagem) { return { tipo: tipo, id: id, mensagem: mensagem }; }
+
+function enviarAlertas(ss, alertas) {
+  if (!alertas.length) return;
+  var props = PropertiesService.getScriptProperties();
+  var agora = Date.now();
+  var novos = alertas.filter(function (a) {
+    var chave = 'alerta_' + a.tipo + '_' + a.id;
+    var janela = CONFIG.dedupMin[a.tipo] || CONFIG.dedupMin.padrao;
+    if (agora - +(props.getProperty(chave) || 0) < janela * 60000) return false;
+    props.setProperty(chave, String(agora));
+    return true;
+  });
+  if (!novos.length) return;
+  enviarEmail(ss, '[SPHERE] Alertas da FILA (' + novos.length + ')',
+    novos.map(function (a) { return '[' + a.tipo + '] ' + a.mensagem; }).join('\n'));
+  novos.forEach(function (a) { registrarHistorico(ss, 'MONITOR', a.id, 'Alerta ' + a.tipo, a.mensagem); });
+}
+
+function enviarEmail(ss, assunto, corpo) {
+  var email = lerConfig(ss, 'EMAIL_ALERTAS');
+  if (!email) {
+    // Registra a falta de configuração no máximo 1x/dia (a v1 gravava um erro a cada 5 min).
+    var props = PropertiesService.getScriptProperties();
+    if (Date.now() - +(props.getProperty('erro_config') || 0) > CONFIG.dedupMin.CONFIG * 60000) {
+      props.setProperty('erro_config', String(Date.now()));
+      registrarErro('MONITOR', '', 'EMAIL_ALERTAS não configurado na aba CONFIGURAÇÕES.');
+    }
+    return false;
+  }
+  MailApp.sendEmail(email, assunto, corpo + '\n\nPlanilha: ' + ss.getUrl());
+  return true;
+}
+
+function lerConfig(ss, chave) {
+  var sh = ss.getSheetByName(CONFIG.abaConfig);
+  if (!sh) return '';
+  var dados = sh.getDataRange().getValues();
+  for (var i = 1; i < dados.length; i++) if (String(dados[i][0]).trim().toUpperCase() === chave) return String(dados[i][1] || '').trim();
+  return '';
+}
+
+function registrarHistorico(ss, ia, id, evento, detalhe) {
+  var sh = ss.getSheetByName(CONFIG.abaHistorico);
+  if (sh) sh.appendRow([formatar(new Date()), ia, id, evento, detalhe]);
+}
+
+function registrarErro(origem, id, mensagem) {
+  try {
+    var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG.abaErros);
+    if (sh) sh.appendRow([formatar(new Date()), origem, id, mensagem, '', '', 'Aberto']);
+  } catch (e) { /* sem planilha */ }
+}
+
+function formatar(d) { return Utilities.formatDate(d, CONFIG.fuso, 'dd/MM/yyyy HH:mm'); }
+
+if (typeof module !== 'undefined') module.exports = { avaliar: avaliar, parseData: parseData, CONFIG: CONFIG };
