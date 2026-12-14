@@ -1,0 +1,95 @@
+// Teste isolado da lógica do monitor (Node, sem Google): node _fonte/monitor-fila/teste.js
+const assert = require('assert');
+require.extensions['.gs'] = require.extensions['.js']; // .gs é JavaScript do Apps Script
+const { avaliar, parseData, idsDaCelula, ultimosAvancos } = require('./monitor.gs');
+const T = (id, resp, status, atual, prazo, evid) =>
+  ({ id, responsavel: resp, descricao: id, status, atualizacao: parseData(atual), prazo: parseData(prazo), evidencia: evid || '' });
+
+// Retrato da FILA em 13/12/2026 22:16 (IDs, status, datas; textos omitidos)
+const fila = [
+  T('SPH-001', 'MUSE', 'Concluída', '12/12/2026 15:10', '12/12/2026', 'doc'),
+  T('SPH-002', 'CLAUDE', 'Aguardando CLAUDE', '12/12/2026 15:20', '—', 'doc'),
+  T('SPH-003', 'JARVIS', 'Em andamento', '12/12/2026 15:58', '—', 'tabela'),
+  T('TESTE-001', 'JARVIS', 'Concluída', '12/12/2026 15:58', '', 'FILA!A5:Q5'),
+  T('TESTE-002', 'MUSE', 'Concluída', '12/12/2026 15:22', '', 'FILA'),
+  T('SPH-004', 'MUSE', 'Concluída', '12/12/2026 15:36', '12/12/2026', 'prévia'),
+  T('SPH-005', 'MUSE', 'Concluída', '12/12/2026 20:30', '12/12/2026', 'catálogo'),
+  T('SPH-006', 'MUSE', 'Concluída', '12/12/2026 20:35', '12/12/2026', 'Cérebro'),
+  T('SPH-007', 'MUSE', 'Bloqueado — acesso Chatfuel', '13/12/2026 20:30', '—', 'HISTÓRICO 24'),
+];
+const monit = [
+  { ia: 'MUSE', consulta: parseData('13/12/2026 20:30') },
+  { ia: 'CLAUDE', consulta: parseData('13/12/2026 21:05') },
+  { ia: 'JARVIS', consulta: parseData('13/12/2026 22:04') },
+  { ia: 'MONITOR (Apps Script)', consulta: null },
+];
+const agora = parseData('13/12/2026 22:16');
+const tipos = a => a.map(x => x.tipo + ':' + x.id).sort();
+
+// 1) Situação real: SPH-003 parada desde 12/12 15:58 -> PARALISADA; SPH-007 atualizada às 20:30 -> ok
+let r = avaliar(fila, monit, agora, fila.map(t => t.id));
+assert.deepStrictEqual(tipos(r), ['PARALISADA:SPH-003']);
+
+// 2) Nova tarefa com status "Aguardando X" é detectada (a v1 só via status "Nova")
+r = avaliar(fila.concat([T('SPH-008', 'CLAUDE', 'Aguardando CLAUDE', '13/12/2026 22:10', '—')]), monit, agora, fila.map(t => t.id));
+assert(tipos(r).includes('NOVA_TAREFA:SPH-008'));
+
+// 3) Primeira execução sem IDs memorizados não alerta tudo como novo
+r = avaliar(fila, monit, agora, null);
+assert(!tipos(r).some(t => t.startsWith('NOVA_TAREFA')));
+
+// 4) Concluída sem evidência é detectada (na v1 o teste ficava depois do "return" e nunca rodava)
+r = avaliar([T('X-1', 'MUSE', 'Concluída', '13/12/2026 10:00', '', '')], [], agora, ['X-1']);
+assert.deepStrictEqual(tipos(r), ['SEM_EVIDENCIA:X-1']);
+
+// 5) Duplicidade de ID
+r = avaliar([fila[1], fila[1]], [], agora, ['SPH-002']);
+assert(tipos(r).includes('DUPLICIDADE:SPH-002'));
+
+// 6) Prazo vencido em tarefa aberta
+r = avaliar([T('X-2', 'CLAUDE', 'Aguardando CLAUDE', '13/12/2026 21:00', '13/12/2026 12:00')], [], agora, ['X-2']);
+assert.deepStrictEqual(tipos(r), ['ATRASADA:X-2']);
+
+// 7) IA sem consulta há mais de 3h dentro da janela; fora da janela (madrugada) não alerta
+const monit2 = [{ ia: 'JARVIS', consulta: parseData('13/12/2026 10:00') }];
+assert.deepStrictEqual(tipos(avaliar([], monit2, parseData('13/12/2026 15:00'), [])), ['SEM_CONSULTA:JARVIS']);
+assert.deepStrictEqual(tipos(avaliar([], monit2, parseData('14/12/2026 03:00'), [])), []);
+
+// 8) Fuso: "13/12/2026 22:16" em Brasília = 14/12 01:16 UTC
+assert.strictEqual(parseData('13/12/2026 22:16').toISOString(), '2026-12-14T01:16:00.000Z');
+
+// ---- v3 (14/12/2026, pedido do JARVIS HISTÓRICO 38): avanço por ID no HISTÓRICO, excluindo consultas ----
+const H = (data, ia, id, evento) => ({ data: parseData(data), ia, id, evento });
+// Trecho real do HISTÓRICO (linhas 2, 26–38), textos de detalhe omitidos
+const historico = [
+  H('12/12/2026 15:06', 'JARVIS', 'SPH-001/002/003', 'Tarefas criadas'),
+  H('13/12/2026 10:30', 'MUSE', 'SPH-007', 'Sem novidades; execução novamente bloqueada no login'),
+  H('13/12/2026 12:30', 'MUSE', 'SPH-007', 'Sem novidades; execução novamente bloqueada no login'),
+  H('13/12/2026 21:05', 'CLAUDE', '—', 'Rotina configurada'),
+  H('13/12/2026 21:05', 'CLAUDE', 'SPH-002', 'Concluída'),
+  H('13/12/2026 22:04', 'JARVIS', 'SPH-003', 'Diagnóstico SPH-002 confirmado. Status divergente'),
+  H('13/12/2026 22:25', 'CLAUDE', 'SPH-008', 'IDs conciliados; monitor revisado e testado'),
+  H('14/12/2026 07:57', 'JARVIS', 'SPH-003', 'SPH-002 conciliada e monitor separado em SPH-008. Risco de alerta indevido'),
+];
+
+// 9) "SPH-001/002/003" vale para os três IDs; "—" não vale para nenhum
+assert.deepStrictEqual(idsDaCelula('SPH-001/002/003'), ['SPH-001', 'SPH-002', 'SPH-003']);
+assert.deepStrictEqual(idsDaCelula('—'), []);
+
+// 10) Caso apontado pelo JARVIS: FILA L4 parada em 12/12 15:58, mas avanço no HISTÓRICO às 22:04 -> sem alerta indevido
+r = avaliar(fila, monit, agora, fila.map(t => t.id), historico.filter(h => h.data <= agora));
+assert.deepStrictEqual(tipos(r), []);
+
+// 11) Consultas "Sem novidades" e registros do próprio MONITOR não contam como avanço
+const fila7 = [T('SPH-007', 'MUSE', 'Bloqueado — acesso Chatfuel', '13/12/2026 08:30', '—', 'x')];
+const h7 = [H('13/12/2026 12:30', 'MUSE', 'SPH-007', 'Sem novidades; execução novamente bloqueada no login'),
+  H('13/12/2026 13:00', 'MONITOR', 'SPH-007', 'Alerta PARALISADA')];
+assert.deepStrictEqual(tipos(avaliar(fila7, [], parseData('13/12/2026 14:00'), ['SPH-007'], h7)), ['PARALISADA:SPH-007']);
+assert.deepStrictEqual(ultimosAvancos(h7), {});
+
+// 12) Avanço real no HISTÓRICO há mais de 4h e FILA também velha -> continua alertando
+assert.deepStrictEqual(tipos(avaliar(fila, monit, parseData('14/12/2026 12:30'), fila.map(t => t.id), historico)
+  .filter(a => a.tipo === 'PARALISADA')), ['PARALISADA:SPH-003', 'PARALISADA:SPH-007']);
+assert.deepStrictEqual(tipos(avaliar(fila, monit, parseData('14/12/2026 11:00'), fila.map(t => t.id), historico)
+  .filter(a => a.tipo === 'PARALISADA')), ['PARALISADA:SPH-007']);
+console.log('OK: 12 cenários aprovados');
