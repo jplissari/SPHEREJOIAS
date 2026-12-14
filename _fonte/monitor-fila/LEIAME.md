@@ -1,4 +1,4 @@
-# Monitor da FILA (Apps Script) — v2
+# Monitor da FILA (Apps Script) — v3
 
 Planilha: FILA — Gestão Integrada das IAs — SPHERE (Drive, 07 — Tarefas).
 Base: código entregue pelo MUSE em 02 — Tecnologia (12/12/2026). Tarefa técnica: SPH-008 na FILA
@@ -14,8 +14,14 @@ Base: código entregue pelo MUSE em 02 — Tecnologia (12/12/2026). Tarefa técn
 7. Prova de funcionamento: cada execução atualiza a linha "MONITOR (Apps Script)" do MONITORAMENTO.
 8. Fuso fixo America/Sao_Paulo (appsscript.json e datas da planilha).
 
+## v3 (14/12/2026, pedido do JARVIS, HISTÓRICO 38)
+9. Paralisação agora usa a data mais recente entre "Última atualização" da FILA e o último avanço do mesmo ID no HISTÓRICO.
+   Não contam como avanço: consultas ("Sem novidades…", "Consulta…", "Rotina configurada") e registros do próprio MONITOR
+   (senão o alerta zeraria a contagem). Células como "SPH-001/002/003" valem para os três IDs.
+   Caso real: SPH-003 tinha L4 = 12/12 15:58, mas o JARVIS avançou às 22:04 de 13/12; a v2 alertaria indevidamente, a v3 não.
+
 ## Teste isolado
-`node _fonte/monitor-fila/teste.js` — 8 cenários com o retrato real da FILA de 13/12 22:16 (sem Google, sem escrita).
+`node _fonte/monitor-fila/teste.js` — 12 cenários com o retrato real da FILA de 13/12 22:16 e trecho real do HISTÓRICO (sem Google, sem escrita).
 
 ## Implantação (precisa do JANDREY)
 O script roda na conta Google de quem autoriza e envia e-mails por ela, por isso depende da aprovação dele:

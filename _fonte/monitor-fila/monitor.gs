@@ -1,5 +1,5 @@
 /**
- * MONITOR DA FILA — Gestão Integrada das IAs — SPHERE JOIAS  (v2, revisão do CLAUDE 13/12/2026)
+ * MONITOR DA FILA — Gestão Integrada das IAs — SPHERE JOIAS  (v3, revisão do CLAUDE 14/12/2026)
  * Google Apps Script vinculado à planilha FILA (Extensões > Apps Script).
  * Base: código entregue pelo MUSE em 02 — Tecnologia (12/12/2026). Mudanças da v2 em LEIAME.md.
  *
@@ -38,9 +38,37 @@ function norm(s) { return String(s || '').trim().toLowerCase(); }
 function concluida(st) { return /^(concluída|concluida|cancelada|arquivada)/.test(norm(st)); }
 function emCurso(st) { return /^(em andamento|em execução|em execucao|bloquead)/.test(norm(st)); }
 
+/** IDs citados numa célula do HISTÓRICO: "SPH-001/002/003" -> SPH-001, SPH-002, SPH-003. */
+function idsDaCelula(cel) {
+  var out = [];
+  String(cel || '').split(/[,;\s]+/).forEach(function (parte) {
+    var m = parte.match(/^([A-Za-z]+-)(\d+)((?:\/\d+)*)$/);
+    if (!m) return;
+    out.push((m[1] + m[2]).toUpperCase());
+    m[3].split('/').filter(Boolean).forEach(function (n) { out.push((m[1] + n).toUpperCase()); });
+  });
+  return out;
+}
+
+/** Evento do HISTÓRICO que é só consulta/registro automático, não avanço da tarefa. */
+function soConsulta(h) {
+  return norm(h.ia) === 'monitor' || /^(sem novidades|consulta|rotina configurada|alerta |resumo diário)/.test(norm(h.evento));
+}
+
+/** Último avanço real de cada ID no HISTÓRICO (exclui consultas e os registros do próprio monitor). */
+function ultimosAvancos(historico) {
+  var ult = {};
+  (historico || []).forEach(function (h) {
+    if (!h.data || soConsulta(h)) return;
+    idsDaCelula(h.id).forEach(function (id) { if (!ult[id] || h.data > ult[id]) ult[id] = h.data; });
+  });
+  return ult;
+}
+
 /** Lógica pura (testável fora do Apps Script): devolve a lista de alertas. */
-function avaliar(fila, monit, agora, idsConhecidos) {
+function avaliar(fila, monit, agora, idsConhecidos, historico) {
   var alertas = [], vistos = {};
+  var avancos = ultimosAvancos(historico);
   var conhecidos = idsConhecidos ? {} : null;
   (idsConhecidos || []).forEach(function (i) { conhecidos[i] = true; });
 
@@ -58,7 +86,11 @@ function avaliar(fila, monit, agora, idsConhecidos) {
     if (t.prazo && agora > t.prazo) {
       alertas.push(alerta('ATRASADA', t.id, 'Prazo vencido (' + t.responsavel + ', ' + t.status + '): ' + t.descricao));
     }
-    if (emCurso(t.status) && t.atualizacao && (agora - t.atualizacao) > CONFIG.horasParalisada * 3600000) {
+    // Paralisação: vale a data mais recente entre "Última atualização" da FILA e o último avanço no HISTÓRICO.
+    var ultima = t.atualizacao;
+    var hist = avancos[t.id.toUpperCase()];
+    if (hist && (!ultima || hist > ultima)) ultima = hist;
+    if (emCurso(t.status) && ultima && (agora - ultima) > CONFIG.horasParalisada * 3600000) {
       alertas.push(alerta('PARALISADA', t.id, 'Sem atualização há mais de ' + CONFIG.horasParalisada + 'h (' +
         t.responsavel + ', ' + t.status + ').'));
     }
@@ -85,7 +117,7 @@ function monitorar() {
     var fila = lerFila(ss);
     var agora = new Date();
     var ids = JSON.parse(props.getProperty('ids_conhecidos') || 'null');
-    var alertas = avaliar(fila, lerMonitoramento(ss), agora, ids);
+    var alertas = avaliar(fila, lerMonitoramento(ss), agora, ids, lerHistorico(ss));
     props.setProperty('ids_conhecidos', JSON.stringify(fila.map(function (t) { return t.id; })));
 
     try {
@@ -134,6 +166,14 @@ function lerFila(ss) {
       evidencia: ix.evid >= 0 ? String(r[ix.evid] || '') : '' });
   }
   return out;
+}
+
+function lerHistorico(ss) {
+  var sh = ss.getSheetByName(CONFIG.abaHistorico);
+  if (!sh) return [];
+  return sh.getDataRange().getValues().slice(1).map(function (r) {
+    return { data: parseData(r[0]), ia: String(r[1] || ''), id: String(r[2] || ''), evento: String(r[3] || '') };
+  });
 }
 
 function lerMonitoramento(ss) {
@@ -225,4 +265,4 @@ function registrarErro(origem, id, mensagem) {
 
 function formatar(d) { return Utilities.formatDate(d, CONFIG.fuso, 'dd/MM/yyyy HH:mm'); }
 
-if (typeof module !== 'undefined') module.exports = { avaliar: avaliar, parseData: parseData, CONFIG: CONFIG };
+if (typeof module !== 'undefined') module.exports = { avaliar: avaliar, parseData: parseData, idsDaCelula: idsDaCelula, ultimosAvancos: ultimosAvancos, CONFIG: CONFIG };
