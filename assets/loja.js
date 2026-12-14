@@ -34,6 +34,14 @@
     const box = document.getElementById('c-itens'), vazio = document.getElementById('c-vazio'), fr = document.getElementById('c-fretes');
     const err = document.getElementById('c-err'), btn = document.getElementById('c-pagar'), F = form.elements;
     let fretes = [], cepFretes = '';
+    const pagbox = document.getElementById('c-pagto');
+    const meios = (lista) => { // escolha entre Mercado Pago e PagBank, só quando os dois estão ligados
+      const nomes = { mp: ['Mercado Pago', 'Pix, cartão em até 6x ou boleto'], pagbank: ['PagBank', 'Pix, cartão em até 6x ou boleto'] };
+      lista = lista.filter(x => nomes[x]);
+      if (!pagbox) return;
+      pagbox.hidden = lista.length < 2;
+      pagbox.querySelector('.fretes').innerHTML = lista.map((m, i) => `<label class="fr"><input type="radio" name="pagamento" value="${m}"${i === 0 ? ' checked' : ''}><span><b>${nomes[m][0]}</b><small>${nomes[m][1]}</small></span></label>`).join('');
+    };
     const itens = () => get().filter(x => L.p[x.ref]);
     const sub = () => itens().reduce((s, x) => s + x.q * L.p[x.ref][2], 0);
     const freteSel = () => fretes.find(o => o.id === (form.querySelector('input[name=frete]:checked') || {}).value);
@@ -67,7 +75,7 @@
       try {
         const r = await api({ loja: 'frete', cep, itens: itens().map(x => x.ref + ':' + x.q).join(',') });
         if (!r.ok) throw new Error(r.erro);
-        fretes = r.opcoes; cepFretes = cep;
+        fretes = r.opcoes; cepFretes = cep; meios(r.pagamentos || []);
         fr.innerHTML = fretes.map((o, i) => `<label class="fr"><input type="radio" name="frete" value="${o.id}"${o.id === antes || (!antes && i === 0) ? ' checked' : ''}><span><b>${o.nome}</b><small>${o.prazo || ''}</small></span><b>${o.preco ? brl(o.preco) : 'Grátis'}</b></label>`).join('');
       } catch (x) { fretes = []; fr.innerHTML = `<p class="err">${x.message || 'Não deu para calcular o frete agora. Tente de novo em instantes.'}</p>`; }
       totais();
@@ -108,7 +116,7 @@
       const d = {}; campos.forEach(k => { d[k] = F[k].value.trim(); });
       try { localStorage.setItem(DK, JSON.stringify(d)); } catch {}
       const body = new URLSearchParams({ ...d, loja: 'pedido', cpf: F.cpf.value, vendedor: F.vendedor.value.toUpperCase(), obs: F.obs.value, site: F.site.value,
-        presente: F.presente.checked ? 'sim' : '', aceite: 'sim', frete: freteSel().id, itens: itens().map(x => x.ref + ':' + x.q).join(',') });
+        presente: F.presente.checked ? 'sim' : '', aceite: 'sim', pagamento: (form.querySelector('input[name=pagamento]:checked') || {}).value || '', frete: freteSel().id, itens: itens().map(x => x.ref + ':' + x.q).join(',') });
       btn.disabled = true; btn.textContent = 'Criando seu pedido…';
       try {
         const r = await (await fetch(L.api, { method: 'POST', body })).json();
@@ -116,7 +124,7 @@
         if (F.ofertas.checked && window.SPHERE_ENVIAR_CLIENTE) window.SPHERE_ENVIAR_CLIENTE({ nome: d.nome, contato: d.email, origem: 'Carrinho', acao: 'cadastrar', consentimento: 'marcou receber ofertas no carrinho' });
         track('begin_checkout', { value: r.total, currency: 'BRL', transaction_id: r.id });
         set([]);
-        if (r.pagar) { btn.textContent = 'Abrindo o Mercado Pago…'; location.href = r.pagar; return; }
+        if (r.pagar) { btn.textContent = 'Abrindo a página de pagamento…'; location.href = r.pagar; return; }
         // pagamento ainda sem Mercado Pago: pedido gravado, pagamento combinado pelo WhatsApp
         const msg = `Olá! Fiz o pedido ${r.id} no site (total ${brl(r.total)}). Como faço o pagamento?`;
         const done = document.getElementById('c-feito');

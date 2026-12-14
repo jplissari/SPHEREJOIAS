@@ -15,7 +15,7 @@
   - Postou: cole o **Código de rastreio**. Status vira "Postado" e o cliente recebe o link.
   - Entregou: mude o Status para **Entregue**. O cliente recebe o e-mail final.
 - Aba **FRETE E ENTREGA** (linhas do carrinho, coluna B): frete fixo provisório, CEP de origem, medidas da caixa, frete grátis, e-mail que recebe aviso de venda.
-- Propriedades do script: `MP_ACCESS_TOKEN` (Mercado Pago, produção), `ME_TOKEN` (Melhor Envio), `WEBAPP_URL` (endereço /exec).
+- Propriedades do script: `MP_ACCESS_TOKEN` (Mercado Pago, produção), `PAGBANK_TOKEN` (PagBank, produção; com os dois, o cliente escolhe no carrinho), `ME_TOKEN` (Melhor Envio), `WEBAPP_URL` (endereço /exec).
 - Instalação: colar `loja.gs` no projeto, atualizar `clientes.gs`, `sync.gs` e o manifesto (`appsscript.json`, escopo de e-mail),
   rodar `instalarLoja()` uma vez, e publicar nova versão do app da Web (Gerenciar implantações > editar > Nova versão).
 - Site: `CARRINHO = True` em `build.py` (exige `PRECOS_PUBLICOS = True`). Prévia local: `SPHERE_PREVIA_LOJA=1`.

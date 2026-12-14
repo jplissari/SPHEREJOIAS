@@ -11,6 +11,7 @@
  * Segredos ficam nas Propriedades do script (Configurações do projeto > Propriedades do script):
  *   MP_ACCESS_TOKEN  token de produção do Mercado Pago (Suas integrações > Credenciais de produção)
  *   WEBAPP_URL       endereço /exec do app da Web (o mesmo CLIENTES_URL do site)
+ *   PAGBANK_TOKEN    token de produção do PagBank (Minha conta > Integrações > Gerar token)
  *   ME_TOKEN         token do Melhor Envio (Configurações > Permissões de acesso > Gerar novo token)
  * Ajustes do dia a dia ficam na aba "FRETE E ENTREGA" da planilha (frete fixo, CEP de origem, caixa, avisos).
  *
@@ -44,7 +45,7 @@ const CFG_PADRAO = [
 function lojaGet_(p) {
   if (p.loja === 'frete') return resposta_(fretes_(p.cep, itensDe_(p.itens)));
   if (p.loja === 'pedido') return resposta_(consultar_(p));
-  return resposta_({ ok: true, servico: 'SPHERE loja', pagamento: !!prop_('MP_ACCESS_TOKEN') });
+  return resposta_({ ok: true, servico: 'SPHERE loja', pagamento: pagamentos_() });
 }
 function lojaPost_(e) {
   const p = (e && e.parameter) || {};
@@ -53,6 +54,12 @@ function lojaPost_(e) {
     try { const b = JSON.parse(e.postData.contents); if (b && b.data && b.data.id) id = b.data.id; if (b && b.type && b.type !== 'payment') id = ''; } catch (x) {}
     if (p.topic && p.topic !== 'payment') id = '';
     if (id) conferirPagamento_(String(id));
+    return resposta_({ ok: true });
+  }
+  if (p.loja === 'pagbank') {
+    let ref = '';
+    try { const b = JSON.parse(e.postData.contents); ref = String(b.reference_id || (b.order && b.order.reference_id) || ''); } catch (x) {}
+    if (ref) conferirPagBank_(ref); // nunca confia no aviso: consulta o PagBank com o token
     return resposta_({ ok: true });
   }
   if (p.loja === 'pedido') return resposta_(criarPedido_(p));
@@ -102,8 +109,10 @@ function criarPedido_(p) {
     aba.getRange(linha, V['OK pagamento']).insertCheckboxes();
   } finally { lock.releaseLock(); }
   const volta = LOJA.site + 'pedido/?p=' + id + '&k=' + chave;
+  const meios = pagamentos_(), meio = meios.indexOf(p.pagamento) >= 0 ? p.pagamento : meios[0];
+  if (!meio) return { ok: true, id: id, k: chave, total: total, pagar: '', manual: true };
+  if (meio === 'pagbank') return checkoutPagBank_(id, chave, linha, nome, email, itens, envio, total, volta);
   const token = prop_('MP_ACCESS_TOKEN');
-  if (!token) return { ok: true, id: id, k: chave, total: total, pagar: '', manual: true };
   const pref = {
     items: itens.map(i => ({ id: i.ref, title: `${i.nome} (${i.ref})`, quantity: i.q, unit_price: i.preco, currency_id: 'BRL', category_id: 'fashion' }))
       .concat(envio.preco > 0 ? [{ id: 'FRETE', title: 'Frete: ' + envio.nome, quantity: 1, unit_price: envio.preco, currency_id: 'BRL' }] : []),
@@ -162,15 +171,68 @@ function aplicarPagamento_(pg) {
     aba.getRange(L, V['Pagamento']).setValue(info);
   }
 }
+// ---------- PagBank (Checkout PagBank: página de pagamento do PagBank com Pix, cartão e boleto) ----------
+const PAGBANK_API = 'https://api.pagseguro.com';
+function pagamentos_() { return [prop_('MP_ACCESS_TOKEN') ? 'mp' : '', prop_('PAGBANK_TOKEN') ? 'pagbank' : ''].filter(String); }
+function pagbank_(metodo, caminho, corpo) {
+  const o = { method: metodo, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + prop_('PAGBANK_TOKEN'), Accept: 'application/json' } };
+  if (corpo) { o.contentType = 'application/json'; o.payload = JSON.stringify(corpo); }
+  const r = UrlFetchApp.fetch(PAGBANK_API + caminho, o);
+  if (r.getResponseCode() >= 300) { console.error('PagBank', caminho, r.getResponseCode(), r.getContentText()); return null; }
+  return JSON.parse(r.getContentText() || '{}');
+}
+function checkoutPagBank_(id, chave, linha, nome, email, itens, envio, total, volta) {
+  const aviso = (prop_('WEBAPP_URL') || ScriptApp.getService().getUrl()) + '?loja=pagbank';
+  const cent = v => Math.round(Number(v) * 100);
+  const corpo = {
+    reference_id: id,
+    expiration_date: Utilities.formatDate(new Date(Date.now() + 3 * 864e5), 'America/Sao_Paulo', "yyyy-MM-dd'T'HH:mm:ss'-03:00'"),
+    customer_modifiable: true,
+    items: itens.map(i => ({ reference_id: i.ref, name: `${i.nome} (${i.ref})`.slice(0, 100), quantity: i.q, unit_amount: cent(i.preco) }))
+      .concat(envio.preco > 0 ? [{ reference_id: 'FRETE', name: ('Frete: ' + envio.nome).slice(0, 100), quantity: 1, unit_amount: cent(envio.preco) }] : []),
+    payment_methods: [{ type: 'PIX' }, { type: 'CREDIT_CARD' }, { type: 'BOLETO' }],
+    payment_methods_configs: [{ type: 'CREDIT_CARD', config_options: [{ option: 'INSTALLMENTS_LIMIT', value: '6' }] }],
+    soft_descriptor: 'SPHEREJOIAS',
+    redirect_url: volta, return_url: volta,
+    notification_urls: [aviso], payment_notification_urls: [aviso],
+  };
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email) && email.length <= 60) corpo.customer = { name: nome.slice(0, 120), email: email };
+  const j = pagbank_('post', '/checkouts', corpo);
+  const pay = j && (j.links || []).find(l => l.rel === 'PAY');
+  if (!pay) return { ok: true, id: id, k: chave, total: total, pagar: '', manual: true };
+  abaVendas_().getRange(linha, V['Pagamento']).setValue('PagBank ' + j.id + ': link criado');
+  return { ok: true, id: id, k: chave, total: total, pagar: pay.href };
+}
+// confere no PagBank se o pedido foi pago: checkout (guardado na coluna Pagamento) > pedidos > cobranças PAID
+function conferirPagBank_(pedido) {
+  if (!prop_('PAGBANK_TOKEN')) return;
+  const achou = acharPedido_(String(pedido)); if (!achou) return;
+  const m = String(achou.valores[V['Pagamento'] - 1]).match(/PagBank (CHEC_[A-Za-z0-9-]+)/); if (!m) return;
+  const ch = pagbank_('get', '/checkouts/' + m[1]); if (!ch) return;
+  const total = Math.round(Number(achou.valores[V['Total'] - 1]) * 100), aba = abaVendas_(), L = achou.linha;
+  for (const o of ch.orders || []) {
+    const ord = pagbank_('get', '/orders/' + o.id); if (!ord || ord.reference_id !== achou.valores[0]) continue;
+    const pago = (ord.charges || []).find(c => c.status === 'PAID');
+    if (!pago) continue;
+    const info = `PagBank ${m[1]} · ${ord.id}: PAID (${(pago.payment_method || {}).type || ''})`;
+    if (Math.abs(Number((pago.amount || {}).value) - total) > 5) { aba.getRange(L, V['Pagamento']).setValue(info + ' · VALOR DIFERENTE, conferir'); return; }
+    aba.getRange(L, V['Pagamento']).setValue(info);
+    confirmar_(L, 'PagBank');
+    return;
+  }
+}
+
 // a cada 10 min: confere no Mercado Pago os pedidos ainda não pagos dos últimos 4 dias (caso o aviso falhe)
 function verificarPagamentos() {
-  const token = prop_('MP_ACCESS_TOKEN'); if (!token) return;
+  const mp = prop_('MP_ACCESS_TOKEN'), pb = prop_('PAGBANK_TOKEN'); if (!mp && !pb) return;
   const aba = abaVendas_(), dados = aba.getDataRange().getValues(), limite = Date.now() - 4 * 864e5;
   for (let i = 1; i < dados.length; i++) {
     const r = dados[i];
     if (r[V['Status'] - 1] !== LOJA.status[0] || !(r[V['Data'] - 1] instanceof Date) || r[V['Data'] - 1].getTime() < limite) continue;
+    if (/^PagBank /.test(String(r[V['Pagamento'] - 1]))) { if (pb) conferirPagBank_(r[0]); continue; }
+    if (!mp) continue;
     const res = UrlFetchApp.fetch('https://api.mercadopago.com/v1/payments/search?sort=date_created&criteria=desc&external_reference=' + encodeURIComponent(r[0]),
-      { headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
+      { headers: { Authorization: 'Bearer ' + mp }, muteHttpExceptions: true });
     if (res.getResponseCode() !== 200) continue;
     const lista = JSON.parse(res.getContentText()).results || [];
     const pg = lista.find(x => x.status === 'approved') || lista[0];
@@ -186,7 +248,7 @@ function confirmar_(L, origem) {
   aba.getRange(L, V['OK pagamento']).setValue(true);
   aba.getRange(L, V['Pago em']).setValue(new Date());
   aba.getRange(L, V['Atualizado em']).setValue(new Date());
-  if (origem !== 'Mercado Pago') aba.getRange(L, V['Pagamento']).setValue((g('Pagamento') ? g('Pagamento') + ' · ' : '') + 'Confirmado à mão (OK)');
+  if (origem !== 'Mercado Pago' && origem !== 'PagBank') aba.getRange(L, V['Pagamento']).setValue((g('Pagamento') ? g('Pagamento') + ' · ' : '') + 'Confirmado à mão (OK)');
   const cfg = cfg_();
   if (/^s/i.test(cfg['Baixar estoque ao confirmar pagamento (Sim/Não)'] || '')) baixarEstoque_(String(g('Itens')));
   const dias = cfg['Dias para postar depois do pagamento'] || '2';
@@ -272,7 +334,7 @@ function fretes_(cep, itens) {
   const ret = String(cfg['Retirada combinada (texto, vazio = não oferece)'] || '').trim();
   if (ret) opcoes.push({ id: 'retirada', nome: 'Retirada combinada', preco: 0, prazo: ret });
   if (!opcoes.length) return { ok: false, erro: 'Não conseguimos calcular o frete agora. Fale com a gente pelo WhatsApp.' };
-  return { ok: true, opcoes: opcoes };
+  return { ok: true, opcoes: opcoes, pagamentos: pagamentos_() };
 }
 
 // ---------- apoio ----------
