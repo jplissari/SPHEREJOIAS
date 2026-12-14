@@ -612,7 +612,7 @@ blog = f'''
 </div></section>
 <section class="band tight"><div class="wrap">
   {f'<div class="agrid">{"".join(art_card(a, r, i > 2) for i, a in enumerate(ARTICLES))}</div>' if ARTICLES else '<p class="lead">O primeiro artigo sai em breve.</p>'}
-  <p class="center small"><a href="feed.xml">Assinar por RSS</a></p>
+  <p class="center small"><a href="feed.xml">Receba automaticamente os artigos</a></p>
 </div></section>'''
 urls.append(page('artigos/index.html', 'Artigos', 'Artigos da SPHERE Joias sobre japamala, aromaterapia, pedras naturais, chamador de anjo e presentes com significado.', blog, 'artigos/',
                  crumbs=[('Artigos', 'artigos/')], ld=[{'@type': 'Blog', '@id': BASE + 'artigos/#blog', 'url': BASE + 'artigos/', 'name': 'Artigos SPHERE Joias', 'inLanguage': 'pt-BR', 'publisher': {'@id': ORG_ID},
