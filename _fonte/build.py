@@ -311,7 +311,13 @@ def md_html(md, r):
     for line in md.splitlines():
         s = line.strip()
         m = re.match(r'^\[\[joias:\s*(.+?)\]\]$', s)
-        if not s:
+        f = re.match(r'^!\[([^\]]*)\]\(foto:([\w-]+)\)$', s)
+        if f:
+            # foto no meio do texto: uma linha só com ![legenda](foto:nome), nome = arquivo de img/ sem .jpg
+            flush(); cap = html.unescape(f.group(1))
+            out.append(f'<figure class="afoto">{img(r, f.group(2), cap, sizes="(max-width: 700px) 100vw, 680px")}'
+                       + (f'<figcaption>{e(cap)}</figcaption>' if cap else '') + '</figure>')
+        elif not s:
             flush()
         elif m:
             flush()
@@ -339,6 +345,7 @@ def md_html(md, r):
     return '\n'.join(out)
 
 def md_text(md):
+    md = re.sub(r'(?m)^\s*!\[[^\]]*\]\(foto:[\w-]+\)\s*$', '', md)
     t = re.sub(r'\[\[joias:\s*(.+?)\]\]', lambda m: 'Joias: ' + ', '.join(f'{x.strip()} {BYREF[x.strip().upper()]["name"]}' for x in m.group(1).split(',') if x.strip().upper() in BYREF), md)
     def link(m):
         href = m.group(2)
@@ -573,7 +580,7 @@ ART_URLS = []
 for i, a in enumerate(ARTICLES):
     r = '../../'
     a['pin'] = pin_image(a)
-    words = len(re.sub(r'\[\[.*?\]\]|[#*>\[\]()]', ' ', a['md']).split())
+    words = len(re.sub(r'\[\[.*?\]\]|!\[.*?\]\(foto:.*?\)|[#*>\[\]()]', ' ', a['md']).split())
     mins = max(2, round(words / 200))
     ps = [BYREF[x] for x in a['refs']]
     more = [x for x in ARTICLES if x is not a][:3]
