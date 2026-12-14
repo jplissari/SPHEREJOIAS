@@ -1,7 +1,7 @@
 // Teste isolado da lógica do monitor (Node, sem Google): node _fonte/monitor-fila/teste.js
 const assert = require('assert');
 require.extensions['.gs'] = require.extensions['.js']; // .gs é JavaScript do Apps Script
-const { avaliar, parseData, idsDaCelula, ultimosAvancos } = require('./monitor.gs');
+const { avaliar, parseData, idsDaCelula, ultimosAvancos, textoAlertas, assuntoAlertas } = require('./monitor.gs');
 const T = (id, resp, status, atual, prazo, evid) =>
   ({ id, responsavel: resp, descricao: id, status, atualizacao: parseData(atual), prazo: parseData(prazo), evidencia: evid || '' });
 
@@ -97,4 +97,10 @@ assert.deepStrictEqual(tipos(avaliar(fila, monit, parseData('14/12/2026 12:30'),
   .filter(a => a.tipo === 'PARALISADA')), ['PARALISADA:SPH-003', 'PARALISADA:SPH-007']);
 assert.deepStrictEqual(tipos(avaliar(fila, monit, parseData('14/12/2026 11:00'), fila.map(t => t.id), historico)
   .filter(a => a.tipo === 'PARALISADA')), ['PARALISADA:SPH-007']);
-console.log('OK: 12 cenários aprovados');
+// 13) E-mail de alertas (aprovado 14/12 15:22): um e-mail por execução, todos os alertas novos no corpo
+const novos = [{ tipo: 'PARALISADA', id: 'SPH-012', mensagem: 'Sem atualização há mais de 4h.' },
+  { tipo: 'SEM_CONSULTA', id: 'MUSE', mensagem: 'MUSE sem consulta há mais de 6h.' }];
+assert.strictEqual(assuntoAlertas(novos), '[SPHERE] Alertas da FILA (2)');
+assert.strictEqual(textoAlertas(novos),
+  '[PARALISADA] SPH-012 — Sem atualização há mais de 4h.\n[SEM_CONSULTA] MUSE — MUSE sem consulta há mais de 6h.');
+console.log('OK: 13 cenários aprovados');
