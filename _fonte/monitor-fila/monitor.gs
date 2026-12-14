@@ -5,7 +5,8 @@
  *
  * Implantação: colar este arquivo e appsscript.json, executar instalarGatilhos() uma vez e autorizar.
  * Roda a cada 5 minutos, 24h/dia, sem onEdit. Nenhuma credencial é armazenada.
- * Sem e-mails (JANDREY, 14/12/2026): alertas e resumo diário vão para o HISTÓRICO da FILA.
+ * Alertas e resumo diário vão para o HISTÓRICO da FILA e, desde a aprovação do JANDREY de 14/12/2026 15:22
+ * (APROVAÇÕES), também por e-mail para CONFIGURAÇÕES › EMAIL_ALERTAS (vazio = sem e-mail).
  */
 
 var CONFIG = {
@@ -19,7 +20,7 @@ var CONFIG = {
   horasParalisada: 4,            // tarefa em andamento/bloqueada sem atualização
   horasSemConsulta: 6,           // IA sem consulta dentro da janela 08:00–23:00 (IAs consultam 3x/dia: 8h, 13h, 18h — regra JANDREY 14/12)
   janelaIA: [8, 23],
-  dedupMin: { padrao: 120, ATRASADA: 1440, PARALISADA: 1440, SEM_EVIDENCIA: 1440, SEM_CONSULTA: 360 },
+  dedupMin: { padrao: 120, ATRASADA: 1440, PARALISADA: 1440, SEM_EVIDENCIA: 1440, SEM_CONSULTA: 360, CONFIG: 1440 },
   horaResumoDiario: 8,
   linhaMonitor: 'MONITOR (Apps Script)'
 };
@@ -144,6 +145,7 @@ function resumoDiario() {
     'Abertas: ' + abertas.length + ' | Concluídas: ' + (fila.length - abertas.length), ''];
   abertas.forEach(function (t) { linhas.push('- [' + t.id + '] ' + t.responsavel + ' — ' + t.status + ' — ' + t.descricao); });
   registrarHistorico(ss, 'MONITOR', '—', 'Resumo diário', linhas.slice(1).join(' ').slice(0, 45000));
+  enviarEmail(ss, '[SPHERE] Resumo diário da FILA', linhas.join('\n'));
 }
 
 /* ---------- utilidades ---------- */
@@ -221,8 +223,34 @@ function enviarAlertas(ss, alertas) {
     props.setProperty(chave, String(agora));
     return true;
   });
-  // Sem e-mails (escolha do JANDREY, 14/12/2026): alertas ficam só no HISTÓRICO da FILA.
+  if (!novos.length) return;
   novos.forEach(function (a) { registrarHistorico(ss, 'MONITOR', a.id, 'Alerta ' + a.tipo, a.mensagem); });
+  // Um único e-mail por execução com todos os alertas novos (aprovação do JANDREY 14/12/2026 15:22).
+  enviarEmail(ss, assuntoAlertas(novos), textoAlertas(novos));
+}
+
+function assuntoAlertas(novos) { return '[SPHERE] Alertas da FILA (' + novos.length + ')'; }
+
+function textoAlertas(novos) {
+  return novos.map(function (a) { return '[' + a.tipo + '] ' + (a.id ? a.id + ' — ' : '') + a.mensagem; }).join('\n');
+}
+
+/** Envia e-mail para EMAIL_ALERTAS. Sem endereço: não envia (o HISTÓRICO segue com tudo).
+ *  Falha de envio (cota, permissão): registra na aba ERROS no máximo 1x/dia e não interrompe o monitor. */
+function enviarEmail(ss, assunto, corpo) {
+  var email = lerConfig(ss, 'EMAIL_ALERTAS');
+  if (!email) return false;
+  try {
+    MailApp.sendEmail(email, assunto, corpo + '\n\nPlanilha: ' + ss.getUrl());
+    return true;
+  } catch (e) {
+    var props = PropertiesService.getScriptProperties();
+    if (Date.now() - +(props.getProperty('erro_email') || 0) > CONFIG.dedupMin.CONFIG * 60000) {
+      props.setProperty('erro_email', String(Date.now()));
+      registrarErro('MONITOR', '', 'Falha ao enviar e-mail de alerta: ' + e.message);
+    }
+    return false;
+  }
 }
 
 function lerConfig(ss, chave) {
@@ -247,4 +275,4 @@ function registrarErro(origem, id, mensagem) {
 
 function formatar(d) { return Utilities.formatDate(d, CONFIG.fuso, 'dd/MM/yyyy HH:mm'); }
 
-if (typeof module !== 'undefined') module.exports = { avaliar: avaliar, parseData: parseData, idsDaCelula: idsDaCelula, ultimosAvancos: ultimosAvancos, CONFIG: CONFIG };
+if (typeof module !== 'undefined') module.exports = { avaliar: avaliar, parseData: parseData, idsDaCelula: idsDaCelula, ultimosAvancos: ultimosAvancos, textoAlertas: textoAlertas, assuntoAlertas: assuntoAlertas, CONFIG: CONFIG };

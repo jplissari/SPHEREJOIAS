@@ -20,6 +20,14 @@ Base: código entregue pelo MUSE em 02 — Tecnologia (12/12/2026). Tarefa técn
    (senão o alerta zeraria a contagem). Células como "SPH-001/002/003" valem para os três IDs.
    Caso real: SPH-003 tinha L4 = 12/12 15:58, mas o JARVIS avançou às 22:04 de 13/12; a v2 alertaria indevidamente, a v3 não.
 
+## v4 (14/12/2026, aprovação do JANDREY em APROVAÇÕES 14/12 15:22)
+10. E-mail de alertas de volta: cada execução com alertas novos manda **um** e-mail para CONFIGURAÇÕES › EMAIL_ALERTAS
+    (hoje contato@spherejoias.com.br), além do registro no HISTÓRICO; o resumo diário das 8h também vai por e-mail.
+    Endereço vazio = sem e-mail. Falha de envio vai para a aba ERROS no máximo 1x/dia e não para o monitor.
+    Exige a permissão nova `script.send_mail`: o JANDREY precisa autorizar de novo na conta Google dele
+    (Apps Script > executar `instalarGatilhos` > Permitir). Sem essa autorização os gatilhos falham, então
+    só colar o código no mesmo momento da autorização.
+
 ## Teste isolado
 `node _fonte/monitor-fila/teste.js` — 12 cenários com o retrato real da FILA de 13/12 22:16 e trecho real do HISTÓRICO (sem Google, sem escrita).
 
