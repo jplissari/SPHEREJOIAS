@@ -17,9 +17,9 @@ var CONFIG = {
   siteUrl: 'https://spherejoias.com.br',
   fuso: 'America/Sao_Paulo',
   horasParalisada: 4,            // tarefa em andamento/bloqueada sem atualização
-  horasSemConsulta: 3,           // IA sem consulta ao Drive dentro da janela 08:00–23:00
+  horasSemConsulta: 6,           // IA sem consulta dentro da janela 08:00–23:00 (IAs consultam 3x/dia: 8h, 13h, 18h — regra JANDREY 14/12)
   janelaIA: [8, 23],
-  dedupMin: { padrao: 120, ATRASADA: 1440, PARALISADA: 1440, SEM_EVIDENCIA: 1440, SEM_CONSULTA: 240 },
+  dedupMin: { padrao: 120, ATRASADA: 1440, PARALISADA: 1440, SEM_EVIDENCIA: 1440, SEM_CONSULTA: 360 },
   horaResumoDiario: 8,
   linhaMonitor: 'MONITOR (Apps Script)'
 };
