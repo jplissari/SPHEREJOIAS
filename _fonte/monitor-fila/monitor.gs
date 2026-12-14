@@ -4,8 +4,8 @@
  * Base: código entregue pelo MUSE em 02 — Tecnologia (12/12/2026). Mudanças da v2 em LEIAME.md.
  *
  * Implantação: colar este arquivo e appsscript.json, executar instalarGatilhos() uma vez e autorizar.
- * Roda a cada 5 minutos, 24h/dia, sem onEdit. Nenhuma credencial é armazenada:
- * o e-mail de alertas fica na aba CONFIGURAÇÕES (chave EMAIL_ALERTAS).
+ * Roda a cada 5 minutos, 24h/dia, sem onEdit. Nenhuma credencial é armazenada.
+ * Sem e-mails (JANDREY, 14/12/2026): alertas e resumo diário vão para o HISTÓRICO da FILA.
  */
 
 var CONFIG = {
@@ -19,7 +19,7 @@ var CONFIG = {
   horasParalisada: 4,            // tarefa em andamento/bloqueada sem atualização
   horasSemConsulta: 3,           // IA sem consulta ao Drive dentro da janela 08:00–23:00
   janelaIA: [8, 23],
-  dedupMin: { padrao: 120, ATRASADA: 1440, PARALISADA: 1440, SEM_EVIDENCIA: 1440, SEM_CONSULTA: 240, CONFIG: 1440 },
+  dedupMin: { padrao: 120, ATRASADA: 1440, PARALISADA: 1440, SEM_EVIDENCIA: 1440, SEM_CONSULTA: 240 },
   horaResumoDiario: 8,
   linhaMonitor: 'MONITOR (Apps Script)'
 };
@@ -111,8 +111,7 @@ function resumoDiario() {
   var linhas = ['Resumo diário da FILA — ' + formatar(new Date()),
     'Abertas: ' + abertas.length + ' | Concluídas: ' + (fila.length - abertas.length), ''];
   abertas.forEach(function (t) { linhas.push('- [' + t.id + '] ' + t.responsavel + ' — ' + t.status + ' — ' + t.descricao); });
-  if (enviarEmail(ss, '[SPHERE] Resumo diário da FILA', linhas.join('\n')))
-    registrarHistorico(ss, 'MONITOR', '—', 'Resumo diário', 'Resumo enviado com ' + abertas.length + ' tarefas abertas.');
+  registrarHistorico(ss, 'MONITOR', '—', 'Resumo diário', linhas.slice(1).join(' ').slice(0, 45000));
 }
 
 /* ---------- utilidades ---------- */
@@ -182,25 +181,8 @@ function enviarAlertas(ss, alertas) {
     props.setProperty(chave, String(agora));
     return true;
   });
-  if (!novos.length) return;
-  enviarEmail(ss, '[SPHERE] Alertas da FILA (' + novos.length + ')',
-    novos.map(function (a) { return '[' + a.tipo + '] ' + a.mensagem; }).join('\n'));
+  // Sem e-mails (escolha do JANDREY, 14/12/2026): alertas ficam só no HISTÓRICO da FILA.
   novos.forEach(function (a) { registrarHistorico(ss, 'MONITOR', a.id, 'Alerta ' + a.tipo, a.mensagem); });
-}
-
-function enviarEmail(ss, assunto, corpo) {
-  var email = lerConfig(ss, 'EMAIL_ALERTAS');
-  if (!email) {
-    // Registra a falta de configuração no máximo 1x/dia (a v1 gravava um erro a cada 5 min).
-    var props = PropertiesService.getScriptProperties();
-    if (Date.now() - +(props.getProperty('erro_config') || 0) > CONFIG.dedupMin.CONFIG * 60000) {
-      props.setProperty('erro_config', String(Date.now()));
-      registrarErro('MONITOR', '', 'EMAIL_ALERTAS não configurado na aba CONFIGURAÇÕES.');
-    }
-    return false;
-  }
-  MailApp.sendEmail(email, assunto, corpo + '\n\nPlanilha: ' + ss.getUrl());
-  return true;
 }
 
 function lerConfig(ss, chave) {

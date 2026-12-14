@@ -8,7 +8,7 @@ Base: código entregue pelo MUSE em 02 — Tecnologia (12/12/2026). Tarefa técn
 1. "Concluída sem evidência" nunca disparava: o teste ficava depois do `return` das tarefas fechadas.
 2. Nova tarefa só era detectada com status "Nova", que a FILA não usa (as tarefas nascem "Aguardando X"). Agora compara com os IDs já vistos.
 3. Paralisada só olhava "Em execução"; a FILA usa "Em andamento" e "Bloqueado — …". Agora cobre os três.
-4. Sem EMAIL_ALERTAS, a v1 gravava um erro na aba ERROS a cada 5 minutos (288 linhas/dia). Agora 1x/dia.
+4. Sem EMAIL_ALERTAS, a v1 gravava um erro na aba ERROS a cada 5 minutos (288 linhas/dia). Na v2 não há e-mail (escolha do JANDREY, 14/12): alertas e resumo diário vão só para o HISTÓRICO, e o script não pede permissão de Gmail.
 5. Alertas repetidos de atraso/paralisação: janela de 24h (era 2h, enchia o HISTÓRICO).
 6. "Última comunicação de cada IA" estava prometida mas não existia: alerta SEM_CONSULTA quando MUSE/CLAUDE/JARVIS passam 3h sem consulta entre 08h e 23h.
 7. Prova de funcionamento: cada execução atualiza a linha "MONITOR (Apps Script)" do MONITORAMENTO.
@@ -17,8 +17,8 @@ Base: código entregue pelo MUSE em 02 — Tecnologia (12/12/2026). Tarefa técn
 ## Teste isolado
 `node _fonte/monitor-fila/teste.js` — 8 cenários com o retrato real da FILA de 13/12 22:16 (sem Google, sem escrita).
 
-## Implantação (precisa do JANDREY)
-O script roda na conta Google de quem autoriza e envia e-mails por ela, por isso depende da aprovação dele:
+## Implantação (aprovada pelo JANDREY em 14/12/2026, opção "sem e-mails")
+O script roda na conta Google de quem autoriza.
 1. Na FILA, Extensões > Apps Script; colar monitor.gs (como Código.gs) e appsscript.json (Configurações do projeto > mostrar manifesto).
-2. Na aba CONFIGURAÇÕES, adicionar a linha EMAIL_ALERTAS com o e-mail de destino.
-3. Executar `instalarGatilhos()` e autorizar. Conferir em 5 minutos a linha MONITOR do MONITORAMENTO.
+2. Executar `instalarGatilhos()` e autorizar (planilha atual, gatilhos e acesso ao site).
+3. Conferir em 5 minutos a linha MONITOR do MONITORAMENTO.
