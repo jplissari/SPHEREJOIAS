@@ -166,7 +166,6 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
   <p class="note">{'Preços em reais, frete a combinar. Peças sem preço: sob consulta.' if PRECOS_PUBLICOS else 'Preços sob consulta.'} As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias. <a href="{r}trocas/">Trocas e devoluções</a> · <a href="{r}privacidade/">Privacidade e descadastro</a></p>
 </div></footer>
 <script>window.SPHERE_CLI={json.dumps(CLIENTES_URL)};</script>
-<a class="wafloat" href="{WA}" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">{WA_ICON}</a>
 <a class="vendfloat" href="{r}vendedores/" rel="nofollow" aria-label="Área de vendedores" title="Área de vendedores"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9zm3 4a1.5 1.5 0 0 1 .8 2.8V18h-1.6v-1.2A1.5 1.5 0 0 1 12 14z"/></svg></a>
 <script src="{r}assets/site.js" defer></script>
 </body></html>
@@ -613,7 +612,7 @@ blog = f'''
 </div></section>
 <section class="band tight"><div class="wrap">
   {f'<div class="agrid">{"".join(art_card(a, r, i > 2) for i, a in enumerate(ARTICLES))}</div>' if ARTICLES else '<p class="lead">O primeiro artigo sai em breve.</p>'}
-  <p class="center small"><a href="feed.xml">Assinar por RSS</a></p>
+  <p class="center small"><a href="feed.xml">Receba automaticamente os artigos</a></p>
 </div></section>'''
 urls.append(page('artigos/index.html', 'Artigos', 'Artigos da SPHERE Joias sobre japamala, aromaterapia, pedras naturais, chamador de anjo e presentes com significado.', blog, 'artigos/',
                  crumbs=[('Artigos', 'artigos/')], ld=[{'@type': 'Blog', '@id': BASE + 'artigos/#blog', 'url': BASE + 'artigos/', 'name': 'Artigos SPHERE Joias', 'inLanguage': 'pt-BR', 'publisher': {'@id': ORG_ID},
