@@ -277,3 +277,6 @@
     if (v && Date.now() - v.t < 30 * 864e5 && inp && !inp.value) { inp.value = v.c; inp.dispatchEvent(new Event('input', { bubbles: true })); }
   } catch {}
 })();
+
+
+(function(){var s=document.createElement('script');s.dataset.bot='6b1d6892370bdba3debd11fc';s.dataset.zindex='99999';s.src='https://panel.chatfuel.com/widgets/chat-widget/chat-widget.js';s.async=true;s.defer=true;document.head.appendChild(s);})();

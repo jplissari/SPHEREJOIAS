@@ -240,6 +240,14 @@
   "PP05": {
    "preco": 70.0,
    "estoque": null
+  },
+  "CP11": {
+   "preco": 95.0,
+   "estoque": 7
+  },
+  "CP12": {
+   "preco": 65.0,
+   "estoque": 7
   }
  }
 }
