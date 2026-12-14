@@ -261,9 +261,6 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 #mainnav a.pill.wa{display:inline-flex;align-items:center;gap:6px;border-color:#25d366;color:#128c4a}
 #mainnav a.pill.wa:hover{background:#25d366;color:#073d1f}
 @media(max-width:900px){#mainnav a.pill.wa{justify-content:center;border-bottom:1px solid #25d366}}
-.wafloat{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:9;width:56px;height:56px;border-radius:50%;background:#25d366;color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.22);transition:transform .2s}
-.wafloat:hover{transform:scale(1.07)}
-.wafloat svg{width:30px;height:30px}
 .linkbtn{background:none;border:0;padding:4px 0;font:inherit;font-size:14.5px;color:var(--deep);text-decoration:underline;cursor:pointer;text-align:left}
 .linkbtn.done{text-decoration:none;font-weight:500}
 
