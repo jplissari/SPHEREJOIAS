@@ -50,9 +50,14 @@ assert(tipos(r).includes('DUPLICIDADE:SPH-002'));
 r = avaliar([T('X-2', 'CLAUDE', 'Aguardando CLAUDE', '13/12/2026 21:00', '13/12/2026 12:00')], [], agora, ['X-2']);
 assert.deepStrictEqual(tipos(r), ['ATRASADA:X-2']);
 
-// 7) IA sem consulta há mais de 3h dentro da janela; fora da janela (madrugada) não alerta
+// 7) IA sem consulta há mais de 6h dentro da janela (3 consultas/dia: intervalo normal de 5h não alerta); madrugada não alerta
 const monit2 = [{ ia: 'JARVIS', consulta: parseData('13/12/2026 10:00') }];
-assert.deepStrictEqual(tipos(avaliar([], monit2, parseData('13/12/2026 15:00'), [])), ['SEM_CONSULTA:JARVIS']);
+assert.deepStrictEqual(tipos(avaliar([], monit2, parseData('13/12/2026 15:00'), [])), []);
+assert.deepStrictEqual(tipos(avaliar([], monit2, parseData('13/12/2026 16:30'), [])), ['SEM_CONSULTA:JARVIS']);
+// caso real 14/12 13:05: MUSE consultou 10:05 e estava na rodada das 13h -> não deve alertar
+assert.deepStrictEqual(tipos(avaliar([], [{ ia: 'MUSE', consulta: parseData('14/12/2026 10:05') }], parseData('14/12/2026 13:05'), [])), []);
+// manhã: consulta das 18h da véspera; antes das 14h não alerta (janela começa em 8h + 6h)
+assert.deepStrictEqual(tipos(avaliar([], [{ ia: 'CLAUDE', consulta: parseData('13/12/2026 18:05') }], parseData('14/12/2026 09:00'), [])), []);
 assert.deepStrictEqual(tipos(avaliar([], monit2, parseData('14/12/2026 03:00'), [])), []);
 
 // 8) Fuso: "13/12/2026 22:16" em Brasília = 14/12 01:16 UTC

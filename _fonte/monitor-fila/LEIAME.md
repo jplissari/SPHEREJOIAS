@@ -10,7 +10,7 @@ Base: código entregue pelo MUSE em 02 — Tecnologia (12/12/2026). Tarefa técn
 3. Paralisada só olhava "Em execução"; a FILA usa "Em andamento" e "Bloqueado — …". Agora cobre os três.
 4. Sem EMAIL_ALERTAS, a v1 gravava um erro na aba ERROS a cada 5 minutos (288 linhas/dia). Na v2 não há e-mail (escolha do JANDREY, 14/12): alertas e resumo diário vão só para o HISTÓRICO, e o script não pede permissão de Gmail.
 5. Alertas repetidos de atraso/paralisação: janela de 24h (era 2h, enchia o HISTÓRICO).
-6. "Última comunicação de cada IA" estava prometida mas não existia: alerta SEM_CONSULTA quando MUSE/CLAUDE/JARVIS passam 3h sem consulta entre 08h e 23h.
+6. "Última comunicação de cada IA" estava prometida mas não existia: alerta SEM_CONSULTA quando MUSE/CLAUDE/JARVIS passam 6h sem consulta entre 08h e 23h (era 3h; ajustado em 14/12 às consultas 3x/dia, pedido do JARVIS HISTÓRICO 50).
 7. Prova de funcionamento: cada execução atualiza a linha "MONITOR (Apps Script)" do MONITORAMENTO.
 8. Fuso fixo America/Sao_Paulo (appsscript.json e datas da planilha).
 
