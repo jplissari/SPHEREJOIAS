@@ -1,0 +1,82 @@
+// Teste isolado da API de tarefas da Agência (Node, sem Google): node _fonte/monitor-fila/teste-agencia.js
+// Usa uma cópia em memória da FILA (dados de teste), nunca a planilha real.
+const assert = require('assert'), fs = require('fs'), vm = require('vm'), path = require('path');
+const ctx = { console, Utilities: { formatDate: (d) => {
+  const p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).forEach((x) => { p[x.type] = x.value; });
+  return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`; } } };
+vm.createContext(ctx);
+for (const f of ['monitor.gs', 'agencia.gs']) vm.runInContext(fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/^if \(typeof module.*$/m, ''), ctx);
+
+function aba(linhas) {
+  return { v: linhas,
+    getDataRange() { const s = this; return { getValues: () => s.v.map((r) => r.slice()), getDisplayValues: () => s.v.map((r) => r.map(String)) }; },
+    getLastColumn() { return this.v[0].length; }, getLastRow() { return this.v.length; },
+    appendRow(r) { this.v.push(r.slice()); },
+    getRange(l, c, nl, nc) { const s = this; return {
+      getValues: () => s.v.slice(l - 1, l - 1 + (nl || 1)).map((r) => r.slice(c - 1, c - 1 + (nc || 1))),
+      setValue: (x) => { s.v[l - 1][c - 1] = x; } }; } };
+}
+const CAB = ['ID', 'Data e hora de criação', 'IA solicitante', 'IA responsável', 'Prioridade', 'Categoria', 'Descrição da tarefa', 'Dependências', 'Status', 'Prazo', 'Data e hora de início', 'Última atualização', 'Resultado', 'Evidência', 'Próxima ação', 'Aprovação humana', 'Data de conclusão'];
+const linha = (id, resp, status) => CAB.map((c) => ({ 'ID': id, 'IA responsável': resp, 'Status': status, 'Descrição da tarefa': 'Teste ' + id }[c] || ''));
+const abas = {
+  'FILA': aba([CAB, linha('SPH-020', 'CLAUDE', 'Aguardando PagBank'), linha('SPH-012', 'MUSE', 'Bloqueado — aguardando Jandrey'), linha('SPH-022', 'CLAUDE', 'Novo'), linha('TESTE-001', 'JARVIS', 'Concluída')]),
+  'HISTÓRICO': aba([['Data e hora', 'IA', 'ID da tarefa', 'Evento', 'Detalhe']]),
+  'INSTRUÇÕES': aba([['Data e hora (Brasília)', 'Tarefa', 'Agente', 'Instrução', 'ID do registro']]),
+  'APROVAÇÕES': aba([['Data e hora', 'Solicitante', 'Ação que requer aprovação', 'Justificativa', 'Decisão', 'Aprovado por', 'Data da decisão']]),
+  'CONFIGURAÇÕES': aba([['Chave', 'Valor', 'Observação']]),
+};
+const ss = { getSheetByName: (n) => abas[n] || null };
+const mem = {}, store = { get: (k) => mem[k], set: (k, v) => { mem[k] = v; } };
+const agora = new Date(Date.UTC(2026, 11, 15, 12, 30)); // 15/12/2026 09:30 de Brasília
+const run = (quem, req) => ctx.agExecutar(ss, quem, req, agora, store);
+const vendedor = { email: 'teste@exemplo.com', titular: false }, titular = { email: 'dono@exemplo.com', titular: true };
+
+// 1) Listar: tarefas com todos os campos, quem sou
+let r = run(vendedor, { acao: 'listar' });
+assert(r.ok && r.tarefas.length === 4 && r.tarefas[0]['ID'] === 'SPH-020' && r.eu.titular === false);
+
+// 2) Nova tarefa: próximo ID numérico, status Novo, JARVIS encaminha quando não há IA escolhida, prazo convertido
+r = run(vendedor, { acao: 'nova', rid: 'r1', descricao: 'Revisar banner de Natal', prioridade: 'Alta', prazo: '2026-12-18' });
+assert.deepStrictEqual([r.ok, r.id], [true, 'SPH-023']);
+let nova = abas.FILA.v[abas.FILA.v.length - 1];
+assert.strictEqual(nova[0], 'SPH-023'); assert.strictEqual(nova[3], 'JARVIS'); assert.strictEqual(nova[8], 'Novo');
+assert.strictEqual(nova[9], '18/12/2026'); assert.strictEqual(nova[1], '15/12/2026 09:30'); assert.strictEqual(nova[2], 'AGÊNCIA (teste@exemplo.com)');
+assert(/JARVIS encaminhar/.test(nova[14]));
+assert.strictEqual(abas['HISTÓRICO'].v.length, 2);
+
+// 3) Reenvio do mesmo pedido (mesmo rid) não duplica
+r = run(vendedor, { acao: 'nova', rid: 'r1', descricao: 'Revisar banner de Natal' });
+assert(r.ok && r.repetido && r.id === 'SPH-023'); assert.strictEqual(abas.FILA.v.length, 6);
+
+// 4) Fórmula injetada vira texto
+run(vendedor, { acao: 'nova', rid: 'r2', descricao: '=IMPORTXML("x")', responsavel: 'muse' });
+nova = abas.FILA.v[abas.FILA.v.length - 1];
+assert.strictEqual(nova[6], "'=IMPORTXML(\"x\")"); assert.strictEqual(nova[3], 'MUSE'); assert.strictEqual(nova[0], 'SPH-024');
+
+// 5) Instrução: vai para INSTRUÇÕES com o rid e para o HISTÓRICO; reenvio não duplica
+r = run(vendedor, { acao: 'instrucao', rid: 'i1', tarefa: 'sph-020', agente: 'CLAUDE', texto: 'Testar de novo às 14h' });
+assert(r.ok); run(vendedor, { acao: 'instrucao', rid: 'i1', tarefa: 'SPH-020', texto: 'Testar de novo às 14h' });
+assert.strictEqual(abas['INSTRUÇÕES'].v.length, 2);
+assert.strictEqual(JSON.stringify(abas['INSTRUÇÕES'].v[1]), JSON.stringify(['15/12/2026 09:30', 'SPH-020', 'CLAUDE', 'Testar de novo às 14h', 'i1']));
+assert.strictEqual(run(vendedor, { acao: 'instrucao', rid: 'i2', tarefa: 'SPH-999', texto: 'x x x' }).ok, false);
+
+// 6) Decisão: vendedor não pode; titular só em tarefa aguardando decisão; nunca conclui
+r = run(vendedor, { acao: 'decidir', rid: 'd1', tarefa: 'SPH-012', texto: 'Pode tirar o RL02' });
+assert(!r.ok && r.negado);
+r = run(titular, { acao: 'decidir', rid: 'd2', tarefa: 'SPH-020', texto: 'ok' });
+assert(!r.ok && /não está aguardando/.test(r.erro));
+r = run(titular, { acao: 'decidir', rid: 'd3', tarefa: 'SPH-012', texto: 'Pode tirar o RL02 da roda.' });
+assert(r.ok && r.status === 'Decidida · aguardando execução');
+const l12 = abas.FILA.v[2];
+assert.strictEqual(l12[8], 'Decidida · aguardando execução'); assert.strictEqual(l12[16], '');
+assert.strictEqual(JSON.stringify(abas['APROVAÇÕES'].v[1].slice(4, 6)), JSON.stringify(['Pode tirar o RL02 da roda.', 'JANDREY']));
+assert(abas['HISTÓRICO'].v.some((h) => h[2] === 'SPH-012' && h[4] === 'Pode tirar o RL02 da roda.'));
+assert.strictEqual(run(titular, { acao: 'decidir', rid: 'd3', tarefa: 'SPH-012', texto: 'Pode tirar o RL02 da roda.' }).repetido, true);
+assert.strictEqual(abas['APROVAÇÕES'].v.length, 2);
+
+// 7) Pedido sem rid ou ação estranha
+assert.strictEqual(run(vendedor, { acao: 'nova', descricao: 'abcdef' }).ok, false);
+assert.strictEqual(run(vendedor, { acao: 'apagar', rid: 'z' }).ok, false);
+assert(ctx.agAguardaDecisao('Bloqueado — aguardando Jandrey') && !ctx.agAguardaDecisao('Aguardando PagBank'));
+
+console.log('OK: 7 cenários da API da Agência passaram');

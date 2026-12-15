@@ -42,3 +42,17 @@ O script roda na conta Google de quem autoriza.
 1. Na FILA, Extensões > Apps Script; colar monitor.gs (como Código.gs) e appsscript.json (Configurações do projeto > mostrar manifesto).
 2. Executar `instalarGatilhos()` e autorizar (planilha atual, gatilhos e acesso ao site).
 3. Conferir em 5 minutos a linha MONITOR do MONITORAMENTO.
+
+## AGÊNCIA · Tarefas no site (SPH-022, 15/12/2026)
+`agencia.gs` é um **segundo arquivo** do mesmo projeto Apps Script (vinculado à FILA). Publicado como app da Web
+(Executar como: eu · Acesso: qualquer pessoa), atende a aba **Tarefas** da Agência em spherejoias.com.br/vendedores/.
+- Cada pedido traz o token de login do Firebase. O servidor confere o token no Google (e-mail verificado) e lê
+  `privado/agencia` no Firestore com esse token: a regra só deixa quem tem Agência = Sim. Senão, acesso negado.
+- Ações: listar (FILA, HISTÓRICO, INSTRUÇÕES, APROVAÇÕES), nova tarefa (ID seguinte, status "Novo", sem IA escolhida
+  vai para o JARVIS encaminhar), instrução (aba INSTRUÇÕES com o rid em "ID do registro" + HISTÓRICO) e decidir.
+- Decidir: só o titular (dono do script ou CONFIGURAÇÕES › TITULAR_EMAIL) e só em tarefa "Aguardando Jandrey/decisão".
+  Grava a ordem literal em APROVAÇÕES e no HISTÓRICO e muda o status para "Decidida · aguardando execução" (nunca conclui).
+- Cada formulário manda um `rid`; reenvio do mesmo rid devolve o resultado anterior sem gravar de novo.
+- Texto que começa com = + - @ é gravado como texto (sem fórmula).
+- O endereço /exec vai na Tabela de Preços › CONFIG SITE › "Agência: tarefas (API)"; o `sync.gs` leva ao Firestore.
+- Permissão nova: `userinfo.email` (saber o e-mail do dono = titular). Teste isolado: `node teste-agencia.js`.
