@@ -415,3 +415,42 @@ function instalarLoja() {
   ScriptApp.newTrigger('verificarPagamentos').timeBased().everyMinutes(10).create();
   SpreadsheetApp.getActive().toast('Loja instalada: aba VENDAS e ajustes em FRETE E ENTREGA, avisos ligados.', 'SPHERE');
 }
+
+// ---------- PagBank: acompanhar a liberação da API de Checkout ----------
+// Em 15/12 o PagBank respondeu 403 "allowlist_access_required" (a conta precisa ser liberada pelo suporte).
+// Enquanto isso o pedido fica gravado e o pagamento é combinado pelo WhatsApp. Este teste roda 1x por dia,
+// grava o resultado na aba FRETE E ENTREGA (linha "PagBank: API de checkout") e, quando liberar, avisa por
+// e-mail (E-mail da loja) e desliga o próprio gatilho. Nada precisa ser religado: o site passa a usar o PagBank sozinho.
+const PB_LINHA = 'PagBank: API de checkout (status automático, não editar)';
+function verificarLiberacaoPagBank() {
+  const token = prop_('PAGBANK_TOKEN');
+  if (!token) return;
+  // Corpo vazio de propósito: liberada, a API responde 400 (dados faltando) e nada é criado.
+  const r = UrlFetchApp.fetch('https://api.pagseguro.com/checkouts', {
+    method: 'post', contentType: 'application/json', payload: '{}', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + token },
+  });
+  const cod = r.getResponseCode(), txt = r.getContentText() || '';
+  const bloqueada = cod === 403 && /allowlist/i.test(txt);
+  const quando = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
+  const status = bloqueada ? `Aguardando liberação do PagBank (testado ${quando})`
+    : cod === 401 ? `Token recusado (401), gerar novo token (testado ${quando})`
+    : cod < 500 ? `LIBERADA (HTTP ${cod}, testado ${quando})` : `PagBank fora do ar (HTTP ${cod}, testado ${quando})`;
+  const sh = SpreadsheetApp.getActive().getSheetByName(LOJA.abaCfg);
+  if (sh) {
+    const col = sh.getRange(1, 1, Math.max(1, sh.getLastRow()), 1).getValues().map(x => String(x[0]).trim());
+    let i = col.indexOf(PB_LINHA) + 1;
+    if (!i) { i = sh.getLastRow() + 1; sh.getRange(i, 1, 1, 5).setValues([[PB_LINHA, '', 'Teste diário do script. Quando ficar LIBERADA, o site já cobra pelo PagBank.', 'Carrinho', 'Carrinho (script grava)']]); }
+    sh.getRange(i, 2).setValue(status);
+  }
+  if (!bloqueada && cod !== 401 && cod < 500) {
+    const para = String(cfg_()['E-mail da loja (recebe aviso de venda paga)'] || '').trim();
+    if (para) MailApp.sendEmail(para, 'SPHERE: PagBank liberou a API de checkout', 'O PagBank liberou a API de checkout. A partir de agora os pedidos do site vão direto para o pagamento no PagBank (Pix, cartão ou boleto).');
+    ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'verificarLiberacaoPagBank').forEach(t => ScriptApp.deleteTrigger(t));
+  }
+}
+function acompanharLiberacaoPagBank() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'verificarLiberacaoPagBank').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('verificarLiberacaoPagBank').timeBased().everyDays(1).atHour(9).inTimezone('America/Sao_Paulo').create();
+  verificarLiberacaoPagBank();
+}

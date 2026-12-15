@@ -1,4 +1,4 @@
-/* SPHERE Joias · loja: carrinho (localStorage), checkout (Apps Script + Mercado Pago) e Meu pedido */
+/* SPHERE Joias · loja: carrinho (localStorage), checkout (Apps Script + PagBank) e Meu pedido */
 (() => {
   const K = 'sphere-carrinho', L = window.SPHERE_LOJA || null;
   const root = (document.querySelector('link[rel=icon]') || {}).getAttribute?.('href')?.replace('favicon.png', '') || '/';
