@@ -102,6 +102,9 @@ async function main() {
       + 'var m=/chatgpt\\.site|^#tarefas$/i.test(h)||/^tarefas$/i.test(t)?"tarefas":((a.getAttribute("href")||"")==="/"||/voltar à loja/i.test(t))?"loja":"";'
       + 'if(m){e.preventDefault();e.stopImmediatePropagation();parent.postMessage({sphereAg:m},"*")}},true)})();<\/script>';
     html = String(html).replace(/https?:\/\/[^\s'"<>]*chatgpt\.site[^\s'"<>]*/gi, '#tarefas');
+    // A navegação pertence à barra da Área de Vendedores.
+    html=html.replace(/<header\b[^>]*>[\s\S]*?<\/header>/i,'').replace(/<div id=mode>.*?<\/div>/i,'');
+    html=html.replace(/<div id=scene>/i,'<style>#scene{height:100dvh!important}</style><div id=scene>');
     return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, ponte + '</body>') : html + ponte;
   }
   window.addEventListener('message', (e) => {
@@ -112,14 +115,20 @@ async function main() {
   function aba(qual) {
     document.querySelectorAll('.vagtabs button').forEach((b) => { const on = b.dataset.ag === qual; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     frame.hidden = qual !== 'rede'; show('v-tarefas', qual === 'tarefas');
-    if (qual === 'tarefas') T.abrir();
+    if (qual === 'tarefas') T.abrir(); else T.fechar();
   }
   document.querySelectorAll('.vagtabs button').forEach((b) => b.addEventListener('click', () => aba(b.dataset.ag)));
   $('v-agencia').addEventListener('click', () => {
     if (!ag) return;
     if (!ag.html) { window.open(ag.url, '_blank', 'noopener'); return; }
-    $('v-agnome').textContent = ag.titulo || 'Agência';
-    $('v-agatual').textContent = ag.atualizado ? `Atualizado em ${ag.atualizado}` : '';
+    $('v-agnome').textContent = 'SPHERE';
+    $('v-agatual').textContent = '';
+    const bar = $('v-agnome').parentElement;
+    bar.style.cssText='display:grid;grid-template-columns:1fr auto 1fr;gap:6px;padding:10px clamp(6px,2vw,30px)';
+    $('v-agatual').style.display='none';
+    $('v-agfechar').style.cssText='justify-self:end;padding:8px;font-size:13px';
+    $('v-agnome').style.cssText='letter-spacing:1px;font:700 clamp(10px,2vw,17px) system-ui';
+    bar.querySelectorAll('nav button').forEach(b=>b.style.cssText='font:14px system-ui;padding:8px clamp(6px,1.5vw,18px);white-space:nowrap');
     show('v-agview', true); document.body.style.overflow = 'hidden';
     aba('rede'); frame.srcdoc = preparaRede(ag.html);
   });
@@ -129,8 +138,8 @@ async function main() {
 
   // ---- Tarefas (FILA) ----
   const T = (() => {
-    const box = $('v-tarefas');
-    let dados = null, carregando = false, filtro = { st: 'abertas', ia: '', q: '' };
+    
+    let dados = null, carregando = false, filtro = { st: '', ia: '', q: '' };
     const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
     const aguarda = (st) => /aguardando (jandrey|decis|aprova)/i.test(st || '');
     const fechada = (st) => /^(concluída|concluida|cancelada|arquivada)/i.test((st || '').trim());
@@ -143,48 +152,81 @@ async function main() {
       if (!j.ok) throw new Error(j.erro || 'Não foi possível concluir.');
       return j;
     }
-    function base() {
-      box.innerHTML = `<div class="ttop"><div class="tfiltros">
-          <select data-f="st" aria-label="Situação"><option value="abertas">Abertas</option><option value="decisao">Aguardando decisão</option><option value="fechadas">Concluídas</option><option value="">Todas</option></select>
-          <select data-f="ia" aria-label="IA responsável"><option value="">Todas as IAs</option><option value="JARVIS">SPHERE</option><option>CLAUDE</option><option>MUSE</option></select>
-          <input type="search" data-f="q" placeholder="Buscar ID ou texto" aria-label="Buscar"></div>
-          <button class="btn" type="button" data-a="nova">Nova tarefa</button><button class="btn ghost" type="button" data-a="atualizar">Atualizar</button></div>
-        <p class="tmsg" role="status"></p><div class="tlista"></div>
-        <details class="tdec"><summary>Decisões registradas</summary><div class="tdeclista"></div></details>
-        <div class="tdet" hidden></div>`;
-      box.querySelector('[data-f=st]').value = filtro.st;
-      box.querySelectorAll('[data-f]').forEach((el) => el.addEventListener('input', () => { filtro[el.dataset.f] = el.value; lista(); }));
-      box.querySelector('[data-a=nova]').addEventListener('click', formNova);
-      box.querySelector('[data-a=atualizar]').addEventListener('click', carregar);
+    const host = document.getElementById('v-tarefas');
+    host.style.padding='0';
+    const box=host.attachShadow({mode:'open'});
+    const el=id=>box.getElementById(id);
+    let p={rows:[],hist:[]},agent='',timer=null,step=0;
+    const label=v=>String(v??'').replace(/\bJARVIS\b/gi,'SPHERE');
+    const fmt=v=>esc(label(v)),done=r=>fechada(r[8]),decision=r=>!done(r)&&aguarda(r[8]);
+    function base(){
+      box.innerHTML="<style>\r\n*{box-sizing:border-box}:host{margin:0;background:#090e15;color:#edf2fa;font:14px system-ui}header,nav,.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{padding:17px 5%;border-bottom:1px solid #233041;background:#0e151f}strong{letter-spacing:4px;font-size:17px}small,label,.dim{color:#98a9be}small{letter-spacing:1.6px;font:12px monospace}main{width:min(90%,1280px);margin:34px auto}button,select,a,input,textarea{background:#151f2c;border:1px solid #2a384a;border-radius:9px;padding:10px 14px;color:inherit;font:inherit;text-decoration:none;cursor:pointer}button:hover,a:hover,button.on{border-color:#65e8d0;color:#65e8d0}.mint{color:#6ee7d4}.cta{background:#72e7d0;color:#061a18;font-weight:650}.cta:hover{color:black}h1{font-size:30px;letter-spacing:-1px;margin:0 0 6px}h2{margin:0;font-size:17px}.push{margin-left:auto}.grid{display:grid;grid-template-columns:1.85fr 1fr;gap:18px;margin:26px 0}section,dialog{background:#101823;border:1px solid #253142;border-radius:16px;padding:21px;color:inherit}#map{background:radial-gradient(ellipse at center,#12303466,transparent 62%),radial-gradient(#27303c 1px,transparent 1px) 0 0/18px 18px,#0d151f}svg{width:100%;display:block}g{cursor:pointer}g:hover rect{stroke:white}.rail{display:block;width:100%;background:none;border:0;border-radius:0;border-bottom:1px solid #243141;text-align:left;padding:15px 0}.rail:last-child{border:0}.gold{color:#ffc37b}p{line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.row{display:grid;grid-template-columns:88px 1fr 108px 135px;align-items:center;gap:16px}.clip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}nav{margin-bottom:10px}dialog{width:min(540px,94%);max-height:87vh}dialog::backdrop{background:#000a}input,textarea{width:100%;margin:8px 0 18px;cursor:text}textarea{height:165px}#search{width:200px;margin:0 0 0 auto}#alerts button{line-height:1.55}#alerts small{display:block;margin-bottom:5px}form{margin-top:20px}@media(max-width:850px){.grid{grid-template-columns:1fr}.row{grid-template-columns:75px 1fr;gap:6px}section{padding:13px}main{width:94%}#search{width:100%}header .push{margin:0}.flex .push{margin-left:0}h1{font-size:25px}}\r\n</style><style>\r\n:host{background:#090d15}header{background:#0c111c}section{background:#101724;border-color:#263145}.grid{grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr)}#map{overflow:hidden;background:radial-gradient(ellipse at center,#15294377,transparent 68%),radial-gradient(#263446 1px,transparent 1px) 0 0/20px 20px,#0c1420}#network{max-height:410px}#alerts{max-height:434px;overflow:auto}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}.metrics button{text-align:left;background:#101724;padding:16px;font-size:13px;color:#acbcd3}.metrics b{display:block;font-size:29px;margin-bottom:4px;color:#eef4ff}.metrics .on{border-color:#67dac7}.metrics button:nth-child(3) b{color:#ffc687}.metrics button:last-child b{color:#6ee7d4}.grid{margin:16px 0}#log{margin:16px 0}#feed{max-height:360px;overflow:auto}.event{display:grid;grid-template-columns:145px 105px 85px 1fr;gap:10px}.signal{stroke-dasharray:4 8;animation:move 2s linear infinite}@keyframes move{to{stroke-dashoffset:-48}}#caption{min-height:54px;line-height:1.5;margin:12px 0 0;color:#a8bad2}#caption b{color:#77e4d3}.focus rect{stroke-width:3;filter:drop-shadow(0 0 8px #67dac74d)}.focus text{fill:white}#filterbar{margin-bottom:15px}#filterbar button{padding:7px 11px}#feed small{line-height:1.6}#log h2{margin-right:auto}#alerts button{padding:13px 0}.rail{line-height:1.45}select{appearance:none;padding-right:30px;background:linear-gradient(45deg,transparent 50%,#a3b4cc 50%) right 15px center/5px 5px no-repeat,linear-gradient(135deg,#a3b4cc 50%,transparent 50%) right 10px center/5px 5px no-repeat,#151f2c}#map small{font-size:11px}\r\n@media(max-width:900px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.event{grid-template-columns:1fr 1fr}.event span:last-child{grid-column:1/-1}.metrics button{padding:10px}#map{padding:10px}#map svg{width:100%}#feed{max-height:420px}}@media(prefers-reduced-motion:reduce){.signal{animation:none}}\r\n</style>\r\n<style>:host{display:block;min-height:100%;padding:1px 0;color:#edf2fa}:host([hidden]){display:none}main{margin:24px auto}button,select,input,textarea{max-width:100%}.row{overflow-wrap:anywhere}.row span:last-child{max-height:3em;overflow:hidden}#tag{display:none}.err{color:#ffad94}dialog{border:1px solid #32445b;color:#edf2fa}dialog h3{margin:0;font-size:18px}dialog .tvoltar{float:right;margin:0 0 10px 8px}dt{color:#6ee7d4;font:12px monospace;letter-spacing:1px;text-transform:uppercase}dd{margin:5px 0 16px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}.hint{color:#98a9be;font-size:13px}.tform label{display:block;color:#6ee7d4}.tform textarea{height:96px;color:white;margin-bottom:0}.tform input,.tform select{color:white}.tform select{display:block;margin:8px 0 16px}.tform button{background:#72e7d0;color:#061a18;font-weight:650}details{margin-top:18px}summary{cursor:pointer;color:#98a9be}#network{height:auto}#map,#tasks,.grid>section{min-width:0}.event{overflow-wrap:anywhere}.tmsg{display:block;margin-top:6px}#list{max-height:65vh;overflow:auto}</style><main><div class=flex><div><h1 id=title></h1><span role=status class=\"tmsg dim\"></span></div><button class=\"push cta\" id=\"nova\">+ Nova tarefa</button><button id=\"reload\">↻ Atualizar dados</button></div>\r\n<div class=metrics id=metrics></div><div class=grid><section id=map><div class=flex><h2>Agência Inteligente de Marketing</h2><small class=\"push mint\" id=count></small></div><svg viewBox=\"0 0 660 370\" id=network></svg><div class=flex><button id=play >Reproduzir histórico</button><button id=audit>Conferir fila</button><button class=push data-agent=\"-1\">Ver todos</button></div><div id=caption></div></section>\r\n<section><h2 class=gold id=dec></h2><div id=alerts></div></section></div>\r\n<section id=tasks><nav><h2>Fila de tarefas</h2><select id=status aria-label=Status><option>Todas</option><option>Abertas</option><option>Decisões</option><option>Concluídas</option></select><span id=tag class=mint></span><input id=search placeholder=\"Buscar tarefa ou ID\"></nav><div id=filterbar class=flex></div><div id=list></div></section><section id=log><nav><h2>Histórico de atividade</h2></nav><div id=feed></div><details><summary>Decisões registradas</summary><div class=tdeclista></div></details></section></main><dialog class=tdet></dialog>";
+      el('nova').onclick=formNova;
+      el('reload').onclick=carregar;
+      el('status').onchange=el('search').oninput=table;
+      el('play').onclick=replay;el('audit').onclick=audit;
+      el('search').value=filtro.q;
+      el('status').selectedIndex=filtro.st==='abertas'?1:0;
     }
-    async function carregar() {
+    box.addEventListener('click',e=>{
+      const b=e.target.closest('[data-row],[data-agent],[data-scope]');
+      if(!b||!dados)return;
+      if(b.hasAttribute('data-row'))detalhe(p.rows[Number(b.dataset.row)][0]);
+      else if(b.hasAttribute('data-agent'))filterBy(agents[Number(b.dataset.agent)]||'');
+      else scope(Number(b.dataset.scope));
+    });
+    box.addEventListener('keydown',e=>{if(e.target.matches('g[data-agent]')&&['Enter',' '].includes(e.key)){e.preventDefault();filterBy(agents[Number(e.target.dataset.agent)]||'')}});
+    function show(title,body){painel('<h3>'+esc(title)+'</h3>'+body)}
+    const agents=['JARVIS','CLAUDE','MUSE'],colors=['#66e4ce','#ffae82','#b79dff'],names=['Gestão e auditoria','Tecnologia','Operações e marketing']
+function stamp(v){let a=String(v).match(/(\d\d)\/(\d\d)\/(\d{4})(?: (\d\d):(\d\d))?/);return a?Number(a[3]+a[2]+a[1]+(a[4]||'00')+(a[5]||'00')):0}
+function events(){return (p.hist||[]).filter(x=>p.rows.some(r=>r[0]===x[2]&&(!agent||agent===r[3]))).sort((a,b)=>stamp(b[0])-stamp(a[0]))}
+function stop(){clearInterval(timer);timer=null;el('play').textContent='Reproduzir histórico'}
+function scope(i){agent='';el('search').value='';el('status').selectedIndex=i;draw();el('tasks').scrollIntoView({behavior:'smooth'})}
+function renderMap(active='',who=''){
+let node=(x,y,w,a,b,c,i,focus)=>'<g transform="translate('+x+' '+y+')" class="'+(focus?'focus':'')+'" tabindex="0" role="button" data-agent="'+i+'"><rect width="'+w+'" height="83" rx="15" fill="#111e2e" stroke="'+c+'"/><text x="'+w/2+'" y="33" text-anchor="middle" fill="'+c+'" font-size="19" font-weight="700">'+label(a)+'</text><text x="'+w/2+'" y="61" text-anchor="middle" fill="#ccd6e5" font-size="15">'+b+'</text></g>'
+let svg='<circle cx="330" cy="174" r="145" fill="none" stroke="#263d54" stroke-dasharray="2 8"/>'
+agents.forEach((a,i)=>{let rs=p.rows.filter(r=>r[3]===a),k=rs.filter(done).length,c=colors[i],x=15+i*218,cx=x+97,hi=active===a||who===a||(!active&&a===agent)
+svg+='<path d="M330 96 C330 151 '+cx+' 120 '+cx+' 181 V277" stroke="'+c+'" stroke-width="'+(hi?3:1.5)+'" opacity="'+(hi?1:.55)+'" fill="none" class="'+(hi?'signal':'')+'"/>'+node(x,175,194,a,(rs.length-k)+' abertas · '+k+' feitas',c,i,hi)+'<text x="'+cx+'" y="300" text-anchor="middle" fill="'+c+'" font-size="16">'+names[i]+'</text><rect x="'+(x+12)+'" y="321" width="170" height="6" rx="3" fill="#233246"/><rect x="'+(x+12)+'" y="321" width="'+(170*k/(rs.length||1))+'" height="6" rx="3" fill="'+c+'"/><text x="'+cx+'" y="354" text-anchor="middle" fill="#adbed0" font-size="14">'+(rs.length?Math.round(k/rs.length*100)+'% concluídas':'Sem tarefas')+'</text>'})
+el('network').innerHTML=svg+node(218,13,224,'FILA',p.rows.length+' tarefas · '+(p.hist||[]).length+' eventos','#8baee6',-1,!!active)}
+function replay(){if(timer){stop();renderMap();return}let ev=events().reverse();if(!ev.length)return;step=0;function tick(){let [d,w,id,e]=ev[step++],t=p.rows.find(r=>r[0]===id);renderMap(t[3],w);el('caption').innerHTML='<b>'+step+'/'+ev.length+' · '+fmt(d+' · '+w+' · '+id)+'</b><br>'+fmt(e);if(step>=ev.length)stop()}
+el('play').textContent='Parar';timer=setInterval(tick,2200);tick()}
+function logs(){
+let ev=events();el('play').disabled=!ev.length;el('feed').innerHTML=ev.map(([d,w,id,e])=>'<button class="rail event" data-row="'+p.rows.findIndex(r=>r[0]===id)+'"><small>'+fmt(d)+'</small><b style="color:'+(colors[agents.indexOf(w)]||'#aabed5')+'">'+fmt(w)+'</b><small>'+fmt(id)+'</small><span>'+fmt(e)+'</span></button>').join('')||'<p class=dim>Sem eventos.</p>'
+el('caption').textContent=ev.length?'Histórico da FILA · '+ev.length+' eventos. A reprodução destaca o agente responsável por cada tarefa.':'Nenhum evento disponível.'
+el('filterbar').innerHTML=['Todos',...agents].map((a,i)=>'<button class="'+(agent===(agents[i-1]||'')?'on':'')+'" data-agent="'+(i-1)+'">'+label(a)+'</button>').join('')}
+function audit(){let a=p.rows.filter(r=>!r[13]||r[13]==='—'||(!done(r)&&!stamp(r[9]))||(!done(r)&&stamp(r[9])&&stamp(r[9])<Number(new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}).replaceAll('-','')+'0000')))
+show('Conferência da fila','<p>Checagem de preenchimento e prazos em Brasília. O conteúdo das evidências ainda exige revisão.</p>'+ (a.map(r=>'<button class=rail data-row="'+p.rows.indexOf(r)+'">'+fmt(r[0]+' · '+r[3])+'<br>'+[!r[13]||r[13]==='—'?'Evidência ausente':'',!done(r)&&!stamp(r[9])?'Sem prazo':'',!done(r)&&stamp(r[9])&&stamp(r[9])<Number(new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}).replaceAll('-','')+'0000')?'Prazo vencido':''].filter(Boolean).join(' · ')+'</button>').join('')||'Nenhuma pendência identificada.'))}
+function filterBy(a){agent=a;el('search').value='';el('status').selectedIndex=0;draw()}
+function draw(){
+el('title').textContent='Sphere Joias';let open=p.rows.filter(r=>!done(r)),d=open.filter(decision)
+el('count').textContent=open.length+' ABERTAS / '+p.rows.length+' TAREFAS'
+el('dec').textContent='Decisões pendentes ('+d.length+')'
+el('alerts').innerHTML=d.map(r=>'<button class=rail data-row="'+p.rows.indexOf(r)+'"><small class=gold>'+fmt(r[0]+' · '+r[3])+'</small>'+fmt(r[6].slice(0,72))+(r[6].length>72?'…':'')+'</button>').join('')||'<p class=dim>Nenhum status indica decisão pendente.</p>'
+stop();renderMap();logs()
+el('metrics').innerHTML=[p.rows.length,open.length,d.length,p.rows.length-open.length].map((k,i)=>'<button data-scope="'+i+'"><b>'+k+'</b>'+['Total de tarefas','Em aberto','Aguardando decisão','Concluídas'][i]+'</button>').join('')
+table()}
+function table(){let s=el('status').selectedIndex,q=el('search').value.toLowerCase();el('tag').textContent=''
+el('list').innerHTML=p.rows.map((r,i)=>({r,i})).filter(({r})=>(!agent||r[3]===agent)&&[true,!done(r),decision(r),done(r)][s]&&label(r.join(' ')).toLowerCase().includes(q)).sort((a,b)=>done(a.r)-done(b.r)).map(({r,i})=>'<button class="rail row" data-row="'+i+'"><small>'+fmt(r[0])+'</small><span class=clip>'+fmt(r[6])+'</span><span>'+fmt(r[3])+'</span><span class="'+(decision(r)?'gold':done(r)?'mint':'dim')+'">'+fmt(decision(r)?'Decisão pendente':r[8])+'</span></button>').join('')||'<p>Nenhuma tarefa para exibir.</p>'}
+
+    function lista(){
+      if(!dados)return;
+      p.rows=dados.tarefas.map(t=>['ID','Data e hora de criação','IA solicitante','IA responsável','Prioridade','Categoria','Descrição da tarefa','Dependências','Status','Prazo','Data e hora de início','Última atualização','Resultado','Evidência','Próxima ação'].map(k=>String(t[k]??'')));
+      p.hist=dados.historico.map(h=>[h.data,h.ia,h.id,h.evento]);
+      draw();
+      box.querySelector('.tdeclista').innerHTML=dados.decisoes.slice().reverse().map(d=>'<p><b>'+fmt(d.quando||d.data)+'</b> · '+fmt(d.por)+'<br>'+fmt(d.decisao)+'</p>').join('')||'<p>Nenhuma decisão.</p>';
+    }
+    function painel(html){
+      const d=box.querySelector('.tdet');
+      d.innerHTML='<button class="tvoltar" type="button">Fechar ×</button>'+html;
+      d.querySelector('.tvoltar').onclick=()=>d.close();
+      if(!d.open)d.showModal();
+      d.scrollTop=0;return d;
+    }
+        async function carregar() {
       if (carregando) return; carregando = true; msg('Carregando a FILA…');
-      try { dados = await api({ acao: 'listar' }); msg(`${dados.tarefas.length} tarefas na FILA · ${dados.eu.titular ? 'você é o titular (pode decidir)' : 'acesso de leitura e pedidos'}`); lista(); }
+      try { const snapshot=await api({ acao: 'listar' }); if(!ag||!box.firstChild)return; dados=snapshot;msg('FILA · Atualizada às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})); lista(); }
       catch (e) { msg(e.message, true); }
       carregando = false;
-    }
-    function lista() {
-      if (!dados) return;
-      const q = filtro.q.trim().toLowerCase();
-      const ts = dados.tarefas.filter((t) => {
-        const st = t['Status'];
-        if (filtro.st === 'abertas' && fechada(st)) return false;
-        if (filtro.st === 'fechadas' && !fechada(st)) return false;
-        if (filtro.st === 'decisao' && !aguarda(st)) return false;
-        if (filtro.ia && (t['IA responsável'] || '').toUpperCase() !== filtro.ia) return false;
-        return !q || Object.values(t).join(' ').toLowerCase().includes(q);
-      }).reverse();
-      box.querySelector('.tlista').innerHTML = ts.map((t) => `<button type="button" class="tcard${aguarda(t['Status']) ? ' tdecide' : ''}" data-id="${esc(t['ID'])}">
-          <span class="tid">${esc(t['ID'])}</span><span class="tst">${esc(t['Status'])}</span>
-          <span class="tdesc">${esc((t['Descrição da tarefa'] || '').slice(0, 180))}</span>
-          <span class="tmeta">${esc(t['IA responsável'] === 'JARVIS' ? 'SPHERE' : t['IA responsável'])} · ${esc(t['Prioridade'])}${t['Prazo'] && t['Prazo'] !== '—' ? ' · prazo ' + esc(t['Prazo']) : ''}</span></button>`).join('') || '<p>Nenhuma tarefa neste filtro.</p>';
-      box.querySelectorAll('.tcard').forEach((c) => c.addEventListener('click', () => detalhe(c.dataset.id)));
-      box.querySelector('.tdeclista').innerHTML = dados.decisoes.slice().reverse().map((d) => `<p><b>${esc(d.quando || d.data)}</b> · ${esc(d.solicitante)} · ${esc(d.por)}<br>${esc(d.decisao)}<br><small>${esc(d.acao)}</small></p>`).join('') || '<p>Nenhuma decisão.</p>';
-    }
-    function painel(html) {
-      const d = box.querySelector('.tdet'); d.innerHTML = `<div class="tdetin"><button class="btn ghost tvoltar" type="button">Voltar</button>${html}</div>`; d.hidden = false;
-      d.querySelector('.tvoltar').addEventListener('click', () => { d.hidden = true; d.innerHTML = ''; });
-      d.scrollTop = 0; return d;
     }
     function detalhe(id) {
       const t = dados.tarefas.find((x) => x['ID'] === id); if (!t) return;
@@ -194,18 +236,19 @@ async function main() {
       const agente = (t['IA responsável'] || 'JARVIS').trim().split(/\s/)[0];
       const nome = agente === 'JARVIS' ? 'SPHERE' : agente;
       const resumo = ['Descrição da tarefa', 'Status', 'Próxima ação'];
-      const campos = (keys) => keys.filter(k => t[k]).map(k => `<dt>${esc(k)}</dt><dd>${esc(k === 'IA responsável' ? nome : t[k])}</dd>`).join('');
-      const outros = Object.keys(t).filter(k => k !== 'ID' && !resumo.includes(k));
+      const vistos = new Set([id,nome]);
+      const campos = (keys) => keys.filter(k => {const s=label(t[k]).trim();if(!s||s==='—'||vistos.has(s))return false;vistos.add(s);return true}).map(k => `<dt>${esc(k)}</dt><dd>${fmt(t[k])}</dd>`).join('');
+      const outros = ['Prazo','Última atualização','IA solicitante','Evidência','Categoria','Prioridade','Dependências','Resultado','Aprovação humana','Data de conclusão'];
       let resposta = '';
       if (!fechada(status) && !/^decidida\b/i.test(status.trim())) {
         const decisao = aguarda(status);
         if (decisao && !dados.eu.titular) {
           resposta = '<p class="hint">Esta tarefa aguarda a decisão do titular.</p>';
         } else {
-          const rotulo = decisao ? 'Decisão para ' : 'Instrução para ';
+          const rotulo = decisao ? 'Sua decisão' : 'Sua instrução';
           resposta = `<form class="tform" data-f="${decisao ? 'decidir' : 'instrucao'}">
             ${decisao ? '' : '<input type="hidden" name="agente" value="' + esc(agente) + '">'}
-            <label>${rotulo}${esc(nome)}<textarea name="texto" required maxlength="3000" placeholder="${decisao ? 'Informe sua decisão e o que o agente deve fazer.' : 'O que deve ser feito nesta tarefa?'}"></textarea></label>
+            <label>${rotulo}<textarea name="texto" required maxlength="3000" placeholder="${decisao ? 'Informe sua decisão e o que o agente deve fazer.' : 'O que deve ser feito nesta tarefa?'}"></textarea></label>
             <p class="hint">${decisao ? 'Sua decisão vale como ordem. A tarefa passa para “Decidida · aguardando execução”.' : 'A instrução fica registrada nesta tarefa e mantém o status atual.'}</p>
             <button class="btn" type="submit">${decisao ? 'Registrar decisão' : 'Registrar instrução'}</button></form>`;
         }
@@ -213,8 +256,8 @@ async function main() {
       const d = painel(`<h3>${esc(id)} · ${esc(nome)}</h3><dl class="tcampos">${campos(resumo)}</dl>
         ${resposta}
         <dl class="tcampos">${campos(outros)}</dl>
-        <h4>Instruções</h4>${ins.map((i) => `<p><b>${esc(i.data)}</b> · ${esc(i.agente)}<br>${esc(i.instrucao)}</p>`).join('') || '<p class="hint">Nenhuma.</p>'}
-        <h4>Histórico</h4>${hist.map((h) => `<p><b>${esc(h.data)}</b> · ${esc(h.ia)} · ${esc(h.evento)}<br><small>${esc(h.detalhe)}</small></p>`).join('') || '<p class="hint">Nenhum registro.</p>'}`);
+        <details><summary>Instruções e histórico</summary><h4>Instruções</h4>${ins.map((i) => `<p><b>${esc(i.data)}</b> · ${esc(i.agente)}<br>${esc(i.instrucao)}</p>`).join('') || '<p class="hint">Nenhuma.</p>'}
+        <h4>Histórico</h4>${hist.map((h) => `<p><b>${esc(h.data)}</b> · ${esc(h.ia)} · ${esc(h.evento)}<br><small>${esc(h.detalhe)}</small></p>`).join('') || '<p class="hint">Nenhum registro.</p>'}</details>`);
       d.querySelectorAll('form').forEach((f) => enviar(f, () => ({ acao: f.dataset.f, tarefa: id, texto: f.texto.value, agente: f.agente ? f.agente.value : '' }), () => detalhe(id)));
     }
     function formNova() {
@@ -226,7 +269,7 @@ async function main() {
         <button class="btn" type="submit">Criar tarefa</button></form>`);
       const f = d.querySelector('form');
       enviar(f, () => ({ acao: 'nova', descricao: f.descricao.value, responsavel: f.responsavel.value, prioridade: f.prioridade.value, prazo: f.prazo.value, categoria: f.categoria.value }),
-        (r) => { d.hidden = true; filtro.st = 'abertas'; base(); lista(); msg(`Tarefa ${r.id} criada.`); });
+        (r) => { d.close(); agent=''; filtro.st = 'abertas'; base(); lista(); msg(`Tarefa ${r.id} criada.`); });
     }
     // Um rid por formulário: se a conexão cair e a pessoa clicar de novo, o servidor reconhece e não duplica.
     function enviar(f, corpo, depois) {
@@ -243,8 +286,8 @@ async function main() {
     function alertaForm(f, t) { let p = f.querySelector('.err'); if (!p) { p = document.createElement('p'); p.className = 'err'; f.append(p); } p.textContent = t; }
     return {
       abrir() { if (!box.firstChild) base(); if (!dados) carregar(); },
-      fechar() { const d = box.querySelector('.tdet'); if (d) { d.hidden = true; d.innerHTML = ''; } },
-      limpar() { dados = null; box.innerHTML = ''; }
+      fechar() { const d = box.querySelector('.tdet'); if(d){stop();d.close();d.innerHTML='';} },
+      limpar() { clearInterval(timer); timer=null; agent=''; p={rows:[],hist:[]}; dados = null; box.innerHTML = ''; }
     };
   })();
   A.onAuthStateChanged(auth, (u) => { if (!u) { ag = null; T.limpar(); show('v-agencia', false); show('v-agview', false); } });
