@@ -3,10 +3,15 @@
  * - Aba "Tabela de preços": código, produto, categoria, material, descrição, estoque, preço.
  * - Aba "Vendedores": Nome | E-mail | Ativo (Sim/Não) | Status. Quem estiver ativo pode entrar no site;
  *   para quem é novo, o script cria o acesso e manda o e-mail de convite para criar a senha.
+ * - Coluna F "Agência (Sim/Não)": Sim = vê o ícone AGÊNCIA na área do cadeado.
+ * - Aba "CONFIG SITE", linha "Agência: material": link do Drive (pasta ou arquivo .html) ou de outro site.
+ *   Pasta ou arquivo .html: o conteúdo é copiado para o Firestore e abre dentro da área (protegido pelo login).
+ *   Outro link: o botão abre esse endereço. O endereço só fica no Firestore, nunca no código do site.
  * Roda sozinho a cada 10 minutos e quando a planilha muda. Menu: SPHERE > Atualizar área de vendedores.
  */
 const CFG = { projeto: 'sphere-joias-vendedores', apiKey: 'AIzaSyD1NXrxSEyFNpcihy1uZ2NpYU_-T5t6ZvY', site: 'https://spherejoias.com.br/vendedores/' };
 const ABA_TABELA = 'Tabela de preços', ABA_VEND = 'Vendedores', LINHA_TITULOS = 4;
+const ABA_CFG = 'CONFIG SITE', CFG_AGENCIA = 'Agência: material';
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('SPHERE')
@@ -29,14 +34,17 @@ function sincronizar(forcar) {
     const ss = SpreadsheetApp.getActive();
     const v = vendedores_(ss), emails = v.emails;
     const itens = tabela_(ss);
-    const hash = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([v.perfis, itens])));
+    const ag = agencia_(ss, v.agencia);
+    const hash = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([v.perfis, itens, ag])));
     const props = PropertiesService.getScriptProperties();
     if (forcar !== true && props.getProperty('hash') === hash) return;
     const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', "dd/MM/yyyy 'às' HH:mm");
     gravar_('privado/acesso', { emails: emails });
     gravar_('privado/catalogo', { atualizado: agora, itens: itens });
-    v.perfis.forEach(p => gravar_('perfis/' + encodeURIComponent(p.email), { nome: p.nome, codigo: p.codigo }));
+    v.perfis.forEach(p => gravar_('perfis/' + encodeURIComponent(p.email), { nome: p.nome, codigo: p.codigo, agencia: p.agencia ? 'sim' : '' }));
+    gravar_('privado/agencia', { emails: ag.emails, titulo: ag.titulo, html: ag.html, url: ag.url, atualizado: ag.atualizado });
     props.setProperty('hash', hash);
+    if (ag.linha) ss.getSheetByName(ABA_CFG).getRange(ag.linha, 6).setValue(ag.fonte);
   } finally { lock.releaseLock(); }
 }
 
@@ -59,9 +67,10 @@ function vendedores_(ss) {
     sh.setFrozenRows(1); sh.setColumnWidths(1, 4, 220);
   }
   if (!sh.getRange(1, 5).getValue()) sh.getRange(1, 5).setValue('Código do vendedor (link: spherejoias.com.br/?vendedor=CÓDIGO)').setFontWeight('bold');
+  if (!sh.getRange(1, 6).getValue()) sh.getRange(1, 6).setValue('Agência (Sim/Não): vê o ícone AGÊNCIA').setFontWeight('bold');
   const n = sh.getLastRow() - 1;
-  if (n < 1) return { emails: [], perfis: [] };
-  const rows = sh.getRange(2, 1, n, 5).getValues(), ativos = [], perfis = [];
+  if (n < 1) return { emails: [], perfis: [], agencia: [] };
+  const rows = sh.getRange(2, 1, n, 6).getValues(), ativos = [], perfis = [], agencia = [];
   const usados = new Set(rows.map(r => String(r[4]).trim().toUpperCase()).filter(String));
   rows.forEach((r, i) => {
     const nome = String(r[0]).trim(), email = String(r[1]).trim().toLowerCase();
@@ -71,10 +80,43 @@ function vendedores_(ss) {
     if (codigo.length < 2) { codigo = novoCodigo_(nome || email, usados); usados.add(codigo); sh.getRange(i + 2, 5).setValue(codigo); }
     else if (codigo !== String(r[4]).trim()) sh.getRange(i + 2, 5).setValue(codigo);
     if (!ativo) { if (!/^Desativado/.test(r[3])) sh.getRange(i + 2, 4).setValue('Desativado: sem acesso'); return; }
-    ativos.push(email); perfis.push({ email: email, nome: nome, codigo: codigo });
+    const ag = /^s/i.test(String(r[5]).trim());
+    ativos.push(email); perfis.push({ email: email, nome: nome, codigo: codigo, agencia: ag });
+    if (ag) agencia.push(email);
     if (!r[3] || /^(Desativado|Erro)/.test(r[3])) sh.getRange(i + 2, 4).setValue(convidar_(nome, email));
   });
-  return { emails: ativos, perfis: perfis };
+  return { emails: ativos, perfis: perfis, agencia: agencia };
+}
+
+// Material da AGÊNCIA: lê o link da aba CONFIG SITE (coluna B da linha "Agência: material").
+// Pasta do Drive: usa o index.html mais recente dela (ou o .html mais recente). Arquivo .html: usa ele.
+// Outro link: guarda só o endereço. Quem lê: só os e-mails com Agência = Sim (regra do Firestore).
+function agencia_(ss, emails) {
+  const out = { emails: emails, titulo: 'Agência Inteligente de Marketing — Publicação MUSE', html: '', url: '', fonte: '', linha: 0, atualizado: '' };
+  const sh = ss.getSheetByName(ABA_CFG);
+  if (!sh) return out;
+  const vals = sh.getRange(1, 1, sh.getLastRow(), 2).getValues();
+  const i = vals.findIndex(r => String(r[0]).trim() === CFG_AGENCIA);
+  if (i < 0) return out;
+  const link = String(vals[i][1]).trim();
+  out.linha = i + 1; out.fonte = link;
+  if (!link) return out;
+  const id = (link.match(/\/folders\/([\w-]{20,})/) || link.match(/\/d\/([\w-]{20,})/) || link.match(/[?&]id=([\w-]{20,})/) || [])[1];
+  if (!/drive\.google\.com|docs\.google\.com/.test(link) || !id) { out.url = link; return out; }
+  try {
+    let f;
+    if (/\/folders\//.test(link)) {
+      const it = DriveApp.getFolderById(id).getFiles(), htmls = [];
+      while (it.hasNext()) { const x = it.next(); if (/\.html?$/i.test(x.getName()) || x.getMimeType() === 'text/html') htmls.push(x); }
+      htmls.sort((a, b) => (b.getName().toLowerCase() === 'index.html') - (a.getName().toLowerCase() === 'index.html') || b.getLastUpdated() - a.getLastUpdated());
+      f = htmls[0];
+    } else f = DriveApp.getFileById(id);
+    if (f && (/\.html?$/i.test(f.getName()) || f.getMimeType() === 'text/html')) {
+      out.html = f.getBlob().getDataAsString('UTF-8').slice(0, 900000);
+      out.atualizado = Utilities.formatDate(f.getLastUpdated(), 'America/Sao_Paulo', "dd/MM/yyyy 'às' HH:mm");
+    } else out.url = link;
+  } catch (e) { out.url = link; }
+  return out;
 }
 
 // Código do link do vendedor: 4 primeiras letras do nome + 2 dígitos (ex.: CAMI27), sem repetir.

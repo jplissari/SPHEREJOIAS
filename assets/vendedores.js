@@ -62,6 +62,7 @@ async function main() {
       $('v-atual').textContent = d.atualizado ? `Tabela atualizada em ${d.atualizado}.` : '';
       show('v-painel', true); desenha();
       F.getDoc(F.doc(db, 'perfis', u.email.toLowerCase())).then((ps) => {
+        if (ps.exists() && ps.data().agencia) agencia();
         const c = ps.exists() && ps.data().codigo;
         if (!c) return;
         const url = 'https://spherejoias.com.br/?vendedor=' + encodeURIComponent(c);
@@ -74,6 +75,31 @@ async function main() {
       setTimeout(() => A.signOut(auth), 50);
     }
   });
+
+  // AGÊNCIA: só aparece para quem tem Agência = Sim na planilha (o Firestore só entrega o material a esses e-mails).
+  let ag = null;
+  async function agencia() {
+    try {
+      const snap = await F.getDoc(F.doc(db, 'privado', 'agencia'));
+      if (!snap.exists()) return;
+      ag = snap.data();
+      if (!ag.html && !ag.url) return;
+      if (ag.titulo) $('v-agtitulo').textContent = ag.titulo;
+      show('v-agencia', true);
+    } catch (e) { /* sem permissão: o ícone continua escondido */ }
+  }
+  $('v-agencia').addEventListener('click', () => {
+    if (!ag) return;
+    if (!ag.html) { window.open(ag.url, '_blank', 'noopener'); return; }
+    $('v-agnome').textContent = ag.titulo || 'Agência';
+    $('v-agatual').textContent = ag.atualizado ? `Atualizado em ${ag.atualizado}` : '';
+    $('v-agframe').srcdoc = ag.html;
+    show('v-agview', true); document.body.style.overflow = 'hidden';
+  });
+  $('v-agfechar').addEventListener('click', () => {
+    show('v-agview', false); $('v-agframe').srcdoc = ''; document.body.style.overflow = '';
+  });
+  A.onAuthStateChanged(auth, (u) => { if (!u) { ag = null; show('v-agencia', false); show('v-agview', false); } });
 
   function desenha() {
     const q = $('v-busca').value.trim().toLowerCase(), cat = $('v-cat').value, disp = $('v-disp').checked;
