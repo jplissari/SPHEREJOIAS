@@ -428,6 +428,34 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .vagbar span{color:#98a9be;font-size:13px;margin-right:auto}
 .vagbar .btn{color:#edf2fa;border-color:#2a384a}
 .vagview iframe{flex:1;width:100%;border:0;background:#050913}
+.vagview iframe[hidden]{display:none}
+.vagtabs{display:flex;gap:3px;padding:3px;background:#101827;border:1px solid #233145;border-radius:10px}
+.vagtabs button{background:none;border:0;color:#94a7c0;padding:7px 16px;border-radius:7px;font:inherit;cursor:pointer}
+.vagtabs button.on{background:#233147;color:#fff}
+.vtar{flex:1;overflow:auto;position:relative;background:#090d15;color:#edf2fa;padding:18px 4%}
+.vtar[hidden]{display:none}
+.vtar .btn{color:#061a18;background:#72e7d0;border-color:#72e7d0}
+.vtar .btn.ghost{background:none;color:#edf2fa;border-color:#2a384a}
+.vtar select,.vtar input,.vtar textarea{background:#151f2c;border:1px solid #2a384a;border-radius:8px;color:#edf2fa;padding:9px 11px;font:inherit}
+.vtar textarea{width:100%;min-height:110px;margin:6px 0 10px}
+.ttop{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tfiltros{display:flex;gap:8px;flex-wrap:wrap;margin-right:auto}
+.tmsg{color:#98a9be;font-size:13px;margin:12px 0}.tmsg.err,.vtar .err{color:#ff9d8a}
+.tlista{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.tcard{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;text-align:left;background:#101724;border:1px solid #263145;border-radius:12px;padding:14px;color:inherit;font:inherit;cursor:pointer}
+.tcard:hover{border-color:#65e8d0}.tcard.tdecide{border-color:#ffc37b}
+.tid{font:600 13px monospace;color:#6ee7d4}.tst{justify-self:end;font-size:12px;color:#ffc37b;text-align:right}
+.tdesc{grid-column:1/-1;line-height:1.45}.tmeta{grid-column:1/-1;font-size:12px;color:#98a9be}
+.tdec{margin:22px 0;background:none;border:0;padding:0;color:#edf2fa}.tdec summary{cursor:pointer;color:#6ee7d4}.tdec p,.tdetin p{line-height:1.5;border-bottom:1px solid #1d2838;padding-bottom:8px;overflow-wrap:anywhere}
+.tdet{position:absolute;inset:0;background:#090d15;overflow:auto;padding:18px 4%}
+.tdet[hidden]{display:none}
+.tdetin{max-width:860px;margin:0 auto}.tdetin h3{margin:14px 0 8px;font-size:22px}.tdetin h4{margin:22px 0 8px;color:#6ee7d4}
+.tcampos{display:grid;grid-template-columns:180px 1fr;gap:6px 14px;margin:0}.tcampos dt{color:#98a9be;font-size:13px}.tcampos dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tform{background:#101724;border:1px solid #263145;border-radius:12px;padding:14px;margin:16px 0}.tform label{display:block;color:#98a9be;font-size:13px}
+.tform select,.tform input{display:block;width:100%;margin:6px 0 10px}
+.tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.vtar .hint,.vtar small{color:#98a9be}
+@media(max-width:720px){.vagbar{gap:8px;padding:8px 10px}.vagbar span{display:none}.vagtabs{order:3;width:100%}.vagtabs button{flex:1}.tlista{grid-template-columns:1fr}.tgrid{grid-template-columns:1fr 1fr}.tcampos{grid-template-columns:1fr}.tcampos dd{margin-bottom:6px}.tfiltros,.tfiltros>*{width:100%}}
 
 /* Carimbo ESGOTADO (joias com estoque 0 na Tabela de preços) */
 .soldout{position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%) rotate(-14deg);padding:.28em .7em;border:3px double #b3261e;border-radius:4px;color:#b3261e;background:rgba(255,255,255,.82);font:600 clamp(16px,3.4vw,24px)/1 Jost,sans-serif;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;pointer-events:none;box-shadow:0 0 0 2px rgba(255,255,255,.6)}
