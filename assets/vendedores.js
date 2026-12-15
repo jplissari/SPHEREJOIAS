@@ -124,16 +124,12 @@ async function main() {
     $('v-agnome').textContent = 'SPHERE';
     $('v-agatual').textContent = '';
     const bar = $('v-agnome').parentElement;
-    bar.style.cssText='display:grid;grid-template-columns:1fr auto 1fr;gap:6px;padding:10px clamp(6px,2vw,30px)';
-    $('v-agatual').style.display='none';
-    $('v-agfechar').style.cssText='justify-self:end;padding:8px;font-size:13px';
-    $('v-agnome').style.cssText='letter-spacing:1px;font:700 clamp(10px,2vw,17px) system-ui';
-    bar.querySelectorAll('nav button').forEach(b=>b.style.cssText='font:14px system-ui;padding:8px clamp(6px,1.5vw,18px);white-space:nowrap');
-    show('v-agview', true); document.body.style.overflow = 'hidden';
+    bar.classList.add('uni'); // barra única (layout em site.css, inclusive no celular)
+    show('v-agview', true); document.body.style.overflow = 'hidden'; document.body.classList.add('agaberta');
     aba('rede'); frame.srcdoc = preparaRede(ag.html);
   });
   $('v-agfechar').addEventListener('click', () => {
-    show('v-agview', false); frame.srcdoc = ''; document.body.style.overflow = ''; T.fechar();
+    show('v-agview', false); frame.srcdoc = ''; document.body.style.overflow = ''; document.body.classList.remove('agaberta'); T.fechar();
   });
 
   // ---- Tarefas (FILA) ----
@@ -143,7 +139,7 @@ async function main() {
     const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
     const aguarda = (st) => /aguardando (jandrey|decis|aprova)/i.test(st || '');
     const fechada = (st) => /^(concluída|concluida|cancelada|arquivada)/i.test((st || '').trim());
-    const msg = (t, erro) => { const m = box.querySelector('.tmsg'); if (m) { m.textContent = t || ''; m.className = 'tmsg' + (erro ? ' err' : ''); } };
+    const msg = (t, erro) => { const m = box.querySelector('.tmsg'); if (m) { m.textContent = t || ''; m.className = 'tmsg ' + (erro ? 'err' : 'dim'); } };
     async function api(corpo) {
       if (!ag || !ag.api) throw new Error('A aba Tarefas ainda não foi ligada (falta o endereço da API na planilha).');
       const token = await auth.currentUser.getIdToken();
