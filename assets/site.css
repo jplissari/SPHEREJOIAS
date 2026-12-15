@@ -459,3 +459,14 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 @media(max-width:900px){#mainnav .social{margin:12px 0 0;justify-content:center;gap:18px}#mainnav .social a{border-bottom:0;padding:8px}}
 .social svg{flex-shrink:0}
 @media(min-width:901px) and (max-width:1250px){#mainnav .social{display:none}}
+
+.vagencia{display:flex;align-items:center;gap:14px;width:100%;max-width:520px;margin:0 0 18px;padding:16px 18px;border:1px solid var(--teal);background:#0c1420;color:#6ee7d4;cursor:pointer;text-align:left;font:inherit}
+.vagencia:hover{background:#13202f}
+.vagencia b{display:block;letter-spacing:4px;color:#fff;font-size:17px}
+.vagencia small{display:block;color:#a8bad2;font-size:13px;margin-top:2px}
+.vagview{position:fixed;inset:0;z-index:200;background:#050913;display:flex;flex-direction:column}
+.vagview[hidden]{display:none}
+.vagbar{display:flex;align-items:center;gap:14px;padding:10px 16px;background:#0c111c;color:#edf2fa;flex-wrap:wrap}
+.vagbar span{color:#98a9be;font-size:13px;margin-right:auto}
+.vagbar .btn{color:#edf2fa;border-color:#2a384a}
+.vagview iframe{flex:1;width:100%;border:0;background:#050913}

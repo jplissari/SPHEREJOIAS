@@ -5,12 +5,13 @@
 - `firestore.rules`: regras de segurança (só e-mails da lista leem; ninguém grava pelo site).
 - `sync.gs` + `appsscript.json`: script da planilha "Tabela de Preços" (Extensões > Apps Script). Envia a tabela ao Firestore a cada 10 min e quando a planilha muda; a aba "Vendedores" libera acessos e manda o convite para criar a senha.
 - `assets/fb.js`: SDK do Firebase empacotado (npm firebase@13.4.0 + esbuild), para não depender de CDN.
+- AGÊNCIA (15/12): coluna F "Agência (Sim/Não)" da aba Vendedores libera o ícone AGÊNCIA em /vendedores/. O que ele abre vem da linha "Agência: material" da aba CONFIG SITE (pasta ou .html do Drive = conteúdo copiado para `privado/agencia` e mostrado num iframe isolado; outro link = abre o endereço). `privado/agencia` só é lido pelos e-mails com Agência = Sim (regra no `firestore.rules`). O script precisa do escopo `drive.readonly`.
 
 # Loja do site (carrinho, pagamento e Meu pedido)
 
 - `loja.gs`: mesmo projeto Apps Script e mesmo app da Web do `CLIENTES_URL` (rotas `?loja=...`, ligadas em `clientes.gs`).
 - Aba **VENDAS**: cada compra vira uma linha (Pedido, Status, OK pagamento, Código de rastreio, cliente, endereço, itens, valores...).
-  - Pagamento pelo Mercado Pago marca sozinho: Status "Aguardando postagem", OK marcado, e-mail ao cliente e à loja.
+  - Pagamento pelo PagBank marca sozinho: Status "Aguardando postagem", OK marcado, e-mail ao cliente e à loja.
   - Pagamento combinado por fora (Pix direto): marque a caixa **OK pagamento**.
   - Postou: cole o **Código de rastreio**. Status vira "Postado" e o cliente recebe o link.
   - Entregou: mude o Status para **Entregue**. O cliente recebe o e-mail final.
