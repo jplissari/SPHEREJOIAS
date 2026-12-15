@@ -369,7 +369,7 @@ function cfg_() {
   if (sh) sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 2).getValues().forEach(r => { if (r[0]) o[String(r[0]).trim()] = r[1]; });
   return o;
 }
-function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
+function prop_(k) { return String(PropertiesService.getScriptProperties().getProperty(k) || '').trim(); }
 function num_(v) { return typeof v === 'number' ? v : Number(String(v || '').replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}\b)/g, '').replace(',', '.')) || 0; }
 function arred_(v) { return Math.round(Number(v) * 100) / 100; }
 function fmt_(v) { return Number(v || 0).toFixed(2).replace('.', ','); }
