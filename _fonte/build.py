@@ -29,7 +29,7 @@ FIREBASE = {'apiKey': 'AIzaSyD1NXrxSEyFNpcihy1uZ2NpYU_-T5t6ZvY', 'authDomain': '
 # Preços: _fonte/precos.json (copiados da planilha; joia sem preço continua "sob consulta" e fica fora do feed). PRECOS_PUBLICOS = True mostra o preço nas páginas das joias,
 # põe a oferta no JSON-LD e gera o feed do Google Merchant Center (feed/google.xml). False = "sob consulta" e sem feed.
 PRECOS_PUBLICOS = True
-# Loja: carrinho, pagamento pelo Mercado Pago e página "Meu pedido" (backend: _fonte/vendedores/loja.gs, no mesmo
+# Loja: carrinho, pagamento pelo PagBank (Mercado Pago opcional, desligado) e página "Meu pedido" (backend: _fonte/vendedores/loja.gs, no mesmo
 # app da Web do CLIENTES_URL). Precisa de PRECOS_PUBLICOS = True. False = site segue só com orçamento pelo WhatsApp.
 CARRINHO = False
 if os.environ.get('SPHERE_PREVIA_LOJA'):  # prévia local da loja: SPHERE_PREVIA_LOJA=1
@@ -169,7 +169,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
   <div class="fcol"><b>Coleções</b>{''.join(f'<a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a>' for c in C)}</div>
   <div class="fcol"><b>Site</b>{fnav}</div>
   <div class="fcol"><b>Fale com a gente</b><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><a href="{DM}" target="_blank" rel="noopener">Mensagem no Instagram</a><a href="{IG}" target="_blank" rel="noopener">@spherejoias</a>{f'<a href="{PINTEREST}" target="_blank" rel="noopener">Pinterest</a>' if PINTEREST else ''}{f'<a href="{YOUTUBE}" target="_blank" rel="noopener" aria-label="YouTube da SPHERE Joias">YouTube</a>' if YOUTUBE else ''}<a href="mailto:{EMAIL}">{EMAIL}</a>{social_links('social fsocial')}</div>
-  <p class="note">{('Preços em reais. Pagamento pelo Mercado Pago ou PagBank (Pix, cartão ou boleto), frete calculado pelo CEP no carrinho.' if CARRINHO else 'Preços em reais, frete a combinar. Peças sem preço: sob consulta.') if PRECOS_PUBLICOS else 'Preços sob consulta.'} As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias. <a href="{r}trocas/">Trocas e devoluções</a> · {f'<a href="{r}termos/">Termos de compra</a> · <a href="{r}pedido/">Meu pedido</a> · ' if CARRINHO else ''}<a href="{r}privacidade/">Privacidade e descadastro</a></p>
+  <p class="note">{('Preços em reais. Pagamento pelo PagBank (Pix, cartão ou boleto), frete calculado pelo CEP no carrinho.' if CARRINHO else 'Preços em reais, frete a combinar. Peças sem preço: sob consulta.') if PRECOS_PUBLICOS else 'Preços sob consulta.'} As cores das pedras naturais variam de uma peça para outra, e cada joia é única. Os significados das pedras e dos óleos citados são associações tradicionais, não promessas terapêuticas. © 2026 SPHERE Joias. <a href="{r}trocas/">Trocas e devoluções</a> · {f'<a href="{r}termos/">Termos de compra</a> · <a href="{r}pedido/">Meu pedido</a> · ' if CARRINHO else ''}<a href="{r}privacidade/">Privacidade e descadastro</a></p>
 </div></footer>
 <script>window.SPHERE_CLI={json.dumps(CLIENTES_URL)};</script>
 <a class="vendfloat" href="{r}vendedores/" rel="nofollow" aria-label="Área de vendedores" title="Área de vendedores"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9zm3 4a1.5 1.5 0 0 1 .8 2.8V18h-1.6v-1.2A1.5 1.5 0 0 1 12 14z"/></svg></a>
@@ -769,7 +769,7 @@ if CARRINHO:
 <section class="band phead"><div class="wrap">
   <p class="crumbs"><a href="../">Início</a> / Carrinho</p>
   <h1>Seu carrinho</h1>
-  <p class="lead">Confira as joias, calcule o frete pelo CEP e pague com segurança pelo Mercado Pago ou pelo PagBank: Pix, cartão de crédito ou boleto.</p>
+  <p class="lead">Confira as joias, calcule o frete pelo CEP e pague com segurança pelo PagBank: Pix, cartão de crédito ou boleto.</p>
 </div></section>
 <section class="band tight"><div class="wrap orc loja">
   <form id="checkout" novalidate>
@@ -807,11 +807,11 @@ if CARRINHO:
     <fieldset id="c-pagto" hidden><legend>4. Pagamento</legend><div class="fretes" role="radiogroup" aria-label="Forma de pagamento"></div></fieldset>
     <p class="err" id="c-err" role="alert" hidden></p>
     <button class="btn big wide" type="submit" id="c-pagar">Ir para o pagamento</button>
-    <p class="hint">Você será levado ao ambiente seguro do Mercado Pago ou do PagBank. Os dados do cartão não passam pelo nosso site.</p>
+    <p class="hint">Você será levado ao ambiente seguro do PagBank. Os dados do cartão não passam pelo nosso site.</p>
   </form>
   <aside class="resumo"><h2>Resumo</h2>
     <dl class="tot"><dt>Joias</dt><dd id="c-sub">R$ 0,00</dd><dt>Frete</dt><dd id="c-frete">calcule pelo CEP</dd><dt class="big">Total</dt><dd class="big" id="c-total">R$ 0,00</dd></dl>
-    <p class="hint">Pix, cartão de crédito em até 6x ou boleto, pelo Mercado Pago ou pelo PagBank.</p>
+    <p class="hint">Pix, cartão de crédito em até 6x ou boleto, pelo PagBank.</p>
     <p class="hint">Postamos em até 2 dias úteis depois da confirmação do pagamento. Você acompanha tudo em <a href="../pedido/">Meu pedido</a>.</p>
   </aside>
 </div></section>
@@ -848,7 +848,7 @@ if CARRINHO:
   <h2>Preços e disponibilidade</h2>
   <p>Os preços estão em reais e valem para compras pelo site. O valor final, com o frete, aparece no carrinho antes do pagamento. Como trabalhamos com pedras naturais, cada joia é única: cor e desenho podem variar um pouco em relação à foto. Se uma peça esgotar depois do pagamento, avisamos você e oferecemos outra peça ou a devolução integral do valor.</p>
   <h2>Pagamento</h2>
-  <p>O pagamento é feito pelo Mercado Pago ou pelo PagBank, à sua escolha, por Pix, cartão de crédito (em até 6 vezes) ou boleto. O pedido só é confirmado depois que o pagamento é aprovado. Pedidos não pagos em até 3 dias são cancelados automaticamente.</p>
+  <p>O pagamento é feito pelo PagBank, por Pix, cartão de crédito (em até 6 vezes) ou boleto. O pedido só é confirmado depois que o pagamento é aprovado. Pedidos não pagos em até 3 dias são cancelados automaticamente.</p>
   <h2>Envio e prazos</h2>
   <p>Enviamos para todo o Brasil pelos Correios ou outras transportadoras, calculados pelo Melhor Envio. Você escolhe a forma de envio no carrinho e vê o preço e o prazo antes de pagar. Postamos em até 2 dias úteis depois da confirmação do pagamento; o prazo da transportadora começa a contar na postagem. Assim que postarmos, você recebe o código de rastreio por e-mail e pode acompanhar em <a href="../pedido/">Meu pedido</a>.</p>
   <p>Confira o endereço com atenção. Se o pacote voltar por endereço incorreto ou ausência repetida, combinamos um novo envio, com novo frete.</p>
@@ -859,7 +859,7 @@ if CARRINHO:
   <h2>Seus dados</h2>
   <p>Usamos seus dados só para processar o pagamento, entregar e atender o pedido. Veja a <a href="../privacidade/">política de privacidade</a>.</p>
 </div></section>"""
-    urls.append(page('termos/index.html', 'Termos de compra', 'Termos de compra da SPHERE Joias: preços, pagamento pelo Mercado Pago, envio, prazos e acompanhamento do pedido.', termos, None, crumbs=[('Termos de compra', 'termos/')]))
+    urls.append(page('termos/index.html', 'Termos de compra', 'Termos de compra da SPHERE Joias: preços, pagamento pelo PagBank, envio, prazos e acompanhamento do pedido.', termos, None, crumbs=[('Termos de compra', 'termos/')]))
 
 # ---------- ÁREA DE VENDEDORES (privada: login Firebase, dados no Firestore) ----------
 fotos = {p['ref']: p['imgs'][0] for p in PRODUCTS}
@@ -900,7 +900,7 @@ page('vendedores/index.html', 'Área de vendedores', 'Acesso restrito para vende
 # ---------- PRIVACIDADE ----------
 PRIV_LOJA = '''  <h2>Compras pelo site</h2>
   <p>Quando você compra pelo carrinho, guardamos o que é preciso para entregar o pedido e cumprir a lei: nome, e-mail, WhatsApp, CPF (se informado), endereço de entrega, joias compradas, valores, forma de envio, código do vendedor e código de rastreio. A base legal é a execução do contrato de compra e o cumprimento de obrigações legais e fiscais (art. 7º, II e V, da LGPD).</p>
-  <p>Compartilhamos só o necessário com quem participa da venda: o <b>Mercado Pago</b> ou o <b>PagBank</b>, conforme a sua escolha, que processam o pagamento (os dados do seu cartão são digitados no ambiente deles e nunca chegam até nós), e a transportadora escolhida (Correios ou outra, pelo <b>Melhor Envio</b>), que recebe nome, endereço e, quando exigido, CPF para a etiqueta. Os pedidos ficam guardados em planilha do Google com acesso restrito à SPHERE, pelo prazo exigido pela legislação fiscal e de defesa do consumidor (até 5 anos).</p>
+  <p>Compartilhamos só o necessário com quem participa da venda: o <b>PagBank</b>, que processa o pagamento (os dados do seu cartão são digitados no ambiente deles e nunca chegam até nós), e a transportadora escolhida (Correios ou outra, pelo <b>Melhor Envio</b>), que recebe nome, endereço e, quando exigido, CPF para a etiqueta. Os pedidos ficam guardados em planilha do Google com acesso restrito à SPHERE, pelo prazo exigido pela legislação fiscal e de defesa do consumidor (até 5 anos).</p>
   <p>Usamos seu e-mail para avisar cada etapa do pedido (pagamento confirmado, postagem e entrega). Isso não te inscreve em ofertas: para receber ofertas, é preciso marcar a opção no carrinho.</p>
 ''' if CARRINHO else ''
 priv = f'''
