@@ -1,11 +1,12 @@
 /**
- * MONITOR DA FILA — Gestão Integrada das IAs — SPHERE JOIAS  (v3, revisão do CLAUDE 14/12/2026)
+ * MONITOR DA FILA — Gestão Integrada das IAs — SPHERE JOIAS  (v5, revisão do CLAUDE 15/12/2026)
  * Google Apps Script vinculado à planilha FILA (Extensões > Apps Script).
  * Base: código entregue pelo MUSE em 02 — Tecnologia (12/12/2026). Mudanças da v2 em LEIAME.md.
  *
  * Implantação: colar este arquivo e appsscript.json, executar instalarGatilhos() uma vez e autorizar.
  * Roda a cada 5 minutos, 24h/dia, sem onEdit. Nenhuma credencial é armazenada.
- * Sem e-mails (JANDREY, 14/12/2026): alertas e resumo diário vão para o HISTÓRICO da FILA.
+ * Alertas e resumo diário vão para o HISTÓRICO da FILA e, desde a aprovação do JANDREY de 14/12/2026 15:22
+ * (APROVAÇÕES), também por e-mail para CONFIGURAÇÕES › EMAIL_ALERTAS (vazio = sem e-mail).
  */
 
 var CONFIG = {
@@ -16,10 +17,10 @@ var CONFIG = {
   abaConfig: 'CONFIGURAÇÕES',
   siteUrl: 'https://spherejoias.com.br',
   fuso: 'America/Sao_Paulo',
-  horasParalisada: 4,            // tarefa em andamento/bloqueada sem atualização
-  horasSemConsulta: 3,           // IA sem consulta ao Drive dentro da janela 08:00–23:00
+  horasParalisada: 4,            // tarefa em andamento/bloqueada sem atualização (conta só horas da janela 08:00–23:00)
+  horasSemConsulta: 6,           // IA sem consulta dentro da janela 08:00–23:00 (IAs consultam 3x/dia: 8h, 13h, 18h — regra JANDREY 14/12)
   janelaIA: [8, 23],
-  dedupMin: { padrao: 120, ATRASADA: 1440, PARALISADA: 1440, SEM_EVIDENCIA: 1440, SEM_CONSULTA: 240 },
+  dedupMin: { padrao: 120, ATRASADA: 1440, PARALISADA: 1440, SEM_EVIDENCIA: 1440, SEM_CONSULTA: 360, CONFIG: 1440 },
   horaResumoDiario: 8,
   linhaMonitor: 'MONITOR (Apps Script)'
 };
@@ -90,7 +91,7 @@ function avaliar(fila, monit, agora, idsConhecidos, historico) {
     var ultima = t.atualizacao;
     var hist = avancos[t.id.toUpperCase()];
     if (hist && (!ultima || hist > ultima)) ultima = hist;
-    if (emCurso(t.status) && ultima && (agora - ultima) > CONFIG.horasParalisada * 3600000) {
+    if (emCurso(t.status) && ultima && horasNaJanela(ultima, agora) > CONFIG.horasParalisada * 3600000) {
       alertas.push(alerta('PARALISADA', t.id, 'Sem atualização há mais de ' + CONFIG.horasParalisada + 'h (' +
         t.responsavel + ', ' + t.status + ').'));
     }
@@ -144,12 +145,14 @@ function resumoDiario() {
     'Abertas: ' + abertas.length + ' | Concluídas: ' + (fila.length - abertas.length), ''];
   abertas.forEach(function (t) { linhas.push('- [' + t.id + '] ' + t.responsavel + ' — ' + t.status + ' — ' + t.descricao); });
   registrarHistorico(ss, 'MONITOR', '—', 'Resumo diário', linhas.slice(1).join(' ').slice(0, 45000));
+  enviarEmail(ss, '[SPHERE] Resumo diário da FILA', linhas.join('\n'));
 }
 
 /* ---------- utilidades ---------- */
 
 function lerFila(ss) {
   var dados = ss.getSheetByName(CONFIG.abaFila).getDataRange().getValues();
+  var tz = ss.getSpreadsheetTimeZone();
   var cab = dados[0].map(norm);
   function col(n) { return cab.indexOf(n); }
   var ix = { id: col('id'), criacao: col('data e hora de criação'), resp: col('ia responsável'),
@@ -159,9 +162,9 @@ function lerFila(ss) {
   for (var i = 1; i < dados.length; i++) {
     var r = dados[i];
     if (!r[ix.id]) continue;
-    out.push({ id: String(r[ix.id]).trim(), criacao: parseData(r[ix.criacao]), responsavel: String(r[ix.resp] || ''),
+    out.push({ id: String(r[ix.id]).trim(), criacao: parseData(r[ix.criacao], tz), responsavel: String(r[ix.resp] || ''),
       descricao: String(r[ix.desc] || '').slice(0, 200), status: String(r[ix.status] || ''),
-      prazo: parseData(r[ix.prazo]), atualizacao: parseData(r[ix.atual]),
+      prazo: parseData(r[ix.prazo], tz), atualizacao: parseData(r[ix.atual], tz),
       evidencia: ix.evid >= 0 ? String(r[ix.evid] || '') : '' });
   }
   return out;
@@ -170,16 +173,18 @@ function lerFila(ss) {
 function lerHistorico(ss) {
   var sh = ss.getSheetByName(CONFIG.abaHistorico);
   if (!sh) return [];
+  var tz = ss.getSpreadsheetTimeZone();
   return sh.getDataRange().getValues().slice(1).map(function (r) {
-    return { data: parseData(r[0]), ia: String(r[1] || ''), id: String(r[2] || ''), evento: String(r[3] || '') };
+    return { data: parseData(r[0], tz), ia: String(r[1] || ''), id: String(r[2] || ''), evento: String(r[3] || '') };
   });
 }
 
 function lerMonitoramento(ss) {
   var sh = ss.getSheetByName(CONFIG.abaMonitoramento);
   if (!sh) return [];
+  var tz = ss.getSpreadsheetTimeZone();
   return sh.getDataRange().getValues().slice(1).map(function (r) {
-    return { ia: String(r[0] || '').trim(), comunicacao: parseData(r[1]), consulta: parseData(r[2]) };
+    return { ia: String(r[0] || '').trim(), comunicacao: parseData(r[1], tz), consulta: parseData(r[2], tz) };
   });
 }
 
@@ -197,13 +202,48 @@ function batimento(ss, agora, nAlertas) {
   }
 }
 
-function parseData(v) {
+/**
+ * Lê uma data da planilha como hora de Brasília.
+ * - Texto "dd/MM/aaaa HH:mm": hora de Brasília. Texto só com a data ("15/12/2026"): fim do dia, 23:59 de Brasília.
+ * - Data nativa (célula formatada como data): o Sheets entrega um Date no fuso da PLANILHA (hoje America/Los_Angeles),
+ *   não no de Brasília. A v4 usava esse Date direto, e um prazo "15/12/2026" virava 15/12 00:00 de Los Angeles
+ *   = 05:00 de Brasília (alerta ATRASADA às 05:02, apontado pelo JARVIS em 15/12 08:00). Agora o valor é lido como
+ *   aparece na célula (dia/mês/ano e hora no fuso da planilha) e tratado como hora de Brasília; meia-noite = só data = 23:59.
+ */
+function parseData(v, fusoPlanilha) {
   if (!v) return null;
-  if (Object.prototype.toString.call(v) === '[object Date]') return v;
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    if (isNaN(v.getTime())) return null;
+    v = textoNoFuso(v, fusoPlanilha || CONFIG.fuso);
+    v = v.replace(/ 00:00$/, '');
+  }
   var m = String(v).match(/(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
   if (!m) return null;
-  // Datas da planilha estão em America/Sao_Paulo (UTC-3, sem horário de verão desde 2019).
+  // Brasília = UTC-3, sem horário de verão desde 2019.
   return new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 23) + 3, +(m[5] || 59)));
+}
+
+/** "dd/MM/yyyy HH:mm" de um Date no fuso dado (Apps Script: Utilities; Node/testes: Intl). */
+function textoNoFuso(d, fuso) {
+  if (typeof Utilities !== 'undefined') return Utilities.formatDate(d, fuso, 'dd/MM/yyyy HH:mm');
+  var p = {};
+  new Intl.DateTimeFormat('en-GB', { timeZone: fuso, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).forEach(function (x) { p[x.type] = x.value; });
+  return p.day + '/' + p.month + '/' + p.year + ' ' + p.hour + ':' + p.minute;
+}
+
+/** Milissegundos entre "de" e "ate" que caem dentro da janela de trabalho das IAs (08:00–23:00 de Brasília).
+ *  A madrugada não conta para PARALISADA (pedido do JARVIS 15/12 08:00: avisos de 02:07 e 04:02 indevidos). */
+function horasNaJanela(de, ate) {
+  var H = 3600000, total = 0;
+  var ini = de.getTime() - 3 * H, fim = ate.getTime() - 3 * H;   // relógio de Brasília em "UTC"
+  if (fim <= ini) return 0;
+  var dia = Math.floor(ini / (24 * H)) * 24 * H;
+  for (; dia < fim; dia += 24 * H) {
+    var a = Math.max(ini, dia + CONFIG.janelaIA[0] * H), b = Math.min(fim, dia + CONFIG.janelaIA[1] * H);
+    if (b > a) total += b - a;
+  }
+  return total;
 }
 
 function horaLocal(d) { return (d.getUTCHours() + 21) % 24; }
@@ -221,8 +261,34 @@ function enviarAlertas(ss, alertas) {
     props.setProperty(chave, String(agora));
     return true;
   });
-  // Sem e-mails (escolha do JANDREY, 14/12/2026): alertas ficam só no HISTÓRICO da FILA.
+  if (!novos.length) return;
   novos.forEach(function (a) { registrarHistorico(ss, 'MONITOR', a.id, 'Alerta ' + a.tipo, a.mensagem); });
+  // Um único e-mail por execução com todos os alertas novos (aprovação do JANDREY 14/12/2026 15:22).
+  enviarEmail(ss, assuntoAlertas(novos), textoAlertas(novos));
+}
+
+function assuntoAlertas(novos) { return '[SPHERE] Alertas da FILA (' + novos.length + ')'; }
+
+function textoAlertas(novos) {
+  return novos.map(function (a) { return '[' + a.tipo + '] ' + (a.id ? a.id + ' — ' : '') + a.mensagem; }).join('\n');
+}
+
+/** Envia e-mail para EMAIL_ALERTAS. Sem endereço: não envia (o HISTÓRICO segue com tudo).
+ *  Falha de envio (cota, permissão): registra na aba ERROS no máximo 1x/dia e não interrompe o monitor. */
+function enviarEmail(ss, assunto, corpo) {
+  var email = lerConfig(ss, 'EMAIL_ALERTAS');
+  if (!email) return false;
+  try {
+    MailApp.sendEmail(email, assunto, corpo + '\n\nPlanilha: ' + ss.getUrl());
+    return true;
+  } catch (e) {
+    var props = PropertiesService.getScriptProperties();
+    if (Date.now() - +(props.getProperty('erro_email') || 0) > CONFIG.dedupMin.CONFIG * 60000) {
+      props.setProperty('erro_email', String(Date.now()));
+      registrarErro('MONITOR', '', 'Falha ao enviar e-mail de alerta: ' + e.message);
+    }
+    return false;
+  }
 }
 
 function lerConfig(ss, chave) {
@@ -247,4 +313,4 @@ function registrarErro(origem, id, mensagem) {
 
 function formatar(d) { return Utilities.formatDate(d, CONFIG.fuso, 'dd/MM/yyyy HH:mm'); }
 
-if (typeof module !== 'undefined') module.exports = { avaliar: avaliar, parseData: parseData, idsDaCelula: idsDaCelula, ultimosAvancos: ultimosAvancos, CONFIG: CONFIG };
+if (typeof module !== 'undefined') module.exports = { avaliar: avaliar, parseData: parseData, horasNaJanela: horasNaJanela, idsDaCelula: idsDaCelula, ultimosAvancos: ultimosAvancos, textoAlertas: textoAlertas, assuntoAlertas: assuntoAlertas, CONFIG: CONFIG };
