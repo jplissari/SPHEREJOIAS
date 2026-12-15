@@ -165,6 +165,7 @@ a{color:var(--deep)}
 .pgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);margin-top:18px;align-items:start}
 .gmain{aspect-ratio:1;border:1px solid var(--line);background:#fff;overflow:hidden}
 .gmain img{width:100%;height:100%;object-fit:cover}
+.gmain{position:relative}
 .gthumbs{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .gthumbs button{padding:0;width:76px;height:76px;border:1px solid var(--line);background:#fff;cursor:pointer;opacity:.7}
 .gthumbs button[aria-pressed=true]{outline:2px solid var(--teal);border-color:var(--teal);opacity:1}
@@ -455,3 +456,8 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .vtar .hint,.vtar small{color:#98a9be}
 @media(max-width:720px){.vagbar{gap:8px;padding:8px 10px}.vagbar span{display:none}.vagtabs{order:3;width:100%}.vagtabs button{flex:1}.tlista{grid-template-columns:1fr}.tgrid{grid-template-columns:1fr 1fr}.tcampos{grid-template-columns:1fr}.tcampos dd{margin-bottom:6px}.tfiltros,.tfiltros>*{width:100%}}
+
+/* Carimbo ESGOTADO (joias com estoque 0 na Tabela de preços) */
+.soldout{position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%) rotate(-14deg);padding:.28em .7em;border:3px double #b3261e;border-radius:4px;color:#b3261e;background:rgba(255,255,255,.82);font:600 clamp(16px,3.4vw,24px)/1 Jost,sans-serif;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;pointer-events:none;box-shadow:0 0 0 2px rgba(255,255,255,.6)}
+.gmain .soldout{font-size:clamp(24px,5vw,38px);border-width:5px}
+.card.out .ph img,.gmain.out img{filter:grayscale(.55);opacity:.82}

@@ -64,6 +64,7 @@ for p in PRODUCTS:
         p['stock'] = x.get('estoque')
 def brl(v):
     return 'R$ ' + f'{v:,.2f}'.replace(',', 'X').replace('.', ',').replace('X', '.')
+SOLDOUT = '<span class="soldout" aria-hidden="true">Esgotado</span>'  # carimbo sobre a foto das joias com estoque 0
 def in_stock(p):
     return p.get('stock') is None or p['stock'] > 0
 BYREF = {p['ref']: p for p in PRODUCTS}
@@ -206,8 +207,8 @@ def img(r, name, alt, cls='', lazy=True, sizes=None):
 
 def card(p, r, lazy=True):
     c = p['cat']
-    return (f'<a class="card" href="{r}joia/{p["slug"]}/" data-cat="{c["id"]}" data-q="{e((p["ref"]+" "+p["name"]+" "+p["mat"]+" "+p["desc"]+" "+c["name"]).lower())}">'
-            f'<span class="ph">{img(r, p["imgs"][0], p["name"], lazy=lazy)}{img(r, p["imgs"][1], "", "alt", True) if len(p["imgs"]) > 1 else ""}<span class="ref">{p["ref"]}</span></span>'
+    return (f'<a class="card{"" if in_stock(p) else " out"}" href="{r}joia/{p["slug"]}/" data-cat="{c["id"]}" data-q="{e((p["ref"]+" "+p["name"]+" "+p["mat"]+" "+p["desc"]+" "+c["name"]).lower())}">'
+            f'<span class="ph">{img(r, p["imgs"][0], p["name"], lazy=lazy)}{img(r, p["imgs"][1], "", "alt", True) if len(p["imgs"]) > 1 else ""}<span class="ref">{p["ref"]}</span>{SOLDOUT if not in_stock(p) else ""}</span>'
             f'<span class="ct">{e(c["name"])}</span><h3>{e(p["name"])}</h3><span class="mat">{e(p["mat"])}</span></a>')
 
 def cat_articles(c):
@@ -537,7 +538,7 @@ for p in PRODUCTS:
 <section class="band prod"><div class="wrap">
   <p class="crumbs"><a href="{r}">Início</a> / <a href="{r}catalogo/">Catálogo</a> / <a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a> / {e(p["name"])}</p>
   <div class="pgrid">
-    <div class="gallery"><div class="gmain">{img(r, p["imgs"][0], p["name"], lazy=False)}</div><div class="gthumbs">{thumbs}</div></div>
+    <div class="gallery"><div class="gmain{"" if in_stock(p) else " out"}">{img(r, p["imgs"][0], p["name"], lazy=False)}{"" if in_stock(p) else SOLDOUT}</div><div class="gthumbs">{thumbs}</div></div>
     <div class="pinfo">
       <span class="ref">{p["ref"]}</span>
       <h1>{e(p["name"])}</h1>
