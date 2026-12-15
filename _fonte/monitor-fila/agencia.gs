@@ -21,7 +21,7 @@ var AG = {
   abaAprovacoes: 'APROVAÇÕES',
   agentes: ['JARVIS', 'CLAUDE', 'MUSE'],
   prioridades: ['Alta', 'Média', 'Baixa'],
-  statusDecidida: 'Decidida · aguardando execução',
+  statusDecidida: 'Aguardando implementação da instrução',
   maxTexto: 3000,
   maxHistorico: 800
 };
@@ -119,7 +119,7 @@ function agInstrucao(ss, quem, req, agora, rid) {
 
 /**
  * Decisão do titular numa tarefa "Aguardando decisão": grava a ordem LITERAL em APROVAÇÕES e no HISTÓRICO
- * e muda o status para "Decidida · aguardando execução". Nunca marca como concluída.
+ * e muda o status para "Aguardando implementação da instrução". Nunca marca como concluída.
  */
 function agDecidir(ss, quem, req, agora) {
   if (!quem.titular) return { ok: false, erro: 'Só o titular pode decidir.', negado: true };
