@@ -137,8 +137,8 @@ async function main() {
     
     let dados = null, carregando = false, filtro = { st: '', ia: '', q: '' };
     const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
-    const emImplementacao = 'Aguardando implementação da instrução';
-    const statusVisivel = st => /^decidida\s*·\s*aguardando execução$/i.test(String(st || '').trim()) ? emImplementacao : st;
+    const emImplementacao = 'Orientação Adicionada / aguardando execução';
+    const statusVisivel = st => /^(decidida\s*·\s*aguardando execução|aguardando implementação da instrução)$/i.test(String(st || '').trim()) ? emImplementacao : st;
     const aguarda = (st) => /aguardando (jandrey|decis|aprova)/i.test(st || '');
     const fechada = (st) => /^(concluída|concluida|cancelada|arquivada)/i.test((st || '').trim());
     const msg = (t, erro) => { const m = box.querySelector('.tmsg'); if (m) { m.textContent = t || ''; m.className = 'tmsg ' + (erro ? 'err' : 'dim'); } };
@@ -232,7 +232,7 @@ el('list').innerHTML=p.rows.map((r,i)=>({r,i})).filter(({r})=>(!agent||r[3]===ag
     function respostaHTML(id,status,agente){
       if(status.trim()===emImplementacao||fechada(status)||/^decidida\b/i.test(status.trim()))return '';
       const pendente=aguarda(status), decide=pendente&&dados.eu.titular;
-      const aviso=decide?'Sua instrução vale como ordem. A tarefa ficará aguardando implementação da instrução.':pendente?'Este acesso permite enviar instruções. A decisão continua pendente até a confirmação do titular.':'A instrução será registrada nesta tarefa.';
+      const aviso=decide?'Sua instrução vale como ordem. A tarefa ficará como Orientação Adicionada / aguardando execução.':pendente?'Este acesso permite enviar instruções. A decisão continua pendente até a confirmação do titular.':'A instrução será registrada nesta tarefa.';
       return `<form class="tform resposta" data-f="${decide?'decidir':'instrucao'}" data-task="${esc(id)}">
         ${decide?'':'<p class="hint">'+aviso+'</p>'}
         <textarea aria-label="${decide?'Decisão':'Instrução'} para ${esc(id)}" name="texto" minlength="3" maxlength="3000" required placeholder="${decide?'Informe sua decisão e o que o agente deve fazer.':'O que deve ser feito nesta tarefa?'}"></textarea>

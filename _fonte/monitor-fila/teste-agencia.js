@@ -66,13 +66,26 @@ assert(!r.ok && r.negado);
 r = run(titular, { acao: 'decidir', rid: 'd2', tarefa: 'SPH-020', texto: 'ok' });
 assert(!r.ok && /não está aguardando/.test(r.erro));
 r = run(titular, { acao: 'decidir', rid: 'd3', tarefa: 'SPH-012', texto: 'Pode tirar o RL02 da roda.' });
-assert(r.ok && r.status === 'Decidida · aguardando execução');
+assert(r.ok && r.status === 'Orientação Adicionada / aguardando execução');
 const l12 = abas.FILA.v[2];
-assert.strictEqual(l12[8], 'Decidida · aguardando execução'); assert.strictEqual(l12[16], '');
+assert.strictEqual(l12[8], 'Orientação Adicionada / aguardando execução'); assert.strictEqual(l12[16], '');
 assert.strictEqual(JSON.stringify(abas['APROVAÇÕES'].v[1].slice(4, 6)), JSON.stringify(['Pode tirar o RL02 da roda.', 'JANDREY']));
 assert(abas['HISTÓRICO'].v.some((h) => h[2] === 'SPH-012' && h[4] === 'Pode tirar o RL02 da roda.'));
 assert.strictEqual(run(titular, { acao: 'decidir', rid: 'd3', tarefa: 'SPH-012', texto: 'Pode tirar o RL02 da roda.' }).repetido, true);
 assert.strictEqual(abas['APROVAÇÕES'].v.length, 2);
+
+// 6b) Segunda titular (SPH-024): mesmo poder; os registros levam o nome dela
+const camila = { email: 'camila@exemplo.com', titular: true, nome: 'CAMILA TESTE' };
+abas.FILA.v[3][8] = 'Aguardando decisão';
+r = run(camila, { acao: 'decidir', rid: 'd4', tarefa: 'SPH-022', texto: 'Manter o login Apple.' });
+assert(r.ok && r.status === 'Orientação Adicionada / aguardando execução');
+assert.strictEqual(abas.FILA.v[3][8], 'Orientação Adicionada / aguardando execução');
+assert(/^CAMILA TESTE /.test(abas.FILA.v[3][15]));
+assert.strictEqual(abas['APROVAÇÕES'].v[2][5], 'CAMILA TESTE');
+assert(abas['HISTÓRICO'].v.some((h) => h[1] === 'CAMILA TESTE' && h[2] === 'SPH-022'));
+// lista de titulares em CONFIGURAÇÕES: "Nome <email>; email"
+assert.strictEqual(JSON.stringify(ctx.agLerTitulares_('Camila Kleemann <CK@exemplo.com>; Camila Spinicci <cs@exemplo.com>\nso@exemplo.com')),
+  JSON.stringify([{ email: 'ck@exemplo.com', nome: 'CAMILA KLEEMANN' }, { email: 'cs@exemplo.com', nome: 'CAMILA SPINICCI' }, { email: 'so@exemplo.com', nome: 'SO@EXEMPLO.COM' }]));
 
 // 7) Pedido sem rid ou ação estranha
 assert.strictEqual(run(vendedor, { acao: 'nova', descricao: 'abcdef' }).ok, false);

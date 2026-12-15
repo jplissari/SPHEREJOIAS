@@ -10,7 +10,8 @@
  *     (accounts:lookup) e devolve o e-mail; e-mail não verificado = negado.
  *  2. Com esse mesmo token o script lê privado/agencia no Firestore: a regra do Firestore só deixa ler quem
  *     tem Agência = Sim na aba Vendedores. Sem isso = negado. Resultado guardado 5 min por e-mail.
- *  3. Decisões ("Aguardando decisão") só pelo titular: dono deste script ou e-mails em CONFIGURAÇÕES › TITULAR_EMAIL.
+ *  3. Decisões ("Aguardando decisão") só pelos titulares: dono deste script (JANDREY) ou os listados em CONFIGURAÇÕES › TITULAR_EMAIL,
+ *     separados por ";" ou quebra de linha, no formato "Nome <email>" (ou só o e-mail). Os registros levam o nome de quem decidiu.
  * Nenhuma credencial fica no site nem na planilha. Reenvio da mesma ação (mesmo rid) não duplica registros.
  */
 
@@ -21,7 +22,7 @@ var AG = {
   abaAprovacoes: 'APROVAÇÕES',
   agentes: ['JARVIS', 'CLAUDE', 'MUSE'],
   prioridades: ['Alta', 'Média', 'Baixa'],
-  statusDecidida: 'Aguardando implementação da instrução',
+  statusDecidida: 'Orientação Adicionada / aguardando execução',
   maxTexto: 3000,
   maxHistorico: 800
 };
@@ -96,7 +97,7 @@ function agNova(ss, quem, req, agora) {
     'prioridade': prio, 'categoria': cat, 'descrição da tarefa': desc, 'dependências': '—', 'status': 'Novo',
     'prazo': prazo, 'última atualização': quando,
     'próxima ação': resp === 'JARVIS' ? 'JARVIS encaminhar à IA responsável (pedido pela Agência no site).' : resp + ' iniciar a tarefa.',
-    'aprovação humana': quem.titular ? 'Pedido do JANDREY pela Agência (' + quando + ')' : ''
+    'aprovação humana': quem.titular ? 'Pedido de ' + agNome_(quem) + ' pela Agência (' + quando + ')' : ''
   };
   sh.appendRow(cab.map(function (c) { return campos[c] !== undefined ? campos[c] : ''; }));
   registrarHistorico(ss, solicitante, id, 'Tarefa criada pela Agência (site)', resp + ' · ' + prio + (prazo ? ' · prazo ' + prazo : '') + ' — ' + desc.slice(0, 400));
@@ -119,7 +120,7 @@ function agInstrucao(ss, quem, req, agora, rid) {
 
 /**
  * Decisão do titular numa tarefa "Aguardando decisão": grava a ordem LITERAL em APROVAÇÕES e no HISTÓRICO
- * e muda o status para "Aguardando implementação da instrução". Nunca marca como concluída.
+ * e muda o status para "Orientação Adicionada / aguardando execução". Nunca marca como concluída.
  */
 function agDecidir(ss, quem, req, agora) {
   if (!quem.titular) return { ok: false, erro: 'Só o titular pode decidir.', negado: true };
@@ -133,10 +134,10 @@ function agDecidir(ss, quem, req, agora) {
   function por(nome, valor) { var c = cab.indexOf(nome); if (c >= 0) sh.getRange(tarefa.linha, c + 1).setValue(valor); }
   por('status', AG.statusDecidida);
   por('última atualização', quando);
-  por('aprovação humana', 'JANDREY ' + quando + ' (Agência): ' + texto.slice(0, 300));
+  por('aprovação humana', agNome_(quem) + ' ' + quando + ' (Agência): ' + texto.slice(0, 300));
   var ap = ss.getSheetByName(AG.abaAprovacoes);
-  if (ap) ap.appendRow([quando, tarefa.resp + ' / ' + tarefa.id, tarefa.desc.slice(0, 300), 'Decisão registrada pela Agência no site', texto, 'JANDREY', quando]);
-  registrarHistorico(ss, 'JANDREY', tarefa.id, 'Decisão do JANDREY (Agência) · ' + AG.statusDecidida, texto);
+  if (ap) ap.appendRow([quando, tarefa.resp + ' / ' + tarefa.id, tarefa.desc.slice(0, 300), 'Decisão registrada pela Agência no site', texto, agNome_(quem), quando]);
+  registrarHistorico(ss, agNome_(quem), tarefa.id, 'Decisão de ' + agNome_(quem) + ' (Agência) · ' + AG.statusDecidida, texto);
   return { ok: true, id: tarefa.id, status: AG.statusDecidida };
 }
 
@@ -160,14 +161,25 @@ function agAutenticar_(token) {
     if (f.getResponseCode() !== 200) return { ok: false, erro: 'Este acesso não tem a Agência liberada.' };
     cache.put(chave, '1', 300);
   }
-  return { ok: true, email: email, titular: agTitulares_().indexOf(email) >= 0 };
+  var t = agTitulares_()[email];
+  return { ok: true, email: email, titular: !!t, nome: t || '' };
 }
 
+/** Mapa e-mail -> nome dos titulares: o dono do script (JANDREY) + CONFIGURAÇÕES › TITULAR_EMAIL ("Nome <email>" ou "email"). */
 function agTitulares_() {
-  var lista = [];
-  try { lista.push(String(Session.getEffectiveUser().getEmail() || '').toLowerCase()); } catch (e) { /* sem e-mail do dono */ }
-  lerConfig(SpreadsheetApp.getActiveSpreadsheet(), 'TITULAR_EMAIL').split(/[,;\s]+/).forEach(function (x) { if (x) lista.push(x.toLowerCase()); });
-  return lista.filter(Boolean);
+  var mapa = {};
+  try { var dono = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); if (dono) mapa[dono] = 'JANDREY'; } catch (e) { /* sem e-mail do dono */ }
+  agLerTitulares_(lerConfig(SpreadsheetApp.getActiveSpreadsheet(), 'TITULAR_EMAIL')).forEach(function (t) { if (!mapa[t.email]) mapa[t.email] = t.nome; });
+  return mapa;
+}
+
+function agLerTitulares_(txt) {
+  return String(txt || '').split(/[;\n]+/).map(function (parte) {
+    var m = parte.match(/[^\s<>,;]+@[^\s<>,;]+/);
+    if (!m) return null;
+    var email = m[0].toLowerCase(), nome = parte.replace(m[0], '').replace(/[<>()]/g, '').trim();
+    return { email: email, nome: (nome || email).toUpperCase() };
+  }).filter(Boolean);
 }
 
 /* ---------- utilidades ---------- */
@@ -200,7 +212,8 @@ function agIdTarefa_(ss, id) {
   return null;
 }
 
-function agSolicitante_(quem) { return quem.titular ? 'JANDREY (direção)' : 'AGÊNCIA (' + quem.email + ')'; }
+function agNome_(quem) { return quem.nome || 'JANDREY'; }
+function agSolicitante_(quem) { return quem.titular ? agNome_(quem) + ' (direção)' : 'AGÊNCIA (' + quem.email + ')'; }
 
 /** Texto livre: sem fórmulas (não começa com = + - @) e com tamanho limitado. */
 function agTxt_(s) {
@@ -218,4 +231,4 @@ function agPrazo_(p) {
 
 function agJson_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-if (typeof module !== 'undefined') module.exports = { agExecutar: agExecutar, agAguardaDecisao: agAguardaDecisao, AG: AG };
+if (typeof module !== 'undefined') module.exports = { agExecutar: agExecutar, agAguardaDecisao: agAguardaDecisao, agLerTitulares_: agLerTitulares_, AG: AG };
