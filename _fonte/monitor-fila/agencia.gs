@@ -115,6 +115,8 @@ function agInstrucao(ss, quem, req, agora, rid) {
   var ja = sh.getDataRange().getValues().some(function (r) { return String(r[4]) === rid; });
   if (!ja) sh.appendRow([formatar(agora), tarefa.id, agente, texto, rid]);
   registrarHistorico(ss, agSolicitante_(quem), tarefa.id, 'Instrução para ' + agente + ' (Agência)', texto.slice(0, 500));
+  // Orientação de um titular numa tarefa que aguarda decisão vale como decisão (status muda e sai de Decisões pendentes).
+  if (!ja && quem.titular && agAguardaDecisao(tarefa.status)) return agDecidir(ss, quem, { tarefa: tarefa.id, texto: texto }, agora);
   return { ok: true, id: tarefa.id };
 }
 

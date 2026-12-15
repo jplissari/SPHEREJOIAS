@@ -83,6 +83,16 @@ assert.strictEqual(abas.FILA.v[3][8], 'Orientação Adicionada / aguardando exec
 assert(/^CAMILA TESTE /.test(abas.FILA.v[3][15]));
 assert.strictEqual(abas['APROVAÇÕES'].v[2][5], 'CAMILA TESTE');
 assert(abas['HISTÓRICO'].v.some((h) => h[1] === 'CAMILA TESTE' && h[2] === 'SPH-022'));
+// 6c) Instrução de titular numa tarefa que aguarda decisão vale como decisão
+abas.FILA.v[1][8] = 'Base registrada — aguardando JANDREY';
+r = run(camila, { acao: 'instrucao', rid: 'i9', tarefa: 'SPH-020', texto: 'Manter decisão' });
+assert(r.ok && r.status === 'Orientação Adicionada / aguardando execução');
+assert.strictEqual(abas.FILA.v[1][8], 'Orientação Adicionada / aguardando execução');
+assert.strictEqual(abas['APROVAÇÕES'].v[3][4], 'Manter decisão');
+// instrução de não titular não muda o status
+abas.FILA.v[1][8] = 'Aguardando decisão';
+run(vendedor, { acao: 'instrucao', rid: 'i10', tarefa: 'SPH-020', texto: 'Sugestão' });
+assert.strictEqual(abas.FILA.v[1][8], 'Aguardando decisão');
 // lista de titulares em CONFIGURAÇÕES: "Nome <email>; email"
 assert.strictEqual(JSON.stringify(ctx.agLerTitulares_('Camila Kleemann <CK@exemplo.com>; Camila Spinicci <cs@exemplo.com>\nso@exemplo.com')),
   JSON.stringify([{ email: 'ck@exemplo.com', nome: 'CAMILA KLEEMANN' }, { email: 'cs@exemplo.com', nome: 'CAMILA SPINICCI' }, { email: 'so@exemplo.com', nome: 'SO@EXEMPLO.COM' }]));
