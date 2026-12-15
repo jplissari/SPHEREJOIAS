@@ -7,11 +7,13 @@
  * - Aba "CONFIG SITE", linha "Agência: material": link do Drive (pasta ou arquivo .html) ou de outro site.
  *   Pasta ou arquivo .html: o conteúdo é copiado para o Firestore e abre dentro da área (protegido pelo login).
  *   Outro link: o botão abre esse endereço. O endereço só fica no Firestore, nunca no código do site.
+ * - Linha "Agência: tarefas (API)": endereço do app da Web da FILA (_fonte/monitor-fila/agencia.gs). Liga a aba
+ *   Tarefas da Agência. Também só vai para o Firestore (privado/agencia), lido apenas por quem tem Agência = Sim.
  * Roda sozinho a cada 10 minutos e quando a planilha muda. Menu: SPHERE > Atualizar área de vendedores.
  */
 const CFG = { projeto: 'sphere-joias-vendedores', apiKey: 'AIzaSyD1NXrxSEyFNpcihy1uZ2NpYU_-T5t6ZvY', site: 'https://spherejoias.com.br/vendedores/' };
 const ABA_TABELA = 'Tabela de preços', ABA_VEND = 'Vendedores', LINHA_TITULOS = 4;
-const ABA_CFG = 'CONFIG SITE', CFG_AGENCIA = 'Agência: material';
+const ABA_CFG = 'CONFIG SITE', CFG_AGENCIA = 'Agência: material', CFG_AGAPI = 'Agência: tarefas (API)';
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('SPHERE')
@@ -42,7 +44,7 @@ function sincronizar(forcar) {
     gravar_('privado/acesso', { emails: emails });
     gravar_('privado/catalogo', { atualizado: agora, itens: itens });
     v.perfis.forEach(p => gravar_('perfis/' + encodeURIComponent(p.email), { nome: p.nome, codigo: p.codigo, agencia: p.agencia ? 'sim' : '' }));
-    gravar_('privado/agencia', { emails: ag.emails, titulo: ag.titulo, html: ag.html, url: ag.url, atualizado: ag.atualizado });
+    gravar_('privado/agencia', { emails: ag.emails, titulo: ag.titulo, html: ag.html, url: ag.url, api: ag.api, atualizado: ag.atualizado });
     props.setProperty('hash', hash);
     if (ag.linha) ss.getSheetByName(ABA_CFG).getRange(ag.linha, 6).setValue(ag.fonte);
   } finally { lock.releaseLock(); }
@@ -92,10 +94,13 @@ function vendedores_(ss) {
 // Pasta do Drive: usa o index.html mais recente dela (ou o .html mais recente). Arquivo .html: usa ele.
 // Outro link: guarda só o endereço. Quem lê: só os e-mails com Agência = Sim (regra do Firestore).
 function agencia_(ss, emails) {
-  const out = { emails: emails, titulo: 'Agência Inteligente de Marketing — Publicação MUSE', html: '', url: '', fonte: '', linha: 0, atualizado: '' };
+  const out = { emails: emails, titulo: 'Agência Inteligente de Marketing — Publicação MUSE', html: '', url: '', api: '', fonte: '', linha: 0, atualizado: '' };
   const sh = ss.getSheetByName(ABA_CFG);
   if (!sh) return out;
   const vals = sh.getRange(1, 1, sh.getLastRow(), 2).getValues();
+  const a = vals.find(r => String(r[0]).trim() === CFG_AGAPI);
+  const api = a ? String(a[1]).trim() : '';
+  if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(api)) out.api = api;
   const i = vals.findIndex(r => String(r[0]).trim() === CFG_AGENCIA);
   if (i < 0) return out;
   const link = String(vals[i][1]).trim();

@@ -3,31 +3,31 @@
  "itens": {
   "JP01": {
    "preco": 85.0,
-   "estoque": null
+   "estoque": 7
   },
   "JP02": {
    "preco": 75.0,
-   "estoque": null
+   "estoque": 7
   },
   "JP03": {
    "preco": 90.0,
-   "estoque": null
+   "estoque": 7
   },
   "JP04": {
    "preco": 90.0,
-   "estoque": null
+   "estoque": 7
   },
   "JP05": {
    "preco": 90.0,
-   "estoque": null
+   "estoque": 7
   },
   "JP06": {
    "preco": 90.0,
-   "estoque": null
+   "estoque": 7
   },
   "JP07": {
    "preco": 85.0,
-   "estoque": null
+   "estoque": 7
   },
   "DF01": {
    "preco": 95.0,
@@ -63,7 +63,7 @@
   },
   "DF09": {
    "preco": 50.0,
-   "estoque": null
+   "estoque": 0
   },
   "CP02": {
    "preco": 65.0,
@@ -147,7 +147,7 @@
   },
   "PS01": {
    "preco": 35.0,
-   "estoque": null
+   "estoque": 7
   },
   "PS02": {
    "preco": 25.0,
@@ -175,15 +175,15 @@
   },
   "PS08": {
    "preco": 35.0,
-   "estoque": null
+   "estoque": 7
   },
   "PS09": {
    "preco": 35.0,
-   "estoque": null
+   "estoque": 7
   },
   "PS10": {
    "preco": 25.0,
-   "estoque": null
+   "estoque": 7
   },
   "PS11": {
    "preco": 35.0,
@@ -191,7 +191,7 @@
   },
   "PS12": {
    "preco": 35.0,
-   "estoque": null
+   "estoque": 7
   },
   "PS13": {
    "preco": 35.0,
@@ -215,7 +215,7 @@
   },
   "PP02": {
    "preco": 70.0,
-   "estoque": null
+   "estoque": 4
   },
   "BR01": {
    "preco": 70.0,
@@ -223,23 +223,23 @@
   },
   "BR02": {
    "preco": 70.0,
-   "estoque": 2
+   "estoque": 1
   },
   "BR03": {
    "preco": 70.0,
-   "estoque": 2
+   "estoque": 1
   },
   "PP03": {
    "preco": 70.0,
-   "estoque": null
+   "estoque": 4
   },
   "PP04": {
    "preco": 70.0,
-   "estoque": null
+   "estoque": 4
   },
   "PP05": {
    "preco": 70.0,
-   "estoque": null
+   "estoque": 4
   },
   "CP11": {
    "preco": 95.0,

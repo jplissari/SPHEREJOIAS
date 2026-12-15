@@ -1,7 +1,7 @@
 // Teste isolado da lógica do monitor (Node, sem Google): node _fonte/monitor-fila/teste.js
 const assert = require('assert');
 require.extensions['.gs'] = require.extensions['.js']; // .gs é JavaScript do Apps Script
-const { avaliar, parseData, idsDaCelula, ultimosAvancos } = require('./monitor.gs');
+const { avaliar, parseData, horasNaJanela, idsDaCelula, ultimosAvancos, textoAlertas, assuntoAlertas } = require('./monitor.gs');
 const T = (id, resp, status, atual, prazo, evid) =>
   ({ id, responsavel: resp, descricao: id, status, atualizacao: parseData(atual), prazo: parseData(prazo), evidencia: evid || '' });
 
@@ -50,9 +50,14 @@ assert(tipos(r).includes('DUPLICIDADE:SPH-002'));
 r = avaliar([T('X-2', 'CLAUDE', 'Aguardando CLAUDE', '13/12/2026 21:00', '13/12/2026 12:00')], [], agora, ['X-2']);
 assert.deepStrictEqual(tipos(r), ['ATRASADA:X-2']);
 
-// 7) IA sem consulta há mais de 3h dentro da janela; fora da janela (madrugada) não alerta
+// 7) IA sem consulta há mais de 6h dentro da janela (3 consultas/dia: intervalo normal de 5h não alerta); madrugada não alerta
 const monit2 = [{ ia: 'JARVIS', consulta: parseData('13/12/2026 10:00') }];
-assert.deepStrictEqual(tipos(avaliar([], monit2, parseData('13/12/2026 15:00'), [])), ['SEM_CONSULTA:JARVIS']);
+assert.deepStrictEqual(tipos(avaliar([], monit2, parseData('13/12/2026 15:00'), [])), []);
+assert.deepStrictEqual(tipos(avaliar([], monit2, parseData('13/12/2026 16:30'), [])), ['SEM_CONSULTA:JARVIS']);
+// caso real 14/12 13:05: MUSE consultou 10:05 e estava na rodada das 13h -> não deve alertar
+assert.deepStrictEqual(tipos(avaliar([], [{ ia: 'MUSE', consulta: parseData('14/12/2026 10:05') }], parseData('14/12/2026 13:05'), [])), []);
+// manhã: consulta das 18h da véspera; antes das 14h não alerta (janela começa em 8h + 6h)
+assert.deepStrictEqual(tipos(avaliar([], [{ ia: 'CLAUDE', consulta: parseData('13/12/2026 18:05') }], parseData('14/12/2026 09:00'), [])), []);
 assert.deepStrictEqual(tipos(avaliar([], monit2, parseData('14/12/2026 03:00'), [])), []);
 
 // 8) Fuso: "13/12/2026 22:16" em Brasília = 14/12 01:16 UTC
@@ -92,4 +97,40 @@ assert.deepStrictEqual(tipos(avaliar(fila, monit, parseData('14/12/2026 12:30'),
   .filter(a => a.tipo === 'PARALISADA')), ['PARALISADA:SPH-003', 'PARALISADA:SPH-007']);
 assert.deepStrictEqual(tipos(avaliar(fila, monit, parseData('14/12/2026 11:00'), fila.map(t => t.id), historico)
   .filter(a => a.tipo === 'PARALISADA')), ['PARALISADA:SPH-007']);
-console.log('OK: 12 cenários aprovados');
+// 13) E-mail de alertas (aprovado 14/12 15:22): um e-mail por execução, todos os alertas novos no corpo
+const novos = [{ tipo: 'PARALISADA', id: 'SPH-012', mensagem: 'Sem atualização há mais de 4h.' },
+  { tipo: 'SEM_CONSULTA', id: 'MUSE', mensagem: 'MUSE sem consulta há mais de 6h.' }];
+assert.strictEqual(assuntoAlertas(novos), '[SPHERE] Alertas da FILA (2)');
+assert.strictEqual(textoAlertas(novos),
+  '[PARALISADA] SPH-012 — Sem atualização há mais de 4h.\n[SEM_CONSULTA] MUSE — MUSE sem consulta há mais de 6h.');
+
+// ---- v5 (15/12/2026, pedido do JARVIS HISTÓRICO 15/12 08:00) ----
+// 14) Prazo como data NATIVA: o Sheets entrega meia-noite no fuso da planilha (America/Los_Angeles).
+//     15/12/2026 00:00 em Los Angeles = 15/12 08:00 UTC = 05:00 de Brasília (era o alerta ATRASADA das 05:02 da SPH-009).
+const nativaLA = new Date('2026-12-15T08:00:00Z');
+assert.strictEqual(parseData(nativaLA, 'America/Los_Angeles').toISOString(), parseData('15/12/2026').toISOString());
+assert.strictEqual(parseData('15/12/2026').toISOString(), '2026-12-16T02:59:00.000Z'); // 15/12 23:59 de Brasília
+const sph009 = [{ id: 'SPH-009', responsavel: 'CLAUDE', descricao: 'x', status: 'Base registrada — aguardando JANDREY',
+  atualizacao: parseData('14/12/2026 13:20'), prazo: parseData(nativaLA, 'America/Los_Angeles'), evidencia: 'x' }];
+assert.deepStrictEqual(tipos(avaliar(sph009, [], parseData('15/12/2026 05:02'), ['SPH-009'])), []);
+assert.deepStrictEqual(tipos(avaliar(sph009, [], parseData('15/12/2026 23:30'), ['SPH-009'])), []);
+assert.deepStrictEqual(tipos(avaliar(sph009, [], parseData('16/12/2026 00:05'), ['SPH-009'])), ['ATRASADA:SPH-009']);
+// 15) Prazo em TEXTO sem hora (ex.: "13/01/2027") também vence no fim do dia de Brasília
+assert.strictEqual(parseData('13/01/2027').toISOString(), '2027-01-14T02:59:00.000Z');
+// 16) Data+hora nativa no fuso da planilha é lida como aparece na célula (hora de Brasília)
+assert.strictEqual(parseData(new Date('2026-12-15T04:40:00Z'), 'America/Los_Angeles').toISOString(),
+  parseData('14/12/2026 20:40').toISOString());
+// 17) Paralisação conta só a janela 08:00–23:00: SPH-003/SPH-011 com avanço 14/12 22:06 não alertam às 02:07 nem 04:02
+const H4 = 3600000;
+assert.strictEqual(horasNaJanela(parseData('14/12/2026 22:06'), parseData('15/12/2026 04:02')), 54 * 60000);
+const jarvis = [{ id: 'SPH-003', responsavel: 'JARVIS', descricao: 'x', status: 'Em andamento',
+  atualizacao: parseData('14/12/2026 22:06'), prazo: null, evidencia: 'x' }];
+assert.deepStrictEqual(tipos(avaliar(jarvis, [], parseData('15/12/2026 02:07'), ['SPH-003'])), []);
+assert.deepStrictEqual(tipos(avaliar(jarvis, [], parseData('15/12/2026 04:02'), ['SPH-003'])), []);
+// 54 min na véspera + 3h06 de manhã = 4h00 (ainda não); às 11:10 passa de 4h
+assert.deepStrictEqual(tipos(avaliar(jarvis, [], parseData('15/12/2026 11:06'), ['SPH-003'])), []);
+assert.deepStrictEqual(tipos(avaliar(jarvis, [], parseData('15/12/2026 11:10'), ['SPH-003'])), ['PARALISADA:SPH-003']);
+// dentro do mesmo dia continua igual à v4: 4h corridas na janela
+assert.strictEqual(horasNaJanela(parseData('15/12/2026 09:00'), parseData('15/12/2026 13:00')), 4 * H4);
+assert.strictEqual(horasNaJanela(parseData('15/12/2026 23:30'), parseData('16/12/2026 07:59')), 0);
+console.log('OK: 17 cenários aprovados');
