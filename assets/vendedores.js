@@ -255,16 +255,26 @@ el('list').innerHTML=p.rows.map((r,i)=>({r,i})).filter(({r})=>(!agent||r[3]===ag
         if(input.value.trim().length<3){alertaForm(f,'Escreva pelo menos três caracteres.');return}
         const draft=rascunhos.get(id)||{text:input.value,rid:rid()};
         rascunhos.set(id,draft);enviando.add(id);lock(true);
+        const tarefa=dados.tarefas.find(x=>x['ID']===id), antes=tarefa&&tarefa.Status;
+        const decide=f.dataset.f==='decidir'||(dados.eu.titular&&aguarda(antes));
+        // fecha a caixa na hora e já mostra o novo status; a FILA é relida em seguida
+        if(modal)box.querySelector('.tdet').close();
+        related().forEach(x=>x.querySelector('textarea').value='');
+        if(decide&&tarefa){tarefa.Status=emImplementacao;lista();}
+        msg(id+' · Registrando…');
         try{
           await api({acao:f.dataset.f,tarefa:id,texto:draft.text,agente:agente,rid:draft.rid});
           rascunhos.delete(id);
-          related().forEach(x=>x.querySelector('textarea').value='');
-          if(modal)box.querySelector('.tdet').close();
+          while(carregando)await new Promise(r=>setTimeout(r,300));
           const ok=await carregar();
-          const notice=id+(f.dataset.f==='decidir'?' · Decisão registrada. '+emImplementacao+'.':' · Instrução registrada.');
+          const notice=id+(decide?' · Decisão registrada. '+emImplementacao+'.':' · Instrução registrada.');
           msg(notice+(ok?'':' Atualize a fila para conferir.'));
           if(ag&&box.firstChild)el('dec').insertAdjacentHTML('afterend','<p role="status" class="mint feedback">'+esc(notice)+'</p>');
-        }catch(err){alertaForm(f,err.message)}
+        }catch(err){
+          if(decide&&tarefa){tarefa.Status=antes;lista();}
+          msg(id+' · Não foi registrado: '+err.message+' Abra a tarefa e envie de novo (o texto foi mantido).',true);
+          if(box.contains(f))alertaForm(f,err.message);
+        }
         finally{enviando.delete(id);lock(false)}
       };
     }
