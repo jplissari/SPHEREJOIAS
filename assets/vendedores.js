@@ -146,7 +146,7 @@ async function main() {
     function base() {
       box.innerHTML = `<div class="ttop"><div class="tfiltros">
           <select data-f="st" aria-label="Situação"><option value="abertas">Abertas</option><option value="decisao">Aguardando decisão</option><option value="fechadas">Concluídas</option><option value="">Todas</option></select>
-          <select data-f="ia" aria-label="IA responsável"><option value="">Todas as IAs</option><option>JARVIS</option><option>CLAUDE</option><option>MUSE</option></select>
+          <select data-f="ia" aria-label="IA responsável"><option value="">Todas as IAs</option><option value="JARVIS">SPHERE</option><option>CLAUDE</option><option>MUSE</option></select>
           <input type="search" data-f="q" placeholder="Buscar ID ou texto" aria-label="Buscar"></div>
           <button class="btn" type="button" data-a="nova">Nova tarefa</button><button class="btn ghost" type="button" data-a="atualizar">Atualizar</button></div>
         <p class="tmsg" role="status"></p><div class="tlista"></div>
@@ -177,7 +177,7 @@ async function main() {
       box.querySelector('.tlista').innerHTML = ts.map((t) => `<button type="button" class="tcard${aguarda(t['Status']) ? ' tdecide' : ''}" data-id="${esc(t['ID'])}">
           <span class="tid">${esc(t['ID'])}</span><span class="tst">${esc(t['Status'])}</span>
           <span class="tdesc">${esc((t['Descrição da tarefa'] || '').slice(0, 180))}</span>
-          <span class="tmeta">${esc(t['IA responsável'])} · ${esc(t['Prioridade'])}${t['Prazo'] && t['Prazo'] !== '—' ? ' · prazo ' + esc(t['Prazo']) : ''}</span></button>`).join('') || '<p>Nenhuma tarefa neste filtro.</p>';
+          <span class="tmeta">${esc(t['IA responsável'] === 'JARVIS' ? 'SPHERE' : t['IA responsável'])} · ${esc(t['Prioridade'])}${t['Prazo'] && t['Prazo'] !== '—' ? ' · prazo ' + esc(t['Prazo']) : ''}</span></button>`).join('') || '<p>Nenhuma tarefa neste filtro.</p>';
       box.querySelectorAll('.tcard').forEach((c) => c.addEventListener('click', () => detalhe(c.dataset.id)));
       box.querySelector('.tdeclista').innerHTML = dados.decisoes.slice().reverse().map((d) => `<p><b>${esc(d.quando || d.data)}</b> · ${esc(d.solicitante)} · ${esc(d.por)}<br>${esc(d.decisao)}<br><small>${esc(d.acao)}</small></p>`).join('') || '<p>Nenhuma decisão.</p>';
     }
@@ -190,11 +190,29 @@ async function main() {
       const t = dados.tarefas.find((x) => x['ID'] === id); if (!t) return;
       const hist = dados.historico.filter((h) => (h.id || '').toUpperCase().split(/[\s,;/]+/).some((p) => p === id || id.endsWith('-' + p))).reverse();
       const ins = dados.instrucoes.filter((i) => i.tarefa === id).reverse();
-      const campos = Object.keys(t).filter((k) => k !== 'ID' && t[k]).map((k) => `<dt>${esc(k)}</dt><dd>${esc(t[k])}</dd>`).join('');
-      const podeDecidir = dados.eu.titular && aguarda(t['Status']);
-      const d = painel(`<h3>${esc(id)}</h3><dl class="tcampos">${campos}</dl>
-        ${podeDecidir ? `<form class="tform" data-f="decidir"><h4>Registrar decisão</h4><p class="hint">Fica gravada literalmente em APROVAÇÕES e no HISTÓRICO; a tarefa passa a "Decidida · aguardando execução" (não é marcada como concluída).</p><textarea name="texto" required maxlength="3000" placeholder="Sua decisão, com as suas palavras"></textarea><button class="btn" type="submit">Registrar decisão</button></form>` : ''}
-        <form class="tform" data-f="instrucao"><h4>Nova instrução</h4><label>Para <select name="agente"><option>${esc((t['IA responsável'] || 'JARVIS').split(/\s/)[0])}</option><option>JARVIS</option><option>CLAUDE</option><option>MUSE</option></select></label><textarea name="texto" required maxlength="3000" placeholder="O que a IA deve fazer"></textarea><button class="btn" type="submit">Enviar instrução</button></form>
+      const status = t['Status'] || '';
+      const agente = (t['IA responsável'] || 'JARVIS').trim().split(/\s/)[0];
+      const nome = agente === 'JARVIS' ? 'SPHERE' : agente;
+      const resumo = ['Descrição da tarefa', 'Status', 'Próxima ação'];
+      const campos = (keys) => keys.filter(k => t[k]).map(k => `<dt>${esc(k)}</dt><dd>${esc(k === 'IA responsável' ? nome : t[k])}</dd>`).join('');
+      const outros = Object.keys(t).filter(k => k !== 'ID' && !resumo.includes(k));
+      let resposta = '';
+      if (!fechada(status) && !/^decidida\b/i.test(status.trim())) {
+        const decisao = aguarda(status);
+        if (decisao && !dados.eu.titular) {
+          resposta = '<p class="hint">Esta tarefa aguarda a decisão do titular.</p>';
+        } else {
+          const rotulo = decisao ? 'Decisão para ' : 'Instrução para ';
+          resposta = `<form class="tform" data-f="${decisao ? 'decidir' : 'instrucao'}">
+            ${decisao ? '' : '<input type="hidden" name="agente" value="' + esc(agente) + '">'}
+            <label>${rotulo}${esc(nome)}<textarea name="texto" required maxlength="3000" placeholder="${decisao ? 'Informe sua decisão e o que o agente deve fazer.' : 'O que deve ser feito nesta tarefa?'}"></textarea></label>
+            <p class="hint">${decisao ? 'Sua decisão vale como ordem. A tarefa passa para “Decidida · aguardando execução”.' : 'A instrução fica registrada nesta tarefa e mantém o status atual.'}</p>
+            <button class="btn" type="submit">${decisao ? 'Registrar decisão' : 'Registrar instrução'}</button></form>`;
+        }
+      }
+      const d = painel(`<h3>${esc(id)} · ${esc(nome)}</h3><dl class="tcampos">${campos(resumo)}</dl>
+        ${resposta}
+        <dl class="tcampos">${campos(outros)}</dl>
         <h4>Instruções</h4>${ins.map((i) => `<p><b>${esc(i.data)}</b> · ${esc(i.agente)}<br>${esc(i.instrucao)}</p>`).join('') || '<p class="hint">Nenhuma.</p>'}
         <h4>Histórico</h4>${hist.map((h) => `<p><b>${esc(h.data)}</b> · ${esc(h.ia)} · ${esc(h.evento)}<br><small>${esc(h.detalhe)}</small></p>`).join('') || '<p class="hint">Nenhum registro.</p>'}`);
       d.querySelectorAll('form').forEach((f) => enviar(f, () => ({ acao: f.dataset.f, tarefa: id, texto: f.texto.value, agente: f.agente ? f.agente.value : '' }), () => detalhe(id)));
@@ -202,7 +220,7 @@ async function main() {
     function formNova() {
       const d = painel(`<h3>Nova tarefa</h3><form class="tform" data-f="nova">
         <label>Descrição<textarea name="descricao" required minlength="5" maxlength="3000" placeholder="O que precisa ser feito, com o resultado esperado"></textarea></label>
-        <div class="tgrid"><label>IA responsável<select name="responsavel"><option value="JARVIS">JARVIS encaminha</option><option>CLAUDE</option><option>MUSE</option></select></label>
+        <div class="tgrid"><label>IA responsável<select name="responsavel"><option value="JARVIS">SPHERE encaminha</option><option>CLAUDE</option><option>MUSE</option></select></label>
         <label>Prioridade<select name="prioridade"><option>Alta</option><option selected>Média</option><option>Baixa</option></select></label>
         <label>Prazo<input type="date" name="prazo"></label><label>Categoria<input name="categoria" maxlength="60" placeholder="Ex.: Marketing"></label></div>
         <button class="btn" type="submit">Criar tarefa</button></form>`);
