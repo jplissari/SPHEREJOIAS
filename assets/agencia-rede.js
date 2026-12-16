@@ -39,12 +39,16 @@ export function estados(d) {
     const base = (d && d.agentes && d.agentes[a] && d.agentes[a].base) || (a === 'GEMINI' ? 'Configuração pendente' : 'Aguardando conexão');
     const ts = ((d && d.tarefas) || []).filter((t) => String(t['IA responsável'] || '').trim().split(/\s/)[0].toUpperCase() === a);
     const abertas = ts.filter((t) => !fechada(t.Status)), feitas = ts.filter((t) => fechada(t.Status));
-    const exec = abertas.filter((t) => emExec(t.Status)), valid = abertas.filter((t) => emValid(t.Status));
+    const inativo = INATIVOS.includes(base);
+
+  // Agente sem integração funcional não executa: tarefas dele contam como abertas/aguardando, nunca "em execução" (SPH-039).
+
+  const exec = inativo ? [] : abertas.filter((t) => emExec(t.Status)), valid = abertas.filter((t) => emValid(t.Status));
     const feitas7 = feitas.filter((t) => { const q = quando(t['Data de conclusão'] || t['Última atualização']); return q && q >= semana; }).length;
     const atrasadas = abertas.filter((t) => { const q = quando(t.Prazo); return q && q < agora; }).length;
     const ativo = ((d && d.historico) || []).some((h) => String(h.ia || '').toUpperCase().startsWith(a) && (quando(h.data) || 0) >= dia);
     let estado = base;
-    if (!INATIVOS.includes(base)) estado = exec.length ? 'Em execução' : valid.length ? 'Aguardando validação' : !abertas.length && feitas.length ? 'Concluído' : ativo ? 'Disponível' : base;
+    if (!inativo) estado = exec.length ? 'Em execução' : valid.length ? 'Aguardando validação' : !abertas.length && feitas.length ? 'Concluído' : ativo ? 'Disponível' : base;
     out[a] = { estado, base, total: ts.length, abertas: abertas.length, exec: exec.length, valid: valid.length, feitas: feitas.length, feitas7, atrasadas,
       pct: ts.length ? Math.round(feitas.length / ts.length * 100) : 0, notebook: (d && d.agentes && d.agentes[a] && d.agentes[a].notebook) || '' };
   });
