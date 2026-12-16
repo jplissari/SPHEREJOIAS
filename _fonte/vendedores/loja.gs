@@ -39,7 +39,18 @@ const CFG_PADRAO = [
   ['Serviços do Melhor Envio (ids, vazio = todos)', ''],
   ['Baixar estoque ao confirmar pagamento (Sim/Não)', 'Sim'],
   ['Retirada combinada (texto, vazio = não oferece)', ''],
+  ['Frete grátis acima de (R$): Sul', ''], ['Frete grátis acima de (R$): Sudeste', ''], ['Frete grátis acima de (R$): Centro-Oeste', ''],
+  ['Frete grátis acima de (R$): Nordeste', ''], ['Frete grátis acima de (R$): Norte', ''],
 ];
+// Região do Brasil pelo CEP de destino (faixas dos Correios).
+function regiaoCep_(cep) {
+  const n = Number(String(cep).slice(0, 5));
+  if (n >= 80000) return 'Sul';
+  if (n < 40000) return 'Sudeste';
+  if (n < 66000) return 'Nordeste';
+  if (n < 70000 || (n >= 77000 && n < 78000) || (n >= 76800 && n < 77000)) return 'Norte'; // AM/PA/AP/RR/AC, TO, RO
+  return 'Centro-Oeste';
+}
 
 // ---------- roteamento (chamado por doGet/doPost de clientes.gs) ----------
 function lojaGet_(p) {
@@ -304,7 +315,9 @@ function fretes_(cep, itens) {
   if (cep.length !== 8) return { ok: false, erro: 'CEP inválido.' };
   const cfg = cfg_(), qtd = itens.reduce((s, i) => s + i.q, 0) || 1, tab = tabelaLoja_();
   const valor = itens.reduce((s, i) => s + i.q * ((tab[i.ref] || {}).preco || 0), 0);
-  const gratis = num_(cfg['Frete grátis acima de (R$), vazio = nunca']);
+  // Frete grátis: a linha da região do cliente vale; vazia, vale a linha geral; as duas vazias = nunca.
+  const regiao = regiaoCep_(cep), linhaReg = String(cfg['Frete grátis acima de (R$): ' + regiao] || '').trim();
+  const gratis = num_(linhaReg || cfg['Frete grátis acima de (R$), vazio = nunca']);
   const opcoes = [];
   const me = prop_('ME_TOKEN'), origem = String(cfg['CEP de origem (de onde sai o envio)'] || '').replace(/\D/g, '');
   if (me && origem.length === 8) {
@@ -329,8 +342,9 @@ function fretes_(cep, itens) {
     if (fixo || fixo === 0 && String(cfg['Frete fixo provisório (R$), usado sem Melhor Envio']).trim() !== '')
       opcoes.push({ id: 'fixo', nome: 'Envio para todo o Brasil', preco: arred_(fixo), prazo: cfg['Prazo do frete fixo (texto)'] || '' });
   }
-  if (gratis && valor >= gratis) opcoes.forEach(o => { o.preco = 0; });
   opcoes.sort((a, b) => a.preco - b.preco);
+  // Grátis só na opção mais barata; as mais rápidas continuam pagas.
+  if (gratis && valor >= gratis && opcoes.length) { opcoes[0].preco = 0; opcoes[0].nome += ' (frete grátis)'; }
   const ret = String(cfg['Retirada combinada (texto, vazio = não oferece)'] || '').trim();
   if (ret) opcoes.push({ id: 'retirada', nome: 'Retirada combinada', preco: 0, prazo: ret });
   if (!opcoes.length) return { ok: false, erro: 'Não conseguimos calcular o frete agora. Fale com a gente pelo WhatsApp.' };
