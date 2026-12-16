@@ -165,6 +165,7 @@ a{color:var(--deep)}
 .pgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);margin-top:18px;align-items:start}
 .gmain{aspect-ratio:1;border:1px solid var(--line);background:#fff;overflow:hidden}
 .gmain img{width:100%;height:100%;object-fit:cover}
+.gmain{position:relative}
 .gthumbs{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .gthumbs button{padding:0;width:76px;height:76px;border:1px solid var(--line);background:#fff;cursor:pointer;opacity:.7}
 .gthumbs button[aria-pressed=true]{outline:2px solid var(--teal);border-color:var(--teal);opacity:1}
@@ -345,8 +346,8 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 /* artigos */
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:34px 24px}
 .acard{display:flex;flex-direction:column;text-decoration:none;color:var(--ink)}
-.acard .ph{display:block;aspect-ratio:4/3;overflow:hidden;background:var(--soft)}
-.acard .ph img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.acard .ph{display:block;aspect-ratio:1/1;overflow:hidden;background:var(--soft)}
+.acard .ph img{width:100%;height:100%;object-fit:contain;transition:transform .5s}
 .acard:hover .ph img{transform:scale(1.04)}
 .acard .ct{margin-top:14px;font-size:13px;color:var(--deep);letter-spacing:.06em;text-transform:uppercase}
 .acard h3{font-size:23px;margin:6px 0 6px;line-height:1.2}
@@ -354,8 +355,8 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .post h1{font-size:clamp(34px,5vw,54px);line-height:1.1;margin:6px 0 14px}
 .post .crumbs{margin-bottom:22px}
 .pmeta{font-size:14px;color:var(--mute);margin:0 0 26px}
-.pcover{margin:0 0 34px}
-.pcover img{width:100%;aspect-ratio:16/10;object-fit:cover}
+.pcover{margin:0 0 34px;background:var(--soft)}
+.pcover img{display:block;margin:0 auto;width:auto;max-width:100%;height:auto;max-height:min(78vh,720px)}
 .prose{font-size:18px;line-height:1.75}
 .prose h2{font-size:clamp(26px,3vw,32px);margin:44px 0 12px;line-height:1.2}
 .prose h3{font-size:22px;margin:30px 0 8px}
@@ -464,13 +465,15 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .vagencia:hover{background:#13202f}
 .vagencia b{display:block;letter-spacing:4px;color:#fff;font-size:17px}
 .vagencia small{display:block;color:#a8bad2;font-size:13px;margin-top:2px}
-.vagview{position:fixed;inset:0;z-index:200;background:#050913;display:flex;flex-direction:column}
+.vagview{position:fixed;inset:0;z-index:100000;background:#050913;display:flex;flex-direction:column}
 .vagview[hidden]{display:none}
 .vagbar{display:flex;align-items:center;gap:14px;padding:10px 16px;background:#0c111c;color:#edf2fa;flex-wrap:wrap}
 .vagbar span{color:#98a9be;font-size:13px;margin-right:auto}
 .vagbar .btn{color:#edf2fa;border-color:#2a384a}
 .vagview iframe{flex:1;width:100%;border:0;background:#050913}
 .vagview iframe[hidden]{display:none}
+.vrede{flex:1;min-height:0;display:flex;flex-direction:column}
+.vrede[hidden]{display:none}
 .vagtabs{display:flex;gap:3px;padding:3px;background:#101827;border:1px solid #233145;border-radius:10px}
 .vagtabs button{background:none;border:0;color:#94a7c0;padding:7px 16px;border-radius:7px;font:inherit;cursor:pointer}
 .vagtabs button.on{background:#233147;color:#fff}
@@ -498,3 +501,18 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .vtar .hint,.vtar small{color:#98a9be}
 @media(max-width:720px){.vagbar{gap:8px;padding:8px 10px}.vagbar span{display:none}.vagtabs{order:3;width:100%}.vagtabs button{flex:1}.tlista{grid-template-columns:1fr}.tgrid{grid-template-columns:1fr 1fr}.tcampos{grid-template-columns:1fr}.tcampos dd{margin-bottom:6px}.tfiltros,.tfiltros>*{width:100%}}
+
+/* Carimbo ESGOTADO (joias com estoque 0 na Tabela de preços) */
+.soldout{position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%) rotate(-14deg);padding:.28em .7em;border:3px double #b3261e;border-radius:4px;color:#b3261e;background:rgba(255,255,255,.82);font:600 clamp(16px,3.4vw,24px)/1 Jost,sans-serif;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;pointer-events:none;box-shadow:0 0 0 2px rgba(255,255,255,.6)}
+.gmain .soldout{font-size:clamp(24px,5vw,38px);border-width:5px}
+.card.out .ph img,.gmain.out img{filter:grayscale(.55);opacity:.82}
+
+/* Agência: barra única Rede neural/Tarefas (desktop e celular) e sem o balão do chat por cima */
+.vagbar.uni{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:10px clamp(6px,2vw,30px)}
+.vagbar.uni #v-agatual{display:none}
+.vagbar.uni #v-agnome{letter-spacing:1px;font:700 clamp(11px,2vw,17px) system-ui}
+.vagbar.uni .vagtabs{order:0;width:auto;justify-self:center}
+.vagbar.uni .vagtabs button{flex:none;font:14px system-ui;padding:8px clamp(8px,1.5vw,18px);white-space:nowrap}
+.vagbar.uni #v-agfechar{justify-self:end;padding:8px 10px;font-size:13px}
+@media(max-width:480px){.vagbar.uni{grid-template-columns:auto 1fr auto;gap:6px;padding:8px}.vagbar.uni .vagtabs button{font-size:13px;padding:7px 10px}}
+body.agaberta iframe[src*="chatfuel" i],body.agaberta [id*="chatfuel" i],body.agaberta [class*="chatfuel" i]{display:none!important}

@@ -70,6 +70,7 @@ for p in PRODUCTS:
         p['stock'] = x.get('estoque')
 def brl(v):
     return 'R$ ' + f'{v:,.2f}'.replace(',', 'X').replace('.', ',').replace('X', '.')
+SOLDOUT = '<span class="soldout" aria-hidden="true">Esgotado</span>'  # carimbo sobre a foto das joias com estoque 0
 def in_stock(p):
     return p.get('stock') is None or p['stock'] > 0
 BYREF = {p['ref']: p for p in PRODUCTS}
@@ -212,8 +213,8 @@ def img(r, name, alt, cls='', lazy=True, sizes=None):
 
 def card(p, r, lazy=True):
     c = p['cat']
-    return (f'<a class="card" href="{r}joia/{p["slug"]}/" data-cat="{c["id"]}" data-q="{e((p["ref"]+" "+p["name"]+" "+p["mat"]+" "+p["desc"]+" "+c["name"]).lower())}">'
-            f'<span class="ph">{img(r, p["imgs"][0], p["name"], lazy=lazy)}{img(r, p["imgs"][1], "", "alt", True) if len(p["imgs"]) > 1 else ""}<span class="ref">{p["ref"]}</span></span>'
+    return (f'<a class="card{"" if in_stock(p) else " out"}" href="{r}joia/{p["slug"]}/" data-cat="{c["id"]}" data-q="{e((p["ref"]+" "+p["name"]+" "+p["mat"]+" "+p["desc"]+" "+c["name"]).lower())}">'
+            f'<span class="ph">{img(r, p["imgs"][0], p["name"], lazy=lazy)}{img(r, p["imgs"][1], "", "alt", True) if len(p["imgs"]) > 1 else ""}<span class="ref">{p["ref"]}</span>{SOLDOUT if not in_stock(p) else ""}</span>'
             f'<span class="ct">{e(c["name"])}</span><h3>{e(p["name"])}</h3><span class="mat">{e(p["mat"])}</span></a>')
 
 def cat_articles(c):
@@ -543,7 +544,7 @@ for p in PRODUCTS:
 <section class="band prod"><div class="wrap">
   <p class="crumbs"><a href="{r}">Início</a> / <a href="{r}catalogo/">Catálogo</a> / <a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a> / {e(p["name"])}</p>
   <div class="pgrid">
-    <div class="gallery"><div class="gmain">{img(r, p["imgs"][0], p["name"], lazy=False)}</div><div class="gthumbs">{thumbs}</div></div>
+    <div class="gallery"><div class="gmain{"" if in_stock(p) else " out"}">{img(r, p["imgs"][0], p["name"], lazy=False)}{"" if in_stock(p) else SOLDOUT}</div><div class="gthumbs">{thumbs}</div></div>
     <div class="pinfo">
       <span class="ref">{p["ref"]}</span>
       <h1>{e(p["name"])}</h1>
@@ -879,7 +880,7 @@ ven = f"""<section class="band phead"><div class="wrap narrow"><p class="kick">A
   <div id="v-painel" hidden>
     <div class="vtop"><p>Olá, <b id="v-quem"></b>. <span id="v-atual"></span></p><button class="btn ghost" id="v-sair" type="button">Sair</button></div>
     <button class="vagencia" id="v-agencia" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true" width="34" height="34"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="4.5" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="19.5" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="20.5" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.2 7.2 9.4 10M17.8 7.2 14.6 10M12 15.2v3.3" stroke="currentColor" stroke-width="1.6"/></svg><span><b>AGÊNCIA</b><small id="v-agtitulo">Agência Inteligente de Marketing — Publicação MUSE</small></span></button>
-    <div class="vagview" id="v-agview" hidden><div class="vagbar"><b id="v-agnome"></b><nav class="vagtabs" aria-label="Agência"><button type="button" class="on" data-ag="rede" aria-pressed="true">Rede neural</button><button type="button" data-ag="tarefas" aria-pressed="false">Tarefas</button></nav><span id="v-agatual"></span><button class="btn ghost" type="button" id="v-agfechar">Fechar</button></div><iframe id="v-agframe" title="Agência" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" allow="fullscreen" referrerpolicy="no-referrer"></iframe><div class="vtar" id="v-tarefas" hidden></div></div>
+    <div class="vagview" id="v-agview" hidden><div class="vagbar"><b id="v-agnome"></b><nav class="vagtabs" aria-label="Agência"><button type="button" class="on" data-ag="rede" aria-pressed="true">Rede neural</button><button type="button" data-ag="tarefas" aria-pressed="false">Tarefas</button></nav><span id="v-agatual"></span><button class="btn ghost" type="button" id="v-agfechar">Fechar</button></div><div class="vrede" id="v-rede"></div><div class="vtar" id="v-tarefas" hidden></div></div>
     <div class="vlink" id="v-link" hidden>
       <p><b>Seu link de vendedor</b> · código <b id="v-cod"></b></p>
       <p class="hint">Mande este link para seus clientes: o orçamento que eles enviarem pelo site já vai com o seu código.</p>
