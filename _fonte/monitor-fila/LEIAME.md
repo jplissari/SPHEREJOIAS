@@ -56,3 +56,13 @@ O script roda na conta Google de quem autoriza.
 - Texto que começa com = + - @ é gravado como texto (sem fórmula).
 - O endereço /exec vai na Tabela de Preços › CONFIG SITE › "Agência: tarefas (API)"; o `sync.gs` leva ao Firestore.
 - Permissão nova: `userinfo.email` (saber o e-mail do dono = titular). Teste isolado: `node teste-agencia.js`.
+
+## SPH-026 (16/12/2026): GEMINI, estados reais e roteamento automático
+- `AG.agentes` inclui GEMINI (Diretor de Criação e Produção Visual).
+- `listar` devolve `agentes`: estado-base de cada agente lido de CONFIGURAÇÕES › `ESTADO_<AGENTE>` (estados oficiais:
+  Configuração pendente, Aguardando conexão, Conectado, Disponível, Em execução, Aguardando validação, Concluído,
+  Falha de integração; vazio = Aguardando conexão) e `NOTEBOOK_<AGENTE>` (só https). O site só mostra Disponível/Em
+  execução/Aguardando validação/Concluído quando a base é Conectado ou Disponível; nunca apresenta agente como conectado sem a base dizer.
+- Nova tarefa com responsável `AUTO`: imagem/vídeo/foto/edição/render/3D → GEMINI; site/código → CLAUDE;
+  publicação/atendimento → MUSE. Várias diretorias = uma tarefa por diretoria na ordem GEMINI → CLAUDE → MUSE,
+  cada etapa com Dependências = etapa anterior e status "Aguardando dependência". Nada reconhecido = JARVIS encaminha.

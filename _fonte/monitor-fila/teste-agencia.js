@@ -102,4 +102,29 @@ assert.strictEqual(run(vendedor, { acao: 'nova', descricao: 'abcdef' }).ok, fals
 assert.strictEqual(run(vendedor, { acao: 'apagar', rid: 'z' }).ok, false);
 assert(ctx.agAguardaDecisao('Bloqueado — aguardando Jandrey') && !ctx.agAguardaDecisao('Aguardando PagBank'));
 
-console.log('OK: 7 cenários da API da Agência passaram');
+// 8) SPH-026: GEMINI como responsável, roteamento automático e estados dos agentes
+r = run(vendedor, { acao: 'nova', rid: 'g1', descricao: 'Tratar a foto do DF01', responsavel: 'gemini' });
+nova = abas.FILA.v[abas.FILA.v.length - 1];
+assert(r.ok && nova[3] === 'GEMINI' && nova[8] === 'Novo');
+assert.deepStrictEqual(Array.from(ctx.agRotear('Editar vídeo do Reel de Natal')), ['GEMINI']);
+assert.deepStrictEqual(Array.from(ctx.agRotear('Corrigir a página de cuidados com uma foto melhor do saquinho')), ['GEMINI', 'CLAUDE']);
+assert.deepStrictEqual(Array.from(ctx.agRotear('Revisar texto do roteiro de Natal')), ['JARVIS']);
+assert.deepStrictEqual(Array.from(ctx.agRotear('Apostar em capacitação')), ['JARVIS']); // "capa"/"post" só como palavra inteira
+const antes = abas.FILA.v.length;
+r = run(titular, { acao: 'nova', rid: 'g2', descricao: 'Criar arte 3D do difusor e publicar nos stories', responsavel: 'AUTO', prioridade: 'Alta' });
+assert(r.ok && r.ids.length === 2 && r.responsaveis.join() === 'GEMINI,MUSE');
+const [e1, e2] = abas.FILA.v.slice(antes);
+assert.deepStrictEqual([e1[3], e1[8], e1[7]], ['GEMINI', 'Novo', '—']);
+assert.deepStrictEqual([e2[3], e2[8], e2[7]], ['MUSE', 'Aguardando dependência', e1[0]]);
+assert(/^\[Etapa 2\/2 · GEMINI → MUSE\] /.test(e2[6]) && /quando SPH-\d+ for concluída/.test(e2[14]));
+r = run(vendedor, { acao: 'nova', rid: 'g3', descricao: 'Revisar a estratégia de janeiro', responsavel: 'AUTO' });
+assert(r.ok && abas.FILA.v[abas.FILA.v.length - 1][3] === 'JARVIS');
+abas['CONFIGURAÇÕES'].v.push(['ESTADO_GEMINI', 'configuração PENDENTE', ''], ['ESTADO_CLAUDE', 'Conectado', ''], ['ESTADO_MUSE', 'Online!', ''], ['NOTEBOOK_GEMINI', 'javascript:alert(1)', '']);
+r = run(vendedor, { acao: 'listar' });
+assert.strictEqual(r.agentes.GEMINI.base, 'Configuração pendente'); assert.strictEqual(r.agentes.GEMINI.notebook, '');
+assert.strictEqual(r.agentes.CLAUDE.base, 'Conectado'); assert.strictEqual(r.agentes.MUSE.base, 'Aguardando conexão');
+assert.strictEqual(r.agentes.JARVIS.base, 'Aguardando conexão');
+abas['CONFIGURAÇÕES'].v[abas['CONFIGURAÇÕES'].v.length - 1][1] = 'https://gemini.google.com/notebook/x';
+assert.strictEqual(run(vendedor, { acao: 'listar' }).agentes.GEMINI.notebook, 'https://gemini.google.com/notebook/x');
+
+console.log('OK: 8 cenários da API da Agência passaram');

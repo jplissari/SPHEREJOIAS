@@ -429,6 +429,8 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .vagbar .btn{color:#edf2fa;border-color:#2a384a}
 .vagview iframe{flex:1;width:100%;border:0;background:#050913}
 .vagview iframe[hidden]{display:none}
+.vrede{flex:1;min-height:0;display:flex;flex-direction:column}
+.vrede[hidden]{display:none}
 .vagtabs{display:flex;gap:3px;padding:3px;background:#101827;border:1px solid #233145;border-radius:10px}
 .vagtabs button{background:none;border:0;color:#94a7c0;padding:7px 16px;border-radius:7px;font:inherit;cursor:pointer}
 .vagtabs button.on{background:#233147;color:#fff}

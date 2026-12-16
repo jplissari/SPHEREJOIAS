@@ -20,7 +20,16 @@ var AG = {
   firebaseProjeto: 'sphere-joias-vendedores',
   abaInstrucoes: 'INSTRUÇÕES',
   abaAprovacoes: 'APROVAÇÕES',
-  agentes: ['JARVIS', 'CLAUDE', 'MUSE'],
+  agentes: ['JARVIS', 'CLAUDE', 'GEMINI', 'MUSE'],
+  // Estados oficiais (SPH-026). O estado-base de cada agente vem de CONFIGURAÇÕES › ESTADO_<AGENTE>; o site só mostra
+  // "Conectado"/"Disponível" quando a base diz que a integração funciona. Vazio = "Aguardando conexão".
+  estados: ['Configuração pendente', 'Aguardando conexão', 'Conectado', 'Disponível', 'Em execução', 'Aguardando validação', 'Concluído', 'Falha de integração'],
+  // Roteamento automático (SPH-026): palavras da descrição -> diretorias, na ordem de execução (produção visual -> site -> publicação).
+  rotas: [
+    ['GEMINI', /(^|[^\wÀ-ú])(imagem|imagens|foto|fotos|fotografia|fotografar|v[íi]deo|v[íi]deos|reels?|edi[çc][ãa]o|editar|tratamento|tratar|render|renderiza[çc][ãa]o|3d|motion|anima[çc][ãa]o|arte|artes|banner|criativos?|thumbnail|capa)(?![\wÀ-ú])/i],
+    ['CLAUDE', /(^|[^\wÀ-ú])(site|p[áa]gina|c[óo]digo|integra[çc][ãa]o|api|automa[çc][ãa]o|seo|checkout|carrinho|formul[áa]rio|bug|script)(?![\wÀ-ú])/i],
+    ['MUSE', /(^|[^\wÀ-ú])(publicar|publica[çc][ãa]o|postar|post|stories|story|instagram|facebook|whatsapp|atendimento|clientes?|responder|an[úu]ncios?|campanha)(?![\wÀ-ú])/i]
+  ],
   prioridades: ['Alta', 'Média', 'Baixa'],
   statusDecidida: 'Orientação Adicionada / aguardando execução',
   maxTexto: 3000,
@@ -70,6 +79,7 @@ function agListar(ss, quem) {
   return {
     ok: true,
     eu: { email: quem.email, titular: !!quem.titular },
+    agentes: agAgentes_(ss),
     tarefas: fila.linhas.map(function (r) { return agObj_(fila.cab, r); }).filter(function (t) { return t['ID']; }),
     historico: hist.linhas.slice(-AG.maxHistorico).map(function (r) { return { data: r[0], ia: r[1], id: r[2], evento: r[3], detalhe: r[4] }; }),
     instrucoes: agTabela_(ss, AG.abaInstrucoes).linhas.map(function (r) { return { data: r[0], tarefa: r[1], agente: r[2], instrucao: r[3] }; }),
@@ -78,11 +88,17 @@ function agListar(ss, quem) {
   };
 }
 
-/** Nova tarefa: entra na FILA com status "Novo". Sem IA escolhida, vai para o JARVIS encaminhar. */
+/**
+ * Nova tarefa: entra na FILA com status "Novo". Sem IA escolhida, vai para o JARVIS encaminhar.
+ * Responsável "AUTO" (roteamento automático, SPH-026): imagem/vídeo/foto/edição/render/3D -> GEMINI; site/código -> CLAUDE;
+ * publicação/atendimento -> MUSE. Mais de uma diretoria = uma tarefa por diretoria, em sequência: cada etapa depende da
+ * anterior ("Aguardando dependência"). Nada reconhecido = JARVIS encaminha.
+ */
 function agNova(ss, quem, req, agora) {
   var desc = agTxt_(req.descricao);
   if (desc.length < 5) return { ok: false, erro: 'Descreva a tarefa.' };
-  var resp = AG.agentes.indexOf(String(req.responsavel || '').toUpperCase()) >= 0 ? String(req.responsavel).toUpperCase() : 'JARVIS';
+  var pedido = String(req.responsavel || '').toUpperCase();
+  var etapas = pedido === 'AUTO' ? agRotear(desc) : [AG.agentes.indexOf(pedido) >= 0 ? pedido : 'JARVIS'];
   var prio = AG.prioridades.indexOf(req.prioridade) >= 0 ? req.prioridade : 'Média';
   var prazo = agPrazo_(req.prazo);
   var cat = agTxt_(req.categoria).slice(0, 60) || 'Geral';
@@ -90,18 +106,45 @@ function agNova(ss, quem, req, agora) {
   var dados = sh.getDataRange().getValues();
   var cab = dados[0].map(norm), max = 0;
   dados.slice(1).forEach(function (r) { var m = String(r[0]).match(/^SPH-(\d+)$/i); if (m) max = Math.max(max, +m[1]); });
-  var id = 'SPH-' + ('00' + (max + 1)).slice(-3);
-  var quando = formatar(agora), solicitante = agSolicitante_(quem);
-  var campos = {
-    'id': id, 'data e hora de criação': quando, 'ia solicitante': solicitante, 'ia responsável': resp,
-    'prioridade': prio, 'categoria': cat, 'descrição da tarefa': desc, 'dependências': '—', 'status': 'Novo',
-    'prazo': prazo, 'última atualização': quando,
-    'próxima ação': resp === 'JARVIS' ? 'JARVIS encaminhar à IA responsável (pedido pela Agência no site).' : resp + ' iniciar a tarefa.',
-    'aprovação humana': quem.titular ? 'Pedido de ' + agNome_(quem) + ' pela Agência (' + quando + ')' : ''
-  };
-  sh.appendRow(cab.map(function (c) { return campos[c] !== undefined ? campos[c] : ''; }));
-  registrarHistorico(ss, solicitante, id, 'Tarefa criada pela Agência (site)', resp + ' · ' + prio + (prazo ? ' · prazo ' + prazo : '') + ' — ' + desc.slice(0, 400));
-  return { ok: true, id: id };
+  var quando = formatar(agora), solicitante = agSolicitante_(quem), ids = [];
+  etapas.forEach(function (resp, i) {
+    var id = 'SPH-' + ('00' + (max + 1 + i)).slice(-3), antes = ids[i - 1];
+    var multi = etapas.length > 1 ? '[Etapa ' + (i + 1) + '/' + etapas.length + ' · ' + etapas.join(' → ') + '] ' : '';
+    var campos = {
+      'id': id, 'data e hora de criação': quando, 'ia solicitante': solicitante, 'ia responsável': resp,
+      'prioridade': prio, 'categoria': cat, 'descrição da tarefa': multi + desc, 'dependências': antes || '—',
+      'status': antes ? 'Aguardando dependência' : 'Novo',
+      'prazo': prazo, 'última atualização': quando,
+      'próxima ação': resp === 'JARVIS' ? 'JARVIS encaminhar à IA responsável (pedido pela Agência no site).'
+        : antes ? resp + ' iniciar quando ' + antes + ' for concluída.' : resp + ' iniciar a tarefa.',
+      'aprovação humana': quem.titular ? 'Pedido de ' + agNome_(quem) + ' pela Agência (' + quando + ')' : ''
+    };
+    sh.appendRow(cab.map(function (c) { return campos[c] !== undefined ? campos[c] : ''; }));
+    registrarHistorico(ss, solicitante, id, 'Tarefa criada pela Agência (site)' + (pedido === 'AUTO' ? ' · roteamento automático' : ''),
+      resp + ' · ' + prio + (prazo ? ' · prazo ' + prazo : '') + (antes ? ' · depende de ' + antes : '') + ' — ' + desc.slice(0, 400));
+    ids.push(id);
+  });
+  return { ok: true, id: ids[0], ids: ids, responsaveis: etapas };
+}
+
+/** Diretorias citadas na descrição, na ordem de execução (produção visual -> site -> publicação). Nenhuma = JARVIS encaminha. */
+function agRotear(desc) {
+  var achou = AG.rotas.filter(function (r) { return r[1].test(String(desc || '')); }).map(function (r) { return r[0]; });
+  return achou.length ? achou : ['JARVIS'];
+}
+
+/**
+ * Estado de cada agente para o Command Center. Base = CONFIGURAÇÕES › ESTADO_<AGENTE> (um dos estados oficiais; vazio ou
+ * fora da lista = "Aguardando conexão"). Notebook = CONFIGURAÇÕES › NOTEBOOK_<AGENTE> (só https; aparece quando preenchido).
+ */
+function agAgentes_(ss) {
+  var out = {};
+  AG.agentes.forEach(function (a) {
+    var base = lerConfig(ss, 'ESTADO_' + a), ok = AG.estados.filter(function (e) { return norm(e) === norm(base); })[0];
+    var nb = lerConfig(ss, 'NOTEBOOK_' + a);
+    out[a] = { base: ok || 'Aguardando conexão', notebook: /^https:\/\//i.test(nb) ? nb : '' };
+  });
+  return out;
 }
 
 /** Instrução para uma tarefa: aba INSTRUÇÕES (com o rid na coluna "ID do registro") + HISTÓRICO. */
@@ -233,4 +276,4 @@ function agPrazo_(p) {
 
 function agJson_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-if (typeof module !== 'undefined') module.exports = { agExecutar: agExecutar, agAguardaDecisao: agAguardaDecisao, agLerTitulares_: agLerTitulares_, AG: AG };
+if (typeof module !== 'undefined') module.exports = { agExecutar: agExecutar, agRotear: agRotear, agAguardaDecisao: agAguardaDecisao, agLerTitulares_: agLerTitulares_, AG: AG };
