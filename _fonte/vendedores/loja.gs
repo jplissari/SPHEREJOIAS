@@ -432,7 +432,7 @@ function instalarLoja() {
 
 // ---------- PagBank: acompanhar a liberação da API de Checkout ----------
 // Em 15/12 o PagBank respondeu 403 "allowlist_access_required" (a conta precisa ser liberada pelo suporte).
-// Enquanto isso o pedido fica gravado e o pagamento é combinado pelo WhatsApp. Este teste roda 1x por dia,
+// Enquanto isso o pedido fica gravado e o pagamento é combinado pelo WhatsApp. Este teste roda de hora em hora (Jandrey 16/12),
 // grava o resultado na aba FRETE E ENTREGA (linha "PagBank: API de checkout") e, quando liberar, avisa por
 // e-mail (E-mail da loja) e desliga o próprio gatilho. Nada precisa ser religado: o site passa a usar o PagBank sozinho.
 const PB_LINHA = 'PagBank: API de checkout (status automático, não editar)';
@@ -465,6 +465,6 @@ function verificarLiberacaoPagBank() {
 }
 function acompanharLiberacaoPagBank() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'verificarLiberacaoPagBank').forEach(t => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger('verificarLiberacaoPagBank').timeBased().everyDays(1).atHour(9).inTimezone('America/Sao_Paulo').create();
+  ScriptApp.newTrigger('verificarLiberacaoPagBank').timeBased().everyHours(1).create();
   verificarLiberacaoPagBank();
 }
