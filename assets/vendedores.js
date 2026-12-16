@@ -4,7 +4,7 @@ const V = window.SPHERE_V || {};
 const $ = (id) => document.getElementById(id);
 const show = (id, on) => { $(id).hidden = !on; };
 import * as FB from './fb.js';
-import { criarRede, AGENTES, INFO, ESTADOS, ICONES, estados } from './agencia-rede.js';
+import { criarRede, AGENTES, INFO, ESTADOS, ICONES, estados } from './agencia-rede.js?v=3';
 const brl = (n) => (typeof n === 'number' && n > 0) ? n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : 'Sem preço';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MSG = {

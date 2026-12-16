@@ -789,7 +789,7 @@ ven = f"""<section class="band phead"><div class="wrap narrow"><p class="kick">A
   <p class="err" id="v-semacesso" hidden>Este e-mail ainda não está liberado para a área de vendedores. Fale com a SPHERE.</p>
 </div></section>
 <script>window.SPHERE_V={{fb:{json.dumps(FIREBASE)},fotos:{json.dumps(fotos)}}};</script>
-<script type="module" src="../assets/vendedores.js"></script>"""
+<script type="module" src="../assets/vendedores.js?v=3"></script>"""
 page('vendedores/index.html', 'Área de vendedores', 'Acesso restrito para vendedores da SPHERE Joias.', ven, robots='noindex,nofollow')
 
 # ---------- PRIVACIDADE ----------
