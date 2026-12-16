@@ -114,7 +114,9 @@ const sph009 = [{ id: 'SPH-009', responsavel: 'CLAUDE', descricao: 'x', status: 
   atualizacao: parseData('14/12/2026 13:20'), prazo: parseData(nativaLA, 'America/Los_Angeles'), evidencia: 'x' }];
 assert.deepStrictEqual(tipos(avaliar(sph009, [], parseData('15/12/2026 05:02'), ['SPH-009'])), []);
 assert.deepStrictEqual(tipos(avaliar(sph009, [], parseData('15/12/2026 23:30'), ['SPH-009'])), []);
-assert.deepStrictEqual(tipos(avaliar(sph009, [], parseData('16/12/2026 00:05'), ['SPH-009'])), ['ATRASADA:SPH-009']);
+// v6: vencido à meia-noite, o aviso só sai quando abre a janela (08:00)
+assert.deepStrictEqual(tipos(avaliar(sph009, [], parseData('16/12/2026 00:05'), ['SPH-009'])), []);
+assert.deepStrictEqual(tipos(avaliar(sph009, [], parseData('16/12/2026 08:00'), ['SPH-009'])), ['ATRASADA:SPH-009']);
 // 15) Prazo em TEXTO sem hora (ex.: "13/01/2027") também vence no fim do dia de Brasília
 assert.strictEqual(parseData('13/01/2027').toISOString(), '2027-01-14T02:59:00.000Z');
 // 16) Data+hora nativa no fuso da planilha é lida como aparece na célula (hora de Brasília)
@@ -133,4 +135,13 @@ assert.deepStrictEqual(tipos(avaliar(jarvis, [], parseData('15/12/2026 11:10'), 
 // dentro do mesmo dia continua igual à v4: 4h corridas na janela
 assert.strictEqual(horasNaJanela(parseData('15/12/2026 09:00'), parseData('15/12/2026 13:00')), 4 * H4);
 assert.strictEqual(horasNaJanela(parseData('15/12/2026 23:30'), parseData('16/12/2026 07:59')), 0);
-console.log('OK: 17 cenários aprovados');
+// 18) v6: lembretes diários (ATRASADA, PARALISADA) não saem de madrugada (HISTÓRICO 16/12 02:07, 04:02, 05:03)
+const velha = [{ id: 'SPH-003', responsavel: 'JARVIS', descricao: 'x', status: 'Em andamento',
+  atualizacao: parseData('12/12/2026 15:58'), prazo: null, evidencia: 'x' },
+  { id: 'SPH-009', responsavel: 'CLAUDE', descricao: 'x', status: 'Aguardando', atualizacao: parseData('15/12/2026 16:04'),
+  prazo: parseData('15/12/2026'), evidencia: 'x' }];
+['16/12/2026 02:07', '16/12/2026 05:03', '16/12/2026 07:59', '16/12/2026 23:00'].forEach(h =>
+  assert.deepStrictEqual(tipos(avaliar(velha, [], parseData(h), ['SPH-003', 'SPH-009'])), [], h));
+assert.deepStrictEqual(tipos(avaliar(velha, [], parseData('16/12/2026 08:00'), ['SPH-003', 'SPH-009'])),
+  ['ATRASADA:SPH-009', 'PARALISADA:SPH-003']);
+console.log('OK: 18 cenários aprovados');

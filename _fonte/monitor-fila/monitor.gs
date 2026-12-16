@@ -1,5 +1,5 @@
 /**
- * MONITOR DA FILA — Gestão Integrada das IAs — SPHERE JOIAS  (v5, revisão do CLAUDE 15/12/2026)
+ * MONITOR DA FILA — Gestão Integrada das IAs — SPHERE JOIAS  (v6, revisão do CLAUDE 16/12/2026)
  * Google Apps Script vinculado à planilha FILA (Extensões > Apps Script).
  * Base: código entregue pelo MUSE em 02 — Tecnologia (12/12/2026). Mudanças da v2 em LEIAME.md.
  *
@@ -69,6 +69,10 @@ function ultimosAvancos(historico) {
 /** Lógica pura (testável fora do Apps Script): devolve a lista de alertas. */
 function avaliar(fila, monit, agora, idsConhecidos, historico) {
   var alertas = [], vistos = {};
+  // v6 (16/12, pedido do JARVIS HISTÓRICO 216): lembretes diários (ATRASADA, PARALISADA) só saem na janela 08:00–23:00;
+  // com o dedup de 24h, passam a sair por volta das 08:00, não de madrugada.
+  var hora = horaLocal(agora);
+  var naJanela = hora >= CONFIG.janelaIA[0] && hora < CONFIG.janelaIA[1];
   var avancos = ultimosAvancos(historico);
   var conhecidos = idsConhecidos ? {} : null;
   (idsConhecidos || []).forEach(function (i) { conhecidos[i] = true; });
@@ -84,20 +88,19 @@ function avaliar(fila, monit, agora, idsConhecidos, historico) {
     if (conhecidos && !conhecidos[t.id]) {
       alertas.push(alerta('NOVA_TAREFA', t.id, 'Nova tarefa para ' + t.responsavel + ': ' + t.descricao));
     }
-    if (t.prazo && agora > t.prazo) {
+    if (naJanela && t.prazo && agora > t.prazo) {
       alertas.push(alerta('ATRASADA', t.id, 'Prazo vencido (' + t.responsavel + ', ' + t.status + '): ' + t.descricao));
     }
     // Paralisação: vale a data mais recente entre "Última atualização" da FILA e o último avanço no HISTÓRICO.
     var ultima = t.atualizacao;
     var hist = avancos[t.id.toUpperCase()];
     if (hist && (!ultima || hist > ultima)) ultima = hist;
-    if (emCurso(t.status) && ultima && horasNaJanela(ultima, agora) > CONFIG.horasParalisada * 3600000) {
+    if (naJanela && emCurso(t.status) && ultima && horasNaJanela(ultima, agora) > CONFIG.horasParalisada * 3600000) {
       alertas.push(alerta('PARALISADA', t.id, 'Sem atualização há mais de ' + CONFIG.horasParalisada + 'h (' +
         t.responsavel + ', ' + t.status + ').'));
     }
   });
 
-  var hora = horaLocal(agora);
   if (hora >= CONFIG.janelaIA[0] + CONFIG.horasSemConsulta && hora < CONFIG.janelaIA[1]) {
     monit.forEach(function (m) {
       if (m.ia === CONFIG.linhaMonitor || !m.ia) return;
