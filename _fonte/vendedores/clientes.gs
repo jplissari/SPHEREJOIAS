@@ -10,17 +10,12 @@ const TITULOS_CLIENTES = ['Data', 'Nome', 'Contato', 'Tipo', 'Origem', 'Oferta /
 function doPost(e) {
   const p = (e && e.parameter) || {};
   if (p.site) return resposta_({ ok: true }); // armadilha para robôs
+  if (p.tipo === 'orcamento') return orcamento_(p); // todo orçamento enviado ao WhatsApp é registrado (SPH-027)
   const contato = normalizar_(p.contato || '');
   if (!contato) return resposta_({ ok: false, erro: 'contato' });
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    if (p.tipo === 'orcamento') {
-      const ab = abaOrcamentos_();
-      ab.appendRow([new Date(), limpar_(p.nome), contato, tipo_(contato), limpar_(p.cidade), limpar_(p.cep), limpar_(p.entrega), limpar_(p.pecas),
-                    limpar_(p.presente), limpar_(p.oferta), limpar_(p.cupom), limpar_(p.envio), limpar_(p.vendedor), limpar_(p.obs), limpar_(p.ofertas), 'Sim: ' + limpar_(p.consentimento), 'Novo']);
-      return resposta_({ ok: true });
-    }
     const aba = abaClientes_();
     const agora = new Date();
     if (p.acao === 'descadastrar') {
@@ -85,3 +80,24 @@ function normalizar_(v) {
 function tipo_(c) { return c.indexOf('@') > 0 ? 'E-mail' : 'WhatsApp'; }
 function limpar_(v) { return String(v || '').replace(/^[=+\-@]+/, '').slice(0, 200); }
 function resposta_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+// Orçamento enviado pelo site. Com contato (a pessoa marcou "Salvar meu orçamento"): grava os dados dela.
+// Sem contato: grava só as peças, subtotal, cidade, entrega e origem, para medir o funil sem guardar dados pessoais.
+const TITULOS_ORC_EXTRA = ['Subtotal', 'Origem', 'Registro'];
+function orcamento_(p) {
+  const contato = normalizar_(p.contato || '');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ab = abaOrcamentos_();
+    if (ab.getRange(1, TITULOS_ORC.length + 1).getValue() !== TITULOS_ORC_EXTRA[0])
+      ab.getRange(1, TITULOS_ORC.length + 1, 1, TITULOS_ORC_EXTRA.length).setValues([TITULOS_ORC_EXTRA]).setFontWeight('bold').setBackground('#18cbcf');
+    ab.appendRow([new Date(), contato ? limpar_(p.nome) : '', contato, contato ? tipo_(contato) : 'Sem contato', limpar_(p.cidade), contato ? limpar_(p.cep) : '',
+                  limpar_(p.entrega), limpar_(p.pecas), limpar_(p.presente), limpar_(p.oferta), limpar_(p.cupom), limpar_(p.envio), limpar_(p.vendedor),
+                  contato ? limpar_(p.obs) : '', limpar_(p.ofertas), contato ? 'Sim: ' + limpar_(p.consentimento) : 'Não salvou dados (só as peças)', 'Novo',
+                  limpar_(p.subtotal), limpar_(p.origem), contato ? 'Salvo pelo cliente' : 'Envio ao WhatsApp']);
+    return resposta_({ ok: true });
+  } finally {
+    lock.releaseLock();
+  }
+}

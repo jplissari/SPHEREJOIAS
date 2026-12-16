@@ -1,13 +1,32 @@
+/* Origem da visita (SPH-027/031): guarda a primeira origem dos últimos 30 dias (utm_* ou site de onde veio) */
 (() => {
-  // Google Ads: conversões (só funciona se a tag estiver configurada)
-  const track = (k) => {
+  const K = 'sphere-origem', q = new URLSearchParams(location.search), DIA = 86400000;
+  let o = null;
+  try { o = JSON.parse(localStorage.getItem(K)); } catch {}
+  if (o && Date.now() - o.t > 30 * DIA) o = null;
+  const src = q.get('utm_source');
+  if (src) o = { s: src.slice(0, 40), m: (q.get('utm_medium') || '').slice(0, 40), c: (q.get('utm_campaign') || '').slice(0, 60), t: Date.now() };
+  else if (!o && document.referrer) {
+    try { const h = new URL(document.referrer).hostname.replace(/^www\./, ''); if (h && h !== location.hostname.replace(/^www\./, '')) o = { s: h, m: 'referral', c: '', t: Date.now() }; } catch {}
+  }
+  if (o) try { localStorage.setItem(K, JSON.stringify(o)); } catch {}
+  window.SPHERE_ORIGEM = () => o ? [o.s, o.m, o.c].filter(Boolean).join(' / ') : 'direto';
+})();
+
+(() => {
+  // Google Analytics 4 / Google Ads: eventos com joia, valor e origem
+  const track = (k, extra) => {
     const A = window.SPHERE_ADS;
     if (typeof gtag !== 'function') return;
     const ref = (location.pathname.match(/joia\/([a-z0-9]+)/) || [])[1];
     const col = (document.querySelector('meta[name="sphere:colecao"]') || {}).content;
-    gtag('event', k === 'orcamento' ? 'generate_lead' : k + '_click', { page_path: location.pathname, item_ref: ref ? ref.toUpperCase() : undefined, colecao: col || undefined });
-    if (A && A.id && A[k]) gtag('event', 'conversion', { send_to: A.id + '/' + A[k] });
+    const preco = parseFloat((document.querySelector('meta[name="sphere:preco"]') || {}).content) || undefined;
+    const ev = { page_path: location.pathname, item_ref: ref ? ref.toUpperCase() : undefined, colecao: col || undefined, origem: window.SPHERE_ORIGEM ? window.SPHERE_ORIGEM() : undefined };
+    if (preco) Object.assign(ev, { value: preco, currency: 'BRL', items: [{ item_id: ref.toUpperCase(), price: preco, quantity: 1 }] });
+    gtag('event', k === 'orcamento' ? 'generate_lead' : k + '_click', Object.assign(ev, extra || {}));
+    if (A && A.id && A[k]) gtag('event', 'conversion', Object.assign({ send_to: A.id + '/' + A[k] }, ev.value ? { value: ev.value, currency: 'BRL' } : {}));
   };
+  window.SPHERE_TRACK = track;
   document.addEventListener('click', ev => {
     const a = ev.target.closest && ev.target.closest('a[href]');
     if (!a) return;
@@ -96,12 +115,22 @@
   if (form && window.SPHERE) {
     const P = SPHERE.p, KEY = 'sphere-orcamento', itens = document.getElementById('itens'), tpl = document.getElementById('tpl-item');
     const prev = document.getElementById('preview'), err = document.getElementById('err');
+    const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const preco = (ref) => (P[ref] && P[ref][2]) || 0;
+    const subtotal = () => rows().reduce((t, r) => t + (r.ref ? preco(r.ref) * r.q : 0), 0);
+    const semPreco = () => rows().some(r => r.ref && !preco(r.ref));
+    let fretes = [], cepFretes = '', itensFretes = '';
+    const freteSel = () => fretes.find(o => o.id === (form.querySelector('input[name=frete]:checked') || {}).value);
     const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rows())); } catch {} };
     const rows = () => [...itens.querySelectorAll('.item')].map(i => ({ ref: i.querySelector('select').value, q: Math.max(1, parseInt(i.querySelector('input').value) || 1) }));
     const addRow = (ref = '', q = 1) => {
       const n = tpl.content.firstElementChild.cloneNode(true), sel = n.querySelector('select'), im = n.querySelector('img');
-      const pic = () => { im.src = sel.value ? '../img/' + P[sel.value][1] + '.jpg' : '../img/logo-dark.png'; };
+      const pr = document.createElement('span'); pr.className = 'ip'; n.insertBefore(pr, n.querySelector('.rm'));
+      const pic = () => {
+        im.src = sel.value ? '../img/' + P[sel.value][1] + '.jpg' : '../img/logo-dark.png';
+        pr.textContent = !sel.value ? '' : P[sel.value][3] === 0 ? 'Esgotado' : preco(sel.value) ? brl(preco(sel.value)) : 'Sob consulta';
+      };
       sel.value = ref; n.querySelector('input').value = q; pic();
       sel.addEventListener('change', () => { pic(); update(); });
       n.querySelector('input').addEventListener('input', update);
@@ -111,8 +140,12 @@
     const msg = () => {
       const f = new FormData(form), its = rows().filter(r => r.ref);
       const L = ['Olá! Gostaria de um orçamento SPHERE Joias:', ''];
-      its.forEach(r => L.push(`• ${r.q}x ${r.ref} - ${P[r.ref][0]}`));
+      its.forEach(r => L.push(`• ${r.q}x ${r.ref} - ${P[r.ref][0]}` + (P[r.ref][3] === 0 ? ' (esgotada)' : preco(r.ref) ? ` — ${brl(preco(r.ref) * r.q)}` : ' (sob consulta)')));
       if (!its.length) L.push('• (joias a combinar)');
+      const st = subtotal();
+      if (st) L.push(`Subtotal: ${brl(st)}${semPreco() ? ' + peças sob consulta' : ''}`);
+      const fr = freteSel();
+      if (fr) L.push(`Frete estimado: ${fr.nome} ${fr.preco ? brl(fr.preco) : 'grátis'}${fr.prazo ? ' (' + fr.prazo + ')' : ''}`);
       L.push('');
       const add = (k, v) => { v = (v || '').trim(); if (v) L.push(`${k}: ${v}`); };
       add('Nome', f.get('nome')); add('Código do vendedor', (f.get('vendedor') || '').toUpperCase()); add('Cidade', f.get('cidade')); add('CEP', f.get('cep')); add('Entrega', f.get('entrega'));
@@ -121,9 +154,35 @@
       if (cupomOk) { L.push(`Código promocional: ${cupomOk} (oferta de Natal)`); if (f.get('envio')) L.push('Envio: ENVIO COM PREÇO ESPECIAL'); }
       add('Observações', f.get('obs'));
       if (f.get('ofertas')) L.push('Quero receber ofertas: sim');
+      const og = window.SPHERE_ORIGEM ? window.SPHERE_ORIGEM() : '';
+      if (og && og !== 'direto') L.push(`(Vim pelo site, origem: ${og})`);
       return L.join('\n');
     };
-    const update = () => { prev.textContent = msg(); save(); };
+    const tot = document.getElementById('tot'), frBox = document.getElementById('fretes');
+    // Frete por CEP: mesmo cálculo do carrinho (Melhor Envio, frete grátis por região), via app da Web da planilha
+    let frTimer = 0;
+    const calcFrete = () => {
+      const cep = (form.elements.cep.value || '').replace(/\D/g, ''), its = rows().filter(r => r.ref && P[r.ref][3] !== 0);
+      const chave = its.map(r => r.ref + ':' + r.q).join(',');
+      if (!frBox || !window.SPHERE_CLI) return;
+      if (cep.length !== 8 || !its.length || form.elements.entrega.value === 'Combinar retirada') { fretes = []; cepFretes = ''; frBox.hidden = true; frBox.innerHTML = ''; return; }
+      if (cep === cepFretes && chave === itensFretes) return;
+      const antes = (freteSel() || {}).id;
+      cepFretes = cep; itensFretes = chave; frBox.hidden = false; frBox.innerHTML = '<p class="hint">Calculando o frete…</p>';
+      fetch(window.SPHERE_CLI + '?' + new URLSearchParams({ loja: 'frete', cep, itens: chave })).then(r => r.json()).then(r => {
+        if (cep !== cepFretes || chave !== itensFretes) return;
+        if (!r.ok) throw new Error(r.erro);
+        fretes = (r.opcoes || []).filter(o => o.id !== 'retirada').slice(0, 4);
+        frBox.innerHTML = '<p class="frt">Frete para o CEP ' + cep.replace(/(\d{5})(\d{3})/, '$1-$2') + '</p>' + fretes.map((o, i) => `<label class="fr"><input type="radio" name="frete" value="${o.id}"${o.id === antes || (!antes && i === 0) ? ' checked' : ''}><span><b>${o.nome}</b><small>${o.prazo || ''}</small></span><b>${o.preco ? brl(o.preco) : 'Grátis'}</b></label>`).join('') + '<p class="hint">Valor estimado; confirmamos no atendimento.</p>';
+        update();
+      }).catch(x => { fretes = []; frBox.innerHTML = '<p class="hint">Não deu para calcular o frete agora. Confirmamos o valor no WhatsApp.</p>'; update(); });
+    };
+    const update = () => {
+      const st = subtotal();
+      if (tot) { tot.hidden = !st; document.getElementById('subtot').textContent = st ? brl(st) + (semPreco() ? ' + sob consulta' : '') : ''; }
+      prev.textContent = msg(); save();
+      clearTimeout(frTimer); frTimer = setTimeout(calcFrete, 500);
+    };
     // código promocional: compara o hash SHA-256, dentro do prazo
     let cupomOk = '', ofertaOk = null;
     try {
@@ -180,10 +239,18 @@
           window.SPHERE_ENVIAR_CLIENTE({ tipo: 'orcamento', nome: nome.value.trim(), contato: ct.value, cidade: f.get('cidade') || '', cep: f.get('cep') || '', entrega: f.get('entrega') || '',
             pecas: rows().filter(r => r.ref).map(r => `${r.q}x ${r.ref} - ${P[r.ref][0]}`).join('; '), presente: f.get('presente') ? 'Sim' : 'Não',
             oferta: ofertaOk ? ofertaOk.o + ' – ' + ofertaOk.n : '', cupom: cupomOk || '', envio: (cupomOk || ofertaOk) && f.get('envio') ? 'Envio com preço especial' : '',
-            vendedor: (f.get('vendedor') || '').toUpperCase(), obs: f.get('obs') || '', ofertas: querOf ? 'Sim' : 'Não', consentimento: 'marcou Salvar meu orçamento' });
+            vendedor: (f.get('vendedor') || '').toUpperCase(), obs: f.get('obs') || '', ofertas: querOf ? 'Sim' : 'Não', consentimento: 'marcou Salvar meu orçamento', subtotal: subtotal() ? brl(subtotal()) : '', origem: window.SPHERE_ORIGEM ? window.SPHERE_ORIGEM() : '' });
         }
       }
-      track('orcamento');
+      if (!salvar && window.SPHERE_REGISTRAR_ORC) {
+        const f = new FormData(form);
+        window.SPHERE_REGISTRAR_ORC({ tipo: 'orcamento', cidade: f.get('cidade') || '', entrega: f.get('entrega') || '', presente: f.get('presente') ? 'Sim' : 'Não',
+          pecas: rows().filter(r => r.ref).map(r => `${r.q}x ${r.ref} - ${P[r.ref][0]}`).join('; '), oferta: ofertaOk ? ofertaOk.o + ' – ' + ofertaOk.n : '', cupom: cupomOk || '',
+          vendedor: (f.get('vendedor') || '').toUpperCase(), ofertas: querOf ? 'Sim' : 'Não', subtotal: subtotal() ? brl(subtotal()) : '', origem: window.SPHERE_ORIGEM ? window.SPHERE_ORIGEM() : '' });
+      }
+      const its = rows().filter(r => r.ref);
+      track('orcamento', { page_path: location.pathname, item_ref: its.map(r => r.ref).join(','), value: subtotal() || undefined, currency: subtotal() ? 'BRL' : undefined,
+        items: its.map(r => ({ item_id: r.ref, item_name: P[r.ref][0], price: preco(r.ref) || undefined, quantity: r.q })) });
       window.open('https://wa.me/' + SPHERE.wa + '?text=' + encodeURIComponent(msg()), '_blank', 'noopener');
     });
     update();
@@ -242,6 +309,7 @@
   };
   window.SPHERE_ENVIAR_CLIENTE = (dados) => { const c = norm(dados.contato); if (!c) return null; dados.contato = c; return enviar(dados); };
   window.SPHERE_NORM = norm;
+  window.SPHERE_REGISTRAR_ORC = (dados) => enviar(dados); // orçamento sem contato: só peças, subtotal e origem (SPH-027)
   document.querySelectorAll('form.news').forEach(f => {
     const msg = f.querySelector('.nmsg'), inp = f.querySelector('[name=contato]'), btn = f.querySelector('button');
     const say = (t, ok) => { msg.hidden = false; msg.textContent = t; msg.className = 'nmsg ' + (ok ? 'ok' : 'bad'); };
