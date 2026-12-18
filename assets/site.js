@@ -99,9 +99,12 @@
     const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rows())); } catch {} };
     const rows = () => [...itens.querySelectorAll('.item')].map(i => ({ ref: i.querySelector('select').value, q: Math.max(1, parseInt(i.querySelector('input').value) || 1) }));
+    const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const preco = r => (P[r] && P[r][2] != null ? +P[r][2] : null);
+    const subtotal = () => rows().filter(r => r.ref).reduce((s, r) => s + (preco(r.ref) || 0) * r.q, 0);
     const addRow = (ref = '', q = 1) => {
-      const n = tpl.content.firstElementChild.cloneNode(true), sel = n.querySelector('select'), im = n.querySelector('img');
-      const pic = () => { im.src = sel.value ? '../img/' + P[sel.value][1] + '.jpg' : '../img/logo-dark.png'; };
+      const n = tpl.content.firstElementChild.cloneNode(true), sel = n.querySelector('select'), im = n.querySelector('img'), ip = n.querySelector('.iprice');
+      const pic = () => { im.src = sel.value ? '../img/' + P[sel.value][1] + '.jpg' : '../img/logo-dark.png'; const pr = preco(sel.value); ip.textContent = sel.value ? (pr == null ? 'sob consulta' : brl(pr) + (P[sel.value][3] ? '' : ' · esgotado')) : ''; };
       sel.value = ref; n.querySelector('input').value = q; pic();
       sel.addEventListener('change', () => { pic(); update(); });
       n.querySelector('input').addEventListener('input', update);
@@ -123,7 +126,86 @@
       if (f.get('ofertas')) L.push('Quero receber ofertas: sim');
       return L.join('\n');
     };
-    const update = () => { prev.textContent = msg(); save(); };
+    const update = () => { prev.textContent = msg(); save(); renderTotais(); };
+    // ---- checkout: frete (Melhor Envio via backend) + pagamento (Mercado Pago) ----
+    const CLI = window.SPHERE_CLI, fbox = document.getElementById('fretebox'), tbox = document.getElementById('totais');
+    const berr = document.getElementById('buyerr'), bmsg = document.getElementById('buymsg'), buyBtn = document.getElementById('buy'), calcBtn = document.getElementById('calc');
+    let freteSel = null, freteKey = '';
+    const itensStr = () => rows().filter(r => r.ref).map(r => r.ref + ':' + r.q).join(',');
+    const cep8 = () => (form.elements.cep.value || '').replace(/\D/g, '');
+    function renderTotais() {
+      if (freteSel && freteKey !== cep8() + '|' + itensStr()) { freteSel = null; fbox.hidden = true; }
+      const sub = subtotal(), tem = rows().some(r => r.ref);
+      if (!tem) { tbox.hidden = true; return; }
+      tbox.hidden = false;
+      document.getElementById('tsub').textContent = brl(sub);
+      document.getElementById('tfrete').textContent = freteSel ? (freteSel.preco === 0 ? 'Grátis' : brl(freteSel.preco)) : 'calcule pelo CEP';
+      document.getElementById('ttotal').textContent = brl(sub + (freteSel ? freteSel.preco : 0));
+    }
+    const bErro = t => { berr.textContent = t || ''; berr.hidden = !t; if (t) berr.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    async function calcularFrete() {
+      bErro(''); bmsg.hidden = true;
+      if (!rows().some(r => r.ref)) return bErro('Escolha pelo menos uma joia para calcular o frete.');
+      if (cep8().length !== 8) { form.elements.cep.focus(); return bErro('Digite o CEP de entrega com 8 dígitos para calcular o frete.'); }
+      calcBtn.disabled = true; calcBtn.textContent = 'Calculando…';
+      try {
+        const u = CLI + '?loja=frete&cep=' + cep8() + '&itens=' + encodeURIComponent(itensStr());
+        const r = await fetch(u); const d = await r.json();
+        if (!d.ok || !d.opcoes || !d.opcoes.length) throw new Error(d.erro || 'sem opções');
+        freteKey = cep8() + '|' + itensStr(); freteSel = null;
+        fbox.innerHTML = '<p class="hint"><b>Opções de entrega para o CEP ' + cep8().replace(/(\d{5})(\d{3})/, '$1-$2') + ':</b></p>' + d.opcoes.map((o, i) =>
+          '<label class="freteopt"><input type="radio" name="freteopt" value="' + o.id + '"' + (i === 0 ? ' checked' : '') + '><span><b>' + o.nome + '</b><small>' + o.prazo + '</small></span><b>' + (o.preco === 0 ? 'Grátis' : brl(o.preco)) + '</b></label>').join('');
+        fbox.hidden = false;
+        fbox.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => { freteSel = d.opcoes.find(o => o.id === inp.value); renderTotais(); }));
+        freteSel = d.opcoes[0]; renderTotais();
+      } catch (e) { bErro('Não foi possível calcular o frete agora. Confira o CEP e tente de novo, ou finalize pelo WhatsApp.'); }
+      calcBtn.disabled = false; calcBtn.textContent = 'Calcular frete pelo CEP';
+    }
+    calcBtn.addEventListener('click', calcularFrete);
+    form.elements.cep.addEventListener('blur', () => { if (cep8().length === 8 && rows().some(r => r.ref) && freteKey !== cep8() + '|' + itensStr()) calcularFrete(); });
+    buyBtn.addEventListener('click', async () => {
+      bErro(''); bmsg.hidden = true;
+      const its = rows().filter(r => r.ref);
+      const f = form.elements;
+      if (!its.length) return bErro('Escolha pelo menos uma joia.');
+      const semPreco = its.find(r => preco(r.ref) == null), esgotado = its.find(r => !P[r.ref][3]);
+      if (semPreco) return bErro('A joia ' + semPreco.ref + ' está sob consulta. Finalize pelo WhatsApp para combinarmos o preço.');
+      if (esgotado) return bErro('A joia ' + esgotado.ref + ' está esgotada no momento. Remova-a ou fale com a gente pelo WhatsApp sobre reposição.');
+      if (!f.nome.value.trim()) { f.nome.focus(); return bErro('Preencha seu nome.'); }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.value.trim())) { f.email.focus(); return bErro('Digite um e-mail válido para receber a confirmação do pedido.'); }
+      if (f.telefone.value.replace(/\D/g, '').length < 10) { f.telefone.focus(); return bErro('Digite seu WhatsApp com DDD.'); }
+      if (cep8().length !== 8) { f.cep.focus(); return bErro('Digite o CEP de entrega com 8 dígitos.'); }
+      if (!f.endereco.value.trim()) { f.endereco.focus(); return bErro('Preencha o endereço de entrega.'); }
+      if (!f.numero.value.trim()) { f.numero.focus(); return bErro('Preencha o número do endereço.'); }
+      if (!f.cidade_entrega.value.trim()) { f.cidade_entrega.focus(); return bErro('Preencha a cidade de entrega.'); }
+      if (!f.uf.value) { f.uf.focus(); return bErro('Selecione o estado (UF) de entrega.'); }
+      if (!freteSel || freteKey !== cep8() + '|' + itensStr()) { await calcularFrete(); if (!freteSel) return; }
+      if (!f.aceite.checked) { f.aceite.focus(); return bErro('Para finalizar, aceite os termos de compra.'); }
+      buyBtn.disabled = true; buyBtn.textContent = 'Criando seu pedido…';
+      try {
+        if (window.gtag) gtag('event', 'begin_checkout', { currency: 'BRL', value: subtotal() + freteSel.preco });
+        const body = new URLSearchParams({
+          loja: 'pedido', pagamento: 'mp', nome: f.nome.value.trim(), email: f.email.value.trim(),
+          telefone: f.telefone.value.replace(/\D/g, ''), cep: cep8(), endereco: f.endereco.value.trim(),
+          numero: f.numero.value.trim(), complemento: f.complemento.value.trim(), bairro: f.bairro.value.trim(),
+          cidade: f.cidade_entrega.value.trim(), uf: f.uf.value, itens: itensStr(), frete: freteSel.id,
+          aceite: 'sim', site: f.site.value || '', vendedor: (f.vendedor.value || '').toUpperCase(),
+          presente: f.presente.checked ? 'sim' : '', obs: f.obs.value.trim(), cupom: cupomOk || ''
+        });
+        const r = await fetch(CLI, { method: 'POST', body });
+        const d = await r.json();
+        if (d && d.ok && d.pagar) { try { localStorage.removeItem(KEY); } catch {} location.href = d.pagar; return; }
+        if (d && d.ok) {
+          bmsg.innerHTML = '✓ Pedido <b>' + d.id + '</b> criado! O pagamento será combinado com você: <a href="https://wa.me/' + SPHERE.wa + '?text=' + encodeURIComponent('Olá! Acabei de fazer o pedido ' + d.id + ' no site da SPHERE Joias e quero combinar o pagamento.') + '" target="_blank" rel="noopener">chamar no WhatsApp</a>.';
+          bmsg.hidden = false; bmsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          buyBtn.disabled = false; buyBtn.textContent = 'Finalizar compra e pagar'; return;
+        }
+        throw new Error((d && d.erro) || 'falha');
+      } catch (e) {
+        bErro('Não foi possível concluir agora. Tente novamente em instantes ou finalize pelo WhatsApp — suas joias já estão selecionadas.');
+        buyBtn.disabled = false; buyBtn.textContent = 'Finalizar compra e pagar';
+      }
+    });
     // código promocional: compara o hash SHA-256, dentro do prazo
     let cupomOk = '', ofertaOk = null;
     try {

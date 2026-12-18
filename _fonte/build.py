@@ -705,18 +705,18 @@ import hashlib
 _OF = json.load(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'ofertas.json'), encoding='utf8'))
 PROMO = json.dumps({'h': hashlib.sha256(_OF['codigo'].strip().upper().encode()).hexdigest(), 'fim': _OF['fim'], 'prazo': _OF.get('prazo', '')}, ensure_ascii=False) if _OF.get('codigo') else 'null'
 opts = ''.join(f'<optgroup label="{e(c["name"])}">' + ''.join(f'<option value="{p["ref"]}">{p["ref"]} · {e(p["name"])}</option>' for p in PRODUCTS if p['cat'] is c) + '</optgroup>' for c in C)
-pdata = json.dumps({p['ref']: [p['name'], p['imgs'][0]] for p in PRODUCTS}, ensure_ascii=False)
+pdata = json.dumps({p['ref']: [p['name'], p['imgs'][0], p.get('price'), 1 if in_stock(p) else 0] for p in PRODUCTS}, ensure_ascii=False)
 orc = f'''
 <section class="band phead"><div class="wrap">
   <p class="crumbs"><a href="../">Início</a> / Orçamento</p>
-  <h1>Peça seu orçamento</h1>
-  <p class="lead">Escolha as joias, preencha seus dados e envie. A mensagem abre pronta no WhatsApp, é só tocar em enviar.</p>
+  <h1>Seu carrinho SPHERE</h1>
+  <p class="lead">Escolha as joias, calcule o frete pelo seu CEP e finalize a compra com pagamento seguro pelo Mercado Pago (Pix, cartão ou boleto). Se preferir atendimento, envie pelo WhatsApp.</p>
 </div></section>
 <section class="band tight"><div class="wrap orc">
   <form id="orc" novalidate>
     <fieldset><legend>1. Joias</legend>
       <div id="itens"></div>
-      <template id="tpl-item"><div class="item"><img alt="" src="../img/logo-dark.png"><label><span class="sr">Joia</span><select><option value="">Escolha uma joia…</option>{opts}</select></label><label class="qtd"><span class="sr">Quantidade</span><input type="number" min="1" max="99" value="1" inputmode="numeric"></label><button type="button" class="rm" aria-label="Remover joia">×</button></div></template>
+      <template id="tpl-item"><div class="item"><img alt="" src="../img/logo-dark.png"><label><span class="sr">Joia</span><select><option value="">Escolha uma joia…</option>{opts}</select></label><label class="qtd"><span class="sr">Quantidade</span><input type="number" min="1" max="99" value="1" inputmode="numeric"></label><button type="button" class="rm" aria-label="Remover joia">×</button><span class="iprice"></span></div></template>
       <button type="button" class="btn ghost" id="add">+ Adicionar outra joia</button>
       <p class="hint">Não encontrou o que procura? Descreva nas observações. <a href="../catalogo/">Ver catálogo</a></p>
     </fieldset>
@@ -741,15 +741,41 @@ orc = f'''
       <label class="check optin"><input type="checkbox" name="salvar"> <span><b>Salvar meu orçamento na SPHERE</b><small>Guardamos seus dados e as peças escolhidas para agilizar o atendimento e acompanhar o pedido.</small></span></label>
       <label id="optc" hidden>Seu WhatsApp ou e-mail<input name="contato" placeholder="(11) 90000-0000 ou nome@email.com" autocomplete="email"></label>
     </fieldset>
+    <fieldset><legend>4. Entrega e pagamento</legend>
+      <div class="row2">
+        <label>E-mail *<input name="email" type="email" autocomplete="email" placeholder="nome@email.com"></label>
+        <label>WhatsApp (com DDD) *<input name="telefone" inputmode="tel" autocomplete="tel" placeholder="(11) 90000-0000"></label>
+        <label>Endereço *<input name="endereco" autocomplete="street-address" placeholder="Rua, avenida…"></label>
+        <label>Número *<input name="numero" autocomplete="off" placeholder="123"></label>
+        <label>Complemento<input name="complemento" autocomplete="off" placeholder="Apto, bloco… (opcional)"></label>
+        <label>Bairro<input name="bairro" autocomplete="off"></label>
+        <label>Cidade *<input name="cidade_entrega" autocomplete="address-level2"></label>
+        <label>UF *<select name="uf"><option value="">Selecione…</option><option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option></select></label>
+      </div>
+      <button type="button" class="btn ghost" id="calc">Calcular frete pelo CEP</button>
+      <div id="fretebox" hidden></div>
+      <div class="totais" id="totais" hidden>
+        <p><span>Subtotal das joias</span><b id="tsub"></b></p>
+        <p><span>Frete</span><b id="tfrete"></b></p>
+        <p class="ttot"><span>Total</span><b id="ttotal"></b></p>
+        <p class="hint">Pagamento pelo Mercado Pago: Pix, cartão de crédito (parcelado) ou boleto. O prazo de entrega conta a partir da confirmação do pagamento.</p>
+      </div>
+      <label class="check"><input type="checkbox" name="aceite"> <span>Li e aceito os termos de compra, <a href="../trocas/" target="_blank" rel="noopener">trocas e devoluções</a> e a <a href="../privacidade/" target="_blank" rel="noopener">política de privacidade</a>. *</span></label>
+      <input type="text" name="site" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="err" id="buyerr" role="alert" hidden></p>
+      <button class="btn big" type="button" id="buy">Finalizar compra e pagar</button>
+      <p class="okmsg" id="buymsg" role="status" hidden></p>
+    </fieldset>
     <p class="err" id="err" role="alert" hidden></p>
-    <button class="btn wab big" type="submit">{WA_ICON}Enviar orçamento pelo WhatsApp</button>
+    <p class="hint" id="waalt">Prefere atendimento antes de pagar? Envie seu pedido pelo WhatsApp:</p>
+    <button class="btn wab big" type="submit">{WA_ICON}Enviar pelo WhatsApp</button>
     <p class="hint" id="privhint" data-nao="Seus dados não ficam salvos no site: vão só na mensagem que você envia pelo seu WhatsApp." data-sim="Seus dados serão salvos com segurança pela SPHERE, só para o que você marcou acima.">Seus dados não ficam salvos no site: vão só na mensagem que você envia pelo seu WhatsApp.</p>
     <p class="hint"><a href="../privacidade/">Privacidade e descadastro</a></p>
   </form>
   <aside class="resumo"><h2>Prévia da mensagem</h2><pre id="preview"></pre></aside>
 </div></section>
 <script>window.SPHERE={{wa:"{WA_NUM}",p:{pdata},promo:{PROMO}}};</script>'''
-urls.append(page('orcamento/index.html', 'Orçamento', 'Monte seu orçamento de joias SPHERE e envie pelo WhatsApp.', orc, 'orcamento/',
+urls.append(page('orcamento/index.html', 'Carrinho', 'Monte seu carrinho de joias SPHERE, calcule o frete e pague com segurança pelo Mercado Pago.', orc, 'orcamento/',
                  # Links ?add=REF levam a joia para o orçamento; essa versão não deve entrar na busca (a ficha da joia é a página indexada).
                  extra_head='<script>if(/[?&]add=/.test(location.search)){var m=document.querySelector(\'meta[name=robots]\');if(m)m.content=\'noindex,follow\'}</script>', crumbs=[('Orçamento', 'orcamento/')]))
 
