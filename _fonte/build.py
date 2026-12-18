@@ -111,7 +111,7 @@ MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'a
 def data_br(d):
     return f'{d.day} de {MESES[d.month - 1]} de {d.year}'
 
-NAV = [('', 'Início'), ('catalogo/', 'Catálogo'), ('guia/', 'Guia de uso'), ('artigos/', 'Artigos'), ('sobre/', 'Sobre'), ('orcamento/', 'Orçamento'), ('contato/', 'Como comprar')]
+NAV = [('', 'Início'), ('catalogo/', 'Catálogo'), ('guia/', 'Guia de uso'), ('artigos/', 'Artigos'), ('sobre/', 'Sobre'), ('orcamento/', 'Carrinho'), ('contato/', 'Como comprar')]
 
 def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', ld=None, crumbs=None, og_type='website', robots='index,follow,max-image-preview:large,max-snippet:-1'):
     depth = path.count('/')
@@ -263,7 +263,7 @@ def oferta_block():
       <p class="oft"></p>
       <p class="ofurg">⏳ Esta oferta muda em <b class="ofcd">--:--</b></p>
       <div class="ctas"><a class="btn big ofw" href="">Quero esta oferta</a><a class="btn ghost ofp" href="" target="_blank" rel="noopener" hidden>Ver o post</a></div>
-      <p class="ofcod">Clique em <b>Quero esta oferta</b> antes que ela mude: a oferta fica garantida no seu orçamento, com <b>envio com preço especial</b>.</p>
+      <p class="ofcod">Clique em <b>Quero esta oferta</b> antes que ela mude: a oferta fica garantida no seu carrinho, com <b>envio com preço especial</b>.</p>
       <p class="ofprazo">🚚 {e(O.get("prazo",""))}</p>
       <p class="ofclock">A cada hora, uma oferta nova</p>
       <div class="ofdots" aria-hidden="true"></div>
@@ -545,7 +545,7 @@ for p in PRODUCTS:
       <p class="pdesc">{e(p["desc"])}</p>
       <dl><dt>Coleção</dt><dd><a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a></dd><dt>Material</dt><dd>{e(p["mat"])}</dd><dt>Preço</dt><dd>{f'<b class="price">{brl(p["price"])}</b>' + ('' if in_stock(p) else ' <small>(esgotado, consulte reposição)</small>') if p.get('price') else 'Sob consulta'}</dd></dl>
       <a class="btn wide wab" href="{e(wa(f'Olá! Tenho interesse na joia {p["ref"]} - {p["name"]}. {BASE}joia/{p["slug"]}/'))}" target="_blank" rel="noopener">{WA_ICON}Pedir pelo WhatsApp</a>
-      <a class="btn ghost wide" href="{r}orcamento/?add={p["ref"]}" rel="nofollow">+ Adicionar ao orçamento</a>
+      <a class="btn ghost wide" href="{r}orcamento/?add={p["ref"]}" rel="nofollow">Adicionar ao carrinho</a>
       <a class="btn ghost wide" href="{DM}" target="_blank" rel="noopener">Pedir no Instagram</a>
       <button type="button" class="linkbtn copy" data-copy="Olá! Tenho interesse na joia {p["ref"]} - {e(p["name"])}.">Copiar mensagem com o código para o Instagram</button>
       <p class="hint">O WhatsApp já abre com o código <b>{p["ref"]}</b>. Respondemos com preço, disponibilidade e prazo de entrega.</p>
@@ -598,7 +598,7 @@ for i, a in enumerate(ARTICLES):
   <div class="prose">
 {md_html(a["md"], r)}
   </div>
-  <div class="cta-box"><div><h2>Gostou de alguma joia?</h2><p>Mande o código da peça e respondemos com preço, disponibilidade e prazo.</p></div><div class="ctas"><a class="btn wab" href="{e(msg)}" target="_blank" rel="noopener">{WA_ICON}WhatsApp</a><a class="btn ghost light" href="{r}orcamento/{"?add=" + ",".join(a["refs"][:1]) if a["refs"] else ""}">Montar orçamento</a></div></div>
+  <div class="cta-box"><div><h2>Gostou de alguma joia?</h2><p>Mande o código da peça e respondemos com preço, disponibilidade e prazo.</p></div><div class="ctas"><a class="btn wab" href="{e(msg)}" target="_blank" rel="noopener">{WA_ICON}WhatsApp</a><a class="btn ghost light" href="{r}orcamento/{"?add=" + ",".join(a["refs"][:1]) if a["refs"] else ""}">Montar carrinho</a></div></div>
   {f'<p class="ptags">{"".join(f"<span>{e(t)}</span>" for t in a["tags"])}</p>' if a["tags"] else ''}
 </div></article>
 {f"""<section class="band soft"><div class="wrap"><div class="shead"><h2>Joias deste artigo</h2></div><div class="grid">{"".join(card(p, r) for p in ps[:8])}</div></div></section>""" if ps and '[[joias:' not in a['md'] else ''}
@@ -708,7 +708,7 @@ opts = ''.join(f'<optgroup label="{e(c["name"])}">' + ''.join(f'<option value="{
 pdata = json.dumps({p['ref']: [p['name'], p['imgs'][0], p.get('price'), 1 if in_stock(p) else 0] for p in PRODUCTS}, ensure_ascii=False)
 orc = f'''
 <section class="band phead"><div class="wrap">
-  <p class="crumbs"><a href="../">Início</a> / Orçamento</p>
+  <p class="crumbs"><a href="../">Início</a> / Carrinho</p>
   <h1>Seu carrinho SPHERE</h1>
   <p class="lead">Escolha as joias, calcule o frete pelo seu CEP e finalize a compra com pagamento seguro pelo Mercado Pago (Pix, cartão ou boleto). Se preferir atendimento, envie pelo WhatsApp.</p>
 </div></section>
@@ -777,7 +777,7 @@ orc = f'''
 <script>window.SPHERE={{wa:"{WA_NUM}",p:{pdata},promo:{PROMO}}};</script>'''
 urls.append(page('orcamento/index.html', 'Carrinho', 'Monte seu carrinho de joias SPHERE, calcule o frete e pague com segurança pelo Mercado Pago.', orc, 'orcamento/',
                  # Links ?add=REF levam a joia para o orçamento; essa versão não deve entrar na busca (a ficha da joia é a página indexada).
-                 extra_head='<script>if(/[?&]add=/.test(location.search)){var m=document.querySelector(\'meta[name=robots]\');if(m)m.content=\'noindex,follow\'}</script>', crumbs=[('Orçamento', 'orcamento/')]))
+                 extra_head='<script>if(/[?&]add=/.test(location.search)){var m=document.querySelector(\'meta[name=robots]\');if(m)m.content=\'noindex,follow\'}</script>', crumbs=[('Carrinho', 'orcamento/')]))
 
 
 # ---------- ÁREA DE VENDEDORES (privada: login Firebase, dados no Firestore) ----------
@@ -901,7 +901,7 @@ INTRO = ('SPHERE Joias é uma marca brasileira de joias de bem-estar. Vende japa
 L = [f'# SPHERE Joias', '', f'> {INTRO}', '',
      '## Páginas principais', f'- [Início]({BASE}): apresentação da marca e destaques',
      f'- [Catálogo]({BASE}catalogo/): {len(PRODUCTS)} joias em {len(C)} coleções, com busca',
-     f'- [Orçamento]({BASE}orcamento/): monte a lista de joias e envie pelo WhatsApp',
+     f'- [Carrinho]({BASE}orcamento/): monte seu carrinho, calcule o frete e pague com segurança',
      f'- [Como comprar]({BASE}contato/): passo a passo e perguntas frequentes',
      f'- [Guia de uso e cuidados]({BASE}guia/): como usar japamala, difusor, relicário, pulseiras e como cuidar das joias',
      f'- [Artigos]({BASE}artigos/): textos semanais sobre japamala, aromaterapia, pedras naturais e presentes', f'- [Sobre]({BASE}sobre/): quem é a SPHERE', f'- [Instagram]({IG})', f'- [YouTube]({YOUTUBE})', f'- E-mail: {EMAIL}', '', '## Coleções']
