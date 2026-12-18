@@ -113,7 +113,7 @@
     };
     const msg = () => {
       const f = new FormData(form), its = rows().filter(r => r.ref);
-      const L = ['Olá! Gostaria de um orçamento SPHERE Joias:', ''];
+      const L = ['RESUMO DO PEDIDO', ''];
       its.forEach(r => L.push(`• ${r.q}x ${r.ref} - ${P[r.ref][0]}`));
       if (!its.length) L.push('• (joias a combinar)');
       L.push('');
