@@ -133,6 +133,30 @@
     let freteSel = null, freteKey = '';
     const itensStr = () => rows().filter(r => r.ref).map(r => r.ref + ':' + r.q).join(',');
     const cep8 = () => (form.elements.cep.value || '').replace(/\D/g, '');
+    // ---- endereço automático pelo CEP (ViaCEP): cliente só digita número e complemento ----
+    let cepBuscado = '';
+    async function preencherEndereco() {
+      const cep = cep8();
+      if (cep.length !== 8 || cep === cepBuscado) return;
+      cepBuscado = cep;
+      try {
+        const r = await fetch('https://viacep.com.br/ws/' + cep + '/json/');
+        const d = await r.json();
+        if (!d || d.erro) return;
+        const f = form.elements;
+        if (d.logradouro) f.endereco.value = d.logradouro;
+        if (d.bairro) f.bairro.value = d.bairro;
+        if (d.localidade) { f.cidade_entrega.value = d.localidade; f.cidade.value = d.localidade + ' / ' + d.uf; }
+        if (d.uf) f.uf.value = d.uf;
+        if (f.numero && !f.numero.value) f.numero.focus();
+      } catch (e) { /* CEP não encontrado: cliente preenche manualmente */ }
+    }
+    form.elements.cep.addEventListener('input', () => {
+      const v = cep8().slice(0, 8);
+      form.elements.cep.value = v.length > 5 ? v.slice(0, 5) + '-' + v.slice(5) : v;
+      if (v.length === 8) preencherEndereco();
+    });
+    form.elements.cep.addEventListener('blur', preencherEndereco);
     function renderTotais() {
       if (freteSel && freteKey !== cep8() + '|' + itensStr()) { freteSel = null; fbox.hidden = true; }
       const sub = subtotal(), tem = rows().some(r => r.ref);
