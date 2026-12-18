@@ -47,7 +47,7 @@
       <div class="row2">
         <label>Nome *<input name="nome" required autocomplete="name"></label>
         <label>Cidade / UF<input name="cidade" autocomplete="address-level2" placeholder="Ex.: São Paulo / SP"></label>
-        <label>CEP (para calcular o frete)<input name="cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000"></label>
+        
         <label><span>Código do vendedor <small class="opt">(opcional)</small></span><input name="vendedor" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="Se alguém te indicou, coloque o código aqui"></label>
         <label>Como prefere receber?<select name="entrega"><option>Envio pelos Correios / transportadora</option><option>Combinar retirada</option><option>Ainda não sei</option></select></label>
       </div>
@@ -68,7 +68,8 @@
       <div class="row2">
         <label>E-mail *<input name="email" type="email" autocomplete="email" placeholder="nome@email.com"></label>
         <label>WhatsApp (com DDD) *<input name="telefone" inputmode="tel" autocomplete="tel" placeholder="(11) 90000-0000"></label>
-        <label>Endereço *<input name="endereco" autocomplete="street-address" placeholder="Rua, avenida…"></label>
+        <label>CEP *<input name="cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000"></label>
+        <label>Endereço *<input name="endereco" autocomplete="street-address" placeholder="Preenchido pelo CEP"></label>
         <label>Número *<input name="numero" autocomplete="off" placeholder="123"></label>
         <label>Complemento<input name="complemento" autocomplete="off" placeholder="Apto, bloco… (opcional)"></label>
         <label>Bairro<input name="bairro" autocomplete="off"></label>
