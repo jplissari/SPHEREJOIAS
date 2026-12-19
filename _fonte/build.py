@@ -858,21 +858,22 @@ trocas = f'''
   <p>Como a compra é feita a distância (pelo site, WhatsApp ou Instagram), você pode desistir em até <b>7 dias corridos depois de receber</b> a joia, sem precisar explicar o motivo (art. 49 do Código de Defesa do Consumidor). Devolvemos todo o valor pago, inclusive o frete de envio, e <b>o frete de devolução fica por nossa conta</b>.</p>
   <h2>Veio com defeito?</h2>
   <p>Toda joia tem <b>garantia de 90 dias</b> contra defeito de fabricação (art. 26 do CDC), contados a partir do recebimento. Se acontecer, fale com a gente: temos até 30 dias para resolver o problema. Se não for resolvido nesse prazo, você escolhe entre trocar por uma peça igual, receber o valor de volta ou ficar com a peça com desconto (art. 18 do CDC). O frete nos dois sentidos é por nossa conta. A garantia não cobre desgaste natural do banho, quebra por queda ou mau uso, nem contato com perfume, cloro, água do mar ou produtos de limpeza (veja o <a href="../guia/">guia de cuidados</a>).</p>
-  <h2>Trocas por gosto</h2>
-  <p>Depois dos 7 dias para desistir, não fazemos troca por gosto, tamanho ou cor. Na dúvida, chame a gente antes de comprar que mandamos mais fotos e vídeos da peça.</p>
+  <h2>Troca ou devolução em até 30 dias</h2>
+  <p>Além do prazo de 7 dias do Código de Defesa do Consumidor, a SPHERE Joias oferece <b>até 30 dias corridos, contados do recebimento</b>, para você trocar ou devolver a sua joia. Para isso, o produto precisa estar <b>na embalagem original, sem sinais de uso</b>, com todos os itens que o acompanham (pedras extras, refis de feltro, tassel e certificados, quando houver).</p>
+  <p>Na troca, você escolhe outra peça do mesmo valor ou acerta a diferença. Na devolução, devolvemos o valor do produto pela mesma forma de pagamento. Do 8º ao 30º dia, o frete de devolução fica por conta do cliente e o envio da peça trocada fica por nossa conta; em caso de defeito ou erro nosso, todos os fretes são por nossa conta. Peças personalizadas ou sob encomenda só são trocadas em caso de defeito.</p>
   <h2>Bom saber</h2>
   <ul>
-    <li>Na desistência, devolva a joia com a embalagem e os itens que a acompanham (pedras extras, refis de feltro, tassel).</li>
+    <li>Em qualquer troca ou devolução, envie a joia na embalagem original e com os itens que a acompanham (pedras extras, refis de feltro, tassel). Produto com sinais de uso ou sem a embalagem original pode ser recusado, salvo em caso de defeito.</li>
     <li>As pedras naturais variam de cor e de desenho de uma peça para outra. Essa variação faz parte da joia e não é considerada defeito.</li>
   </ul>
   <h2>Como pedir</h2>
   <ol>
     <li>Chame a gente no <a href="{e(wa('Olá! Quero trocar ou devolver uma joia da SPHERE.'))}" target="_blank" rel="noopener">WhatsApp</a>, no direct do <a href="{DM}" target="_blank" rel="noopener">@spherejoias</a> ou pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>, com o código da peça e o motivo.</li>
-    <li>Enviamos as instruções e o código de postagem dos Correios, sem custo para você.</li>
+    <li>Enviamos as instruções de postagem. Na desistência em até 7 dias e nos casos de defeito ou erro nosso, o código de postagem dos Correios é sem custo para você.</li>
     <li>Ao receber a joia, conferimos e, em até 7 dias úteis, enviamos a peça trocada ou devolvemos o valor pela mesma forma de pagamento.</li>
   </ol>
 </div></section>'''
-urls.append(page('trocas/index.html', 'Trocas e devoluções', 'Política de trocas e devoluções da SPHERE Joias: 7 dias para desistir da compra e garantia de 90 dias contra defeito.', trocas, None, crumbs=[('Trocas e devoluções', 'trocas/')]))
+urls.append(page('trocas/index.html', 'Trocas e devoluções', 'Política de trocas e devoluções da SPHERE Joias: troca ou devolução em até 30 dias na embalagem original, 7 dias para desistir da compra (CDC) e garantia de 90 dias contra defeito.', trocas, None, crumbs=[('Trocas e devoluções', 'trocas/')]))
 
 # ---------- 404 ----------
 nf = f'''<section class="band phead"><div class="wrap"><h1>Página não encontrada</h1><p class="lead">O endereço pode ter mudado. Que tal ver o catálogo?</p><p><a class="btn" href="{BASE}catalogo/">Ver o catálogo</a> <a class="btn ghost" href="{BASE}">Ir para o início</a></p></div></section>'''
