@@ -1,0 +1,47 @@
+name: Posts do Instagram
+
+on:
+  schedule:
+    # 11:50 e 18:50 em Brasília (UTC-3), com uma segunda tentativa 30 min depois
+    - cron: "50 14 * * *"
+    - cron: "20 15 * * *"
+    - cron: "50 21 * * *"
+    - cron: "20 22 * * *"
+  workflow_dispatch:
+    inputs:
+      so_teste:
+        description: "Só testar a chave (não publica nada)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instagram
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Publicar post da vez
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          SO_TESTE: ${{ github.event_name == 'workflow_dispatch' && inputs.so_teste }}
+        run: python posts/publicar.py
+      - name: Registrar o que foi publicado
+        if: always()
+        run: |
+          if ! git diff --quiet posts/publicados.json; then
+            git config user.name "sphere-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add posts/publicados.json
+            git commit -m "Instagram: registra post publicado"
+            git push
+          fi
