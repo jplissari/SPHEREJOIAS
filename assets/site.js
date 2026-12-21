@@ -133,8 +133,11 @@
     const msg = () => {
       const f = new FormData(form), its = rows().filter(r => r.ref);
       const L = ['RESUMO DO PEDIDO', ''];
-      its.forEach(r => L.push(`• ${r.q}x ${r.ref} - ${P[r.ref][0]}`));
+      its.forEach(r => L.push(`• ${r.q}x ${r.ref} - ${P[r.ref][0]}` + (!P[r.ref][3] ? ' (esgotada)' : preco(r.ref) != null ? ` — ${brl(preco(r.ref) * r.q)}` : ' (sob consulta)')));
       if (!its.length) L.push('• (joias a combinar)');
+      const st = subtotal();
+      if (st) L.push(`Subtotal: ${brl(st)}${its.some(r => preco(r.ref) == null) ? ' + peças sob consulta' : ''}`);
+      if (freteSel && freteKey === cep8() + '|' + itensStr()) L.push(`Frete: ${freteSel.nome} ${freteSel.preco ? brl(freteSel.preco) : 'grátis'}${freteSel.prazo ? ' (' + freteSel.prazo + ')' : ''}`);
       L.push('');
       const add = (k, v) => { v = (v || '').trim(); if (v) L.push(`${k}: ${v}`); };
       add('Nome', f.get('nome')); add('Código do vendedor', (f.get('vendedor') || '').toUpperCase()); add('Cidade', f.get('cidade')); add('CEP', f.get('cep')); add('Entrega', f.get('entrega'));
