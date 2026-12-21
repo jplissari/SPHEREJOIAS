@@ -117,7 +117,7 @@ MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'a
 def data_br(d):
     return f'{d.day} de {MESES[d.month - 1]} de {d.year}'
 
-NAV = [('', 'Início'), ('catalogo/', 'Catálogo'), ('guia/', 'Guia de uso'), ('artigos/', 'Artigos'), ('sobre/', 'Sobre'), ('orcamento/', 'Orçamento'), ('contato/', 'Como comprar')]
+NAV = [('', 'Início'), ('catalogo/', 'Catálogo'), ('guia/', 'Guia de uso'), ('artigos/', 'Artigos'), ('sobre/', 'Sobre'), ('orcamento/', 'Carrinho'), ('contato/', 'Como comprar')]
 
 def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', ld=None, crumbs=None, og_type='website', robots='index,follow,max-image-preview:large,max-snippet:-1'):
     depth = path.count('/')
@@ -269,7 +269,7 @@ def oferta_block():
       <p class="oft"></p>
       <p class="ofurg">⏳ Esta oferta muda em <b class="ofcd">--:--</b></p>
       <div class="ctas"><a class="btn big ofw" href="">Quero esta oferta</a><a class="btn ghost ofp" href="" target="_blank" rel="noopener" hidden>Ver o post</a></div>
-      <p class="ofcod">Clique em <b>Quero esta oferta</b> antes que ela mude: a oferta fica garantida no seu orçamento, com <b>envio com preço especial</b>.</p>
+      <p class="ofcod">Clique em <b>Quero esta oferta</b> antes que ela mude: a oferta fica garantida no seu carrinho, com <b>envio com preço especial</b>.</p>
       <p class="ofprazo">🚚 {e(O.get("prazo",""))}</p>
       <p class="ofclock">A cada hora, uma oferta nova</p>
       <div class="ofdots" aria-hidden="true"></div>
@@ -551,7 +551,7 @@ for p in PRODUCTS:
       <p class="pdesc">{e(p["desc"])}</p>
       <dl><dt>Coleção</dt><dd><a href="{r}catalogo/{c["id"]}/">{e(c["name"])}</a></dd><dt>Material</dt><dd>{e(p["mat"])}</dd><dt>Preço</dt><dd>{f'<b class="price">{brl(p["price"])}</b>' + ('' if in_stock(p) else ' <small>(esgotado, consulte reposição)</small>') if p.get('price') else 'Sob consulta'}</dd></dl>
       {f'<button type="button" class="btn wide buy" data-cart="{p["ref"]}">Adicionar ao carrinho</button>' + chr(10) + '      ' if CARRINHO and p.get('price') and in_stock(p) else ''}<a class="btn wide wab" href="{e(wa(f'Olá! Tenho interesse na joia {p["ref"]} - {p["name"]}. {BASE}joia/{p["slug"]}/'))}" target="_blank" rel="noopener">{WA_ICON}Pedir pelo WhatsApp</a>
-      <a class="btn ghost wide" href="{r}orcamento/?add={p["ref"]}" rel="nofollow">+ Adicionar ao orçamento</a>
+      <a class="btn ghost wide" href="{r}orcamento/?add={p["ref"]}" rel="nofollow">{'+ Adicionar ao orçamento' if CARRINHO else 'Adicionar ao carrinho'}</a>
       <a class="btn ghost wide" href="{DM}" target="_blank" rel="noopener">Pedir no Instagram</a>
       <button type="button" class="linkbtn copy" data-copy="Olá! Tenho interesse na joia {p["ref"]} - {e(p["name"])}.">Copiar mensagem com o código para o Instagram</button>
       <p class="hint">O WhatsApp já abre com o código <b>{p["ref"]}</b>. Respondemos com preço, disponibilidade e prazo de entrega.</p>
@@ -604,7 +604,7 @@ for i, a in enumerate(ARTICLES):
   <div class="prose">
 {md_html(a["md"], r)}
   </div>
-  <div class="cta-box"><div><h2>Gostou de alguma joia?</h2><p>Mande o código da peça e respondemos com preço, disponibilidade e prazo.</p></div><div class="ctas"><a class="btn wab" href="{e(msg)}" target="_blank" rel="noopener">{WA_ICON}WhatsApp</a><a class="btn ghost light" href="{r}orcamento/{"?add=" + ",".join(a["refs"][:1]) if a["refs"] else ""}">Montar orçamento</a></div></div>
+  <div class="cta-box"><div><h2>Gostou de alguma joia?</h2><p>Mande o código da peça e respondemos com preço, disponibilidade e prazo.</p></div><div class="ctas"><a class="btn wab" href="{e(msg)}" target="_blank" rel="noopener">{WA_ICON}WhatsApp</a><a class="btn ghost light" href="{r}orcamento/{"?add=" + ",".join(a["refs"][:1]) if a["refs"] else ""}">Montar carrinho</a></div></div>
   {f'<p class="ptags">{"".join(f"<span>{e(t)}</span>" for t in a["tags"])}</p>' if a["tags"] else ''}
 </div></article>
 {f"""<section class="band soft"><div class="wrap"><div class="shead"><h2>Joias deste artigo</h2></div><div class="grid">{"".join(card(p, r) for p in ps[:8])}</div></div></section>""" if ps and '[[joias:' not in a['md'] else ''}
@@ -711,18 +711,18 @@ import hashlib
 _OF = json.load(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'ofertas.json'), encoding='utf8'))
 PROMO = json.dumps({'h': hashlib.sha256(_OF['codigo'].strip().upper().encode()).hexdigest(), 'fim': _OF['fim'], 'prazo': _OF.get('prazo', '')}, ensure_ascii=False) if _OF.get('codigo') else 'null'
 opts = ''.join(f'<optgroup label="{e(c["name"])}">' + ''.join(f'<option value="{p["ref"]}">{p["ref"]} · {e(p["name"])}</option>' for p in PRODUCTS if p['cat'] is c) + '</optgroup>' for c in C)
-pdata = json.dumps({p['ref']: [p['name'], p['imgs'][0]] for p in PRODUCTS}, ensure_ascii=False)
+pdata = json.dumps({p['ref']: [p['name'], p['imgs'][0], p.get('price'), 1 if in_stock(p) else 0] for p in PRODUCTS}, ensure_ascii=False)
 orc = f'''
 <section class="band phead"><div class="wrap">
-  <p class="crumbs"><a href="../">Início</a> / Orçamento</p>
-  <h1>Peça seu orçamento</h1>
-  <p class="lead">Escolha as joias, preencha seus dados e envie. A mensagem abre pronta no WhatsApp, é só tocar em enviar.</p>
+  <p class="crumbs"><a href="../">Início</a> / Carrinho</p>
+  <h1>Seu carrinho SPHERE</h1>
+  <p class="lead">Escolha as joias, calcule o frete pelo seu CEP e finalize a compra com pagamento seguro pelo Mercado Pago (Pix, cartão ou boleto). Se preferir atendimento, envie pelo WhatsApp.</p>
 </div></section>
 <section class="band tight"><div class="wrap orc">
   <form id="orc" novalidate>
     <fieldset><legend>1. Joias</legend>
       <div id="itens"></div>
-      <template id="tpl-item"><div class="item"><img alt="" src="../img/logo-dark.png"><label><span class="sr">Joia</span><select><option value="">Escolha uma joia…</option>{opts}</select></label><label class="qtd"><span class="sr">Quantidade</span><input type="number" min="1" max="99" value="1" inputmode="numeric"></label><button type="button" class="rm" aria-label="Remover joia">×</button></div></template>
+      <template id="tpl-item"><div class="item"><img alt="" src="../img/logo-dark.png"><label><span class="sr">Joia</span><select><option value="">Escolha uma joia…</option>{opts}</select></label><label class="qtd"><span class="sr">Quantidade</span><input type="number" min="1" max="99" value="1" inputmode="numeric"></label><button type="button" class="rm" aria-label="Remover joia">×</button><span class="iprice"></span></div></template>
       <button type="button" class="btn ghost" id="add">+ Adicionar outra joia</button>
       <p class="hint">Não encontrou o que procura? Descreva nas observações. <a href="../catalogo/">Ver catálogo</a></p>
     </fieldset>
@@ -730,7 +730,7 @@ orc = f'''
       <div class="row2">
         <label>Nome *<input name="nome" required autocomplete="name"></label>
         <label>Cidade / UF<input name="cidade" autocomplete="address-level2" placeholder="Ex.: São Paulo / SP"></label>
-        <label>CEP (para calcular o frete)<input name="cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000"></label>
+        
         <label><span>Código do vendedor <small class="opt">(opcional)</small></span><input name="vendedor" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="Se alguém te indicou, coloque o código aqui"></label>
         <label>Como prefere receber?<select name="entrega"><option>Envio pelos Correios / transportadora</option><option>Combinar retirada</option><option>Ainda não sei</option></select></label>
       </div>
@@ -747,17 +747,44 @@ orc = f'''
       <label class="check optin"><input type="checkbox" name="salvar"> <span><b>Salvar meu orçamento na SPHERE</b><small>Guardamos seus dados e as peças escolhidas para agilizar o atendimento e acompanhar o pedido.</small></span></label>
       <label id="optc" hidden>Seu WhatsApp ou e-mail<input name="contato" placeholder="(11) 90000-0000 ou nome@email.com" autocomplete="email"></label>
     </fieldset>
+    <fieldset><legend>4. Entrega e pagamento</legend>
+      <div class="row2">
+        <label>E-mail *<input name="email" type="email" autocomplete="email" placeholder="nome@email.com"></label>
+        <label>WhatsApp (com DDD) *<input name="telefone" inputmode="tel" autocomplete="tel" placeholder="(11) 90000-0000"></label>
+        <label>CEP *<input name="cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000"></label>
+        <label>Endereço *<input name="endereco" autocomplete="street-address" placeholder="Preenchido pelo CEP"></label>
+        <label>Número *<input name="numero" autocomplete="off" placeholder="123"></label>
+        <label>Complemento<input name="complemento" autocomplete="off" placeholder="Apto, bloco… (opcional)"></label>
+        <label>Bairro<input name="bairro" autocomplete="off"></label>
+        <label>Cidade *<input name="cidade_entrega" autocomplete="address-level2"></label>
+        <label>UF *<select name="uf"><option value="">Selecione…</option><option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option></select></label>
+      </div>
+      <button type="button" class="btn ghost" id="calc">Calcular frete pelo CEP</button>
+      <div id="fretebox" hidden></div>
+      <div class="totais" id="totais" hidden>
+        <p><span>Subtotal das joias</span><b id="tsub"></b></p>
+        <p><span>Frete</span><b id="tfrete"></b></p>
+        <p class="ttot"><span>Total</span><b id="ttotal"></b></p>
+        <p class="hint">Pagamento pelo Mercado Pago: Pix, cartão de crédito (parcelado) ou boleto. O prazo de entrega conta a partir da confirmação do pagamento.</p>
+      </div>
+      <label class="check"><input type="checkbox" name="aceite"> <span>Li e aceito os termos de compra, <a href="../trocas/" target="_blank" rel="noopener">trocas e devoluções</a> e a <a href="../privacidade/" target="_blank" rel="noopener">política de privacidade</a>. *</span></label>
+      <input type="text" name="site" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="err" id="buyerr" role="alert" hidden></p>
+      <button class="btn big" type="button" id="buy">Finalizar compra e pagar</button>
+      <p class="okmsg" id="buymsg" role="status" hidden></p>
+    </fieldset>
     <p class="err" id="err" role="alert" hidden></p>
-    <button class="btn wab big" type="submit">{WA_ICON}Enviar orçamento pelo WhatsApp</button>
+    <p class="hint" id="waalt">Prefere atendimento antes de pagar? Envie seu pedido pelo WhatsApp:</p>
+    <button class="btn wab big" type="submit">{WA_ICON}Enviar pelo WhatsApp</button>
     <p class="hint" id="privhint" data-nao="Seus dados não ficam salvos no site: vão só na mensagem que você envia pelo seu WhatsApp." data-sim="Seus dados serão salvos com segurança pela SPHERE, só para o que você marcou acima.">Seus dados não ficam salvos no site: vão só na mensagem que você envia pelo seu WhatsApp.</p>
     <p class="hint"><a href="../privacidade/">Privacidade e descadastro</a></p>
   </form>
   <aside class="resumo"><h2>Prévia da mensagem</h2><pre id="preview"></pre></aside>
 </div></section>
 <script>window.SPHERE={{wa:"{WA_NUM}",p:{pdata},promo:{PROMO}}};</script>'''
-urls.append(page('orcamento/index.html', 'Orçamento', 'Monte seu orçamento de joias SPHERE e envie pelo WhatsApp.', orc, 'orcamento/',
+urls.append(page('orcamento/index.html', 'Carrinho', 'Monte seu carrinho de joias SPHERE, calcule o frete e pague com segurança pelo Mercado Pago.', orc, 'orcamento/',
                  # Links ?add=REF levam a joia para o orçamento; essa versão não deve entrar na busca (a ficha da joia é a página indexada).
-                 extra_head='<script>if(/[?&]add=/.test(location.search)){var m=document.querySelector(\'meta[name=robots]\');if(m)m.content=\'noindex,follow\'}</script>', crumbs=[('Orçamento', 'orcamento/')]))
+                 extra_head='<script>if(/[?&]add=/.test(location.search)){var m=document.querySelector(\'meta[name=robots]\');if(m)m.content=\'noindex,follow\'}</script>', crumbs=[('Carrinho', 'orcamento/')]))
 
 
 # ---------- LOJA: CARRINHO, MEU PEDIDO E TERMOS (só com CARRINHO = True) ----------
@@ -944,21 +971,22 @@ trocas = f'''
   <p>Como a compra é feita a distância (pelo site, WhatsApp ou Instagram), você pode desistir em até <b>7 dias corridos depois de receber</b> a joia, sem precisar explicar o motivo (art. 49 do Código de Defesa do Consumidor). Devolvemos todo o valor pago, inclusive o frete de envio, e <b>o frete de devolução fica por nossa conta</b>.</p>
   <h2>Veio com defeito?</h2>
   <p>Toda joia tem <b>garantia de 90 dias</b> contra defeito de fabricação (art. 26 do CDC), contados a partir do recebimento. Se acontecer, fale com a gente: temos até 30 dias para resolver o problema. Se não for resolvido nesse prazo, você escolhe entre trocar por uma peça igual, receber o valor de volta ou ficar com a peça com desconto (art. 18 do CDC). O frete nos dois sentidos é por nossa conta. A garantia não cobre desgaste natural do banho, quebra por queda ou mau uso, nem contato com perfume, cloro, água do mar ou produtos de limpeza (veja o <a href="../guia/">guia de cuidados</a>).</p>
-  <h2>Trocas por gosto</h2>
-  <p>Depois dos 7 dias para desistir, não fazemos troca por gosto, tamanho ou cor. Na dúvida, chame a gente antes de comprar que mandamos mais fotos e vídeos da peça.</p>
+  <h2>Troca ou devolução em até 30 dias</h2>
+  <p>Além do prazo de 7 dias do Código de Defesa do Consumidor, a SPHERE Joias oferece <b>até 30 dias corridos, contados do recebimento</b>, para você trocar ou devolver a sua joia. Para isso, o produto precisa estar <b>na embalagem original, sem sinais de uso</b>, com todos os itens que o acompanham (pedras extras, refis de feltro, tassel e certificados, quando houver).</p>
+  <p>Na troca, você escolhe outra peça do mesmo valor ou acerta a diferença. Na devolução, devolvemos o valor do produto pela mesma forma de pagamento. Do 8º ao 30º dia, o frete de devolução fica por conta do cliente e o envio da peça trocada fica por nossa conta; em caso de defeito ou erro nosso, todos os fretes são por nossa conta. Peças personalizadas ou sob encomenda só são trocadas em caso de defeito.</p>
   <h2>Bom saber</h2>
   <ul>
-    <li>Na desistência, devolva a joia com a embalagem e os itens que a acompanham (pedras extras, refis de feltro, tassel).</li>
+    <li>Em qualquer troca ou devolução, envie a joia na embalagem original e com os itens que a acompanham (pedras extras, refis de feltro, tassel). Produto com sinais de uso ou sem a embalagem original pode ser recusado, salvo em caso de defeito.</li>
     <li>As pedras naturais variam de cor e de desenho de uma peça para outra. Essa variação faz parte da joia e não é considerada defeito.</li>
   </ul>
   <h2>Como pedir</h2>
   <ol>
     <li>Chame a gente no <a href="{e(wa('Olá! Quero trocar ou devolver uma joia da SPHERE.'))}" target="_blank" rel="noopener">WhatsApp</a>, no direct do <a href="{DM}" target="_blank" rel="noopener">@spherejoias</a> ou pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>, com o código da peça e o motivo.</li>
-    <li>Enviamos as instruções e o código de postagem dos Correios, sem custo para você.</li>
+    <li>Enviamos as instruções de postagem. Na desistência em até 7 dias e nos casos de defeito ou erro nosso, o código de postagem dos Correios é sem custo para você.</li>
     <li>Ao receber a joia, conferimos e, em até 7 dias úteis, enviamos a peça trocada ou devolvemos o valor pela mesma forma de pagamento.</li>
   </ol>
 </div></section>'''
-urls.append(page('trocas/index.html', 'Trocas e devoluções', 'Política de trocas e devoluções da SPHERE Joias: 7 dias para desistir da compra e garantia de 90 dias contra defeito.', trocas, None, crumbs=[('Trocas e devoluções', 'trocas/')]))
+urls.append(page('trocas/index.html', 'Trocas e devoluções', 'Política de trocas e devoluções da SPHERE Joias: troca ou devolução em até 30 dias na embalagem original, 7 dias para desistir da compra (CDC) e garantia de 90 dias contra defeito.', trocas, None, crumbs=[('Trocas e devoluções', 'trocas/')]))
 
 # ---------- 404 ----------
 nf = f'''<section class="band phead"><div class="wrap"><h1>Página não encontrada</h1><p class="lead">O endereço pode ter mudado. Que tal ver o catálogo?</p><p><a class="btn" href="{BASE}catalogo/">Ver o catálogo</a> <a class="btn ghost" href="{BASE}">Ir para o início</a></p></div></section>'''
@@ -988,7 +1016,7 @@ INTRO = ('SPHERE Joias é uma marca brasileira de joias de bem-estar. Vende japa
 L = [f'# SPHERE Joias', '', f'> {INTRO}', '',
      '## Páginas principais', f'- [Início]({BASE}): apresentação da marca e destaques',
      f'- [Catálogo]({BASE}catalogo/): {len(PRODUCTS)} joias em {len(C)} coleções, com busca',
-     f'- [Orçamento]({BASE}orcamento/): monte a lista de joias e envie pelo WhatsApp',
+     f'- [Carrinho]({BASE}orcamento/): monte seu carrinho, calcule o frete e pague com segurança',
      f'- [Como comprar]({BASE}contato/): passo a passo e perguntas frequentes',
      f'- [Guia de uso e cuidados]({BASE}guia/): como usar japamala, difusor, relicário, pulseiras e como cuidar das joias',
      f'- [Artigos]({BASE}artigos/): textos semanais sobre japamala, aromaterapia, pedras naturais e presentes', f'- [Sobre]({BASE}sobre/): quem é a SPHERE', f'- [Instagram]({IG})', f'- [YouTube]({YOUTUBE})', f'- E-mail: {EMAIL}', '', '## Coleções']

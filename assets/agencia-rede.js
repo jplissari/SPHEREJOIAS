@@ -1,6 +1,7 @@
 // AGÊNCIA · Rede neural nativa (SPH-026, decisão do JANDREY 16/12/2026).
-// Estrutura aprovada: JANDREY (CEO) → CAMILA (Contas e Aprovações); diretores JARVIS, CLAUDE, GEMINI e MUSE, cada um com
-// três gerências; fluxo SPHERE → CLAUDE → GEMINI → MUSE → SPHERE. O estado de cada agente vem da FILA (nunca inventado):
+// Estrutura aprovada: CEO/Diretor Executivo → Diretora de Contas e Aprovações; quatro diretorias, cada uma com três gerências;
+// fluxo Estratégia → Tecnologia → Criação → Operações → Estratégia. REGRA DO JANDREY (16/12 12:17): os nós mostram SOMENTE
+// CARGOS, sem nomes de pessoas ou agentes; a correspondência cargo ↔ agente fica na documentação (Arquitetura Neural). O estado de cada agente vem da FILA (nunca inventado):
 // a base sai de CONFIGURAÇÕES › ESTADO_<AGENTE> e o que está em execução/validação sai das tarefas.
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -19,8 +20,7 @@ export const ESTADOS = {
 const INATIVOS = ['Configuração pendente', 'Aguardando conexão', 'Falha de integração'];
 export const ICONES = {
   SPHERE: '',
-  JANDREY: 'M-13 7L-15 -8L-6 -1L0 -12L6 -1L15 -8L13 7Z M-13 11H13',
-  CAMILA: 'M0 -14L4 -10L10 -11L10 -5L14 0L10 5L10 11L4 10L0 14L-4 10L-10 11L-10 5L-14 0L-10 -5L-10 -11L-4 -10Z M-5 0L-1 4L6 -4',
+  CONTAS: 'M0 -14L4 -10L10 -11L10 -5L14 0L10 5L10 11L4 10L0 14L-4 10L-10 11L-10 5L-14 0L-10 -5L-10 -11L-4 -10Z M-5 0L-1 4L6 -4',
   JARVIS: 'M0 -14A14 14 0 1 0 0.1 -14Z M0 -8A8 8 0 1 0 0.1 -8Z M0 -2A2 2 0 1 0 0.1 -2Z',
   CLAUDE: 'M-5 -8L-13 0L-5 8M5 -8L13 0L5 8M3 -12L-3 12',
   GEMINI: 'M0 -15C1.5 -4 4 -1.5 15 0C4 1.5 1.5 4 0 15C-1.5 4 -4 1.5 -15 0C-4 -1.5 -1.5 -4 0 -15Z',
@@ -39,12 +39,16 @@ export function estados(d) {
     const base = (d && d.agentes && d.agentes[a] && d.agentes[a].base) || (a === 'GEMINI' ? 'Configuração pendente' : 'Aguardando conexão');
     const ts = ((d && d.tarefas) || []).filter((t) => String(t['IA responsável'] || '').trim().split(/\s/)[0].toUpperCase() === a);
     const abertas = ts.filter((t) => !fechada(t.Status)), feitas = ts.filter((t) => fechada(t.Status));
-    const exec = abertas.filter((t) => emExec(t.Status)), valid = abertas.filter((t) => emValid(t.Status));
+    const inativo = INATIVOS.includes(base);
+
+  // Agente sem integração funcional não executa: tarefas dele contam como abertas/aguardando, nunca "em execução" (SPH-039).
+
+  const exec = inativo ? [] : abertas.filter((t) => emExec(t.Status)), valid = abertas.filter((t) => emValid(t.Status));
     const feitas7 = feitas.filter((t) => { const q = quando(t['Data de conclusão'] || t['Última atualização']); return q && q >= semana; }).length;
     const atrasadas = abertas.filter((t) => { const q = quando(t.Prazo); return q && q < agora; }).length;
     const ativo = ((d && d.historico) || []).some((h) => String(h.ia || '').toUpperCase().startsWith(a) && (quando(h.data) || 0) >= dia);
     let estado = base;
-    if (!INATIVOS.includes(base)) estado = exec.length ? 'Em execução' : valid.length ? 'Aguardando validação' : !abertas.length && feitas.length ? 'Concluído' : ativo ? 'Disponível' : base;
+    if (!inativo) estado = exec.length ? 'Em execução' : valid.length ? 'Aguardando validação' : !abertas.length && feitas.length ? 'Concluído' : ativo ? 'Disponível' : base;
     out[a] = { estado, base, total: ts.length, abertas: abertas.length, exec: exec.length, valid: valid.length, feitas: feitas.length, feitas7, atrasadas,
       pct: ts.length ? Math.round(feitas.length / ts.length * 100) : 0, notebook: (d && d.agentes && d.agentes[a] && d.agentes[a].notebook) || '' };
   });
@@ -54,22 +58,22 @@ export function estados(d) {
 // Nós do mapa. Posições em uma tela virtual 1300×760 (computador) e em colunas (celular, com rolagem).
 function nos() {
   const n = [
-    { id: 'SPHERE', nome: 'SPHERE', papel: 'FILA · Cérebro Central', cor: '#56efdf', tipo: 'core', p: [650, 390] },
-    { id: 'JANDREY', nome: 'JANDREY', papel: 'CEO · Diretor Executivo', cor: '#f3d48b', tipo: 'dir', p: [545, 66] },
-    { id: 'CAMILA', nome: 'CAMILA', papel: 'Diretora de Contas e Aprovações', cor: '#f3d48b', tipo: 'dir', p: [755, 66] }
+    { id: 'CEO', nome: 'CEO · Diretor Executivo', cor: '#56efdf', tipo: 'core', p: [650, 390] },
+    { id: 'CONTAS', nome: 'Diretora de Contas e Aprovações', cor: '#f3d48b', tipo: 'dir', p: [650, 70] }
   ];
   const pos = { CLAUDE: [430, 215, -1], GEMINI: [870, 215, 1], JARVIS: [430, 560, -1], MUSE: [870, 560, 1] };
   AGENTES.forEach((a) => {
     const [x, y, lado] = pos[a];
-    n.push({ id: a, nome: a, papel: INFO[a].cargo, cor: INFO[a].cor, cor2: INFO[a].cor2, tipo: 'agente', p: [x, y] });
-    INFO[a].ger.forEach((g, i) => n.push({ id: a + ':' + i, nome: g, papel: 'Gerência · ' + a, cor: INFO[a].cor, tipo: 'ger', pai: a,
+    n.push({ id: a, nome: INFO[a].cargo, cor: INFO[a].cor, cor2: INFO[a].cor2, tipo: 'agente', p: [x, y] });
+    INFO[a].ger.forEach((g, i) => n.push({ id: a + ':' + i, nome: 'Gerência de ' + g, cor: INFO[a].cor, tipo: 'ger', pai: a,
       p: [650 + lado * (i === 1 ? 490 : 425), y - 120 + i * 110 + (y > 400 ? 15 : 0)] }));
   });
   return n;
 }
-const ARESTAS = [['JANDREY', 'CAMILA', 'h'], ['JANDREY', 'SPHERE', 'h'], ['CAMILA', 'SPHERE', 'h'],
-  ['SPHERE', 'CLAUDE', 'f'], ['CLAUDE', 'GEMINI', 'f'], ['GEMINI', 'MUSE', 'f'], ['MUSE', 'SPHERE', 'f'], ['SPHERE', 'JARVIS', 'f'], ['JARVIS', 'SPHERE', 'r']]
-  .concat(AGENTES.flatMap((a) => [0, 1, 2].map((i) => [a, a + ':' + i, 'g'])));
+// h = hierarquia (CEO → Contas e diretorias), f = fluxo entre diretorias, g = diretoria → gerência.
+const ARESTAS = [['CEO', 'CONTAS', 'h']].concat(AGENTES.map((a) => ['CEO', a, 'h']),
+  [['JARVIS', 'CLAUDE', 'f'], ['CLAUDE', 'GEMINI', 'f'], ['GEMINI', 'MUSE', 'f'], ['MUSE', 'JARVIS', 'f']],
+  AGENTES.flatMap((a) => [0, 1, 2].map((i) => [a, a + ':' + i, 'g'])));
 
 const CSS = `:host{display:flex;flex-direction:column;flex:1;min-height:0;background:#050913;color:#edf2fa;font:14px system-ui}:host([hidden]){display:none}
 *{box-sizing:border-box}.topo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px clamp(10px,3vw,34px);border-bottom:1px solid #182334;background:#070c16}
@@ -80,7 +84,7 @@ const CSS = `:host{display:flex;flex-direction:column;flex:1;min-height:0;backgr
 .orb{position:absolute;transform:translate(-50%,-50%);padding:0;border:0;background:none;color:var(--c);cursor:pointer;font:inherit}
 .orb svg{width:100%;height:100%;overflow:visible;display:block}.orb:hover svg,.orb.sel svg,.orb:focus-visible svg{filter:drop-shadow(0 0 10px currentColor)}.orb:focus-visible{outline:none}
 .rot{position:absolute;transform:translateX(-50%);text-align:center;pointer-events:none;background:#050913c4;border-radius:8px;padding:2px 6px;line-height:1.25}
-.rot b{display:block;color:#ecf2ff;letter-spacing:2px;font-size:var(--f)}.rot i{display:block;font-style:normal;color:var(--c);font-size:calc(var(--f)*.68)}
+.rot b{display:block;color:#ecf2ff;letter-spacing:.4px;font-weight:650;font-size:calc(var(--f)*.86)}.rot i{display:block;font-style:normal;color:var(--c);font-size:calc(var(--f)*.68)}
 .rot.ger b{letter-spacing:0;font-weight:500;color:#c6d1e4;font-size:calc(var(--f)*.72)}.rot.ger i{color:#7f8fa6;font-size:calc(var(--f)*.58)}
 .pill{display:inline-block;margin-top:3px;font-size:calc(var(--f)*.62);color:var(--s);border:1px solid color-mix(in srgb,var(--s) 45%,transparent);border-radius:20px;padding:1px 8px;letter-spacing:.3px}
 .pill:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--s);margin-right:5px;vertical-align:1px}
@@ -106,7 +110,7 @@ export function criarRede(host, opts = {}) {
   // Elementos de cada nó: botão (círculo) + rótulo (nome, cargo e, nos agentes, o estado real).
   const orbs = N.map((n) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'orb'; b.style.setProperty('--c', n.cor);
-    b.setAttribute('aria-label', n.nome + ' — ' + n.papel);
+    b.setAttribute('aria-label', n.nome);
     const grad = n.cor2 ? `<defs><linearGradient id="g${n.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${n.cor}"/><stop offset="1" stop-color="${n.cor2}"/></linearGradient></defs>` : '';
     const traco = n.cor2 ? `url(#g${n.id})` : 'currentColor';
     const ic = ICONES[n.id] || (n.tipo === 'ger' ? 'M0 -4A4 4 0 1 0 0.1 -4Z' : '');
@@ -117,7 +121,7 @@ export function criarRede(host, opts = {}) {
   });
   function rotulos() {
     N.forEach((n, i) => {
-      let h = `<b>${esc(n.nome)}</b><i>${esc(n.tipo === 'ger' ? 'Gerência' : n.papel)}</i>`;
+      let h = `<b>${esc(n.nome)}</b>`;
       if (n.tipo === 'agente') { const e = est[n.id]; h += `<span class="pill" style="--s:${ESTADOS[e.estado] || '#98a9be'}">${esc(e.estado)}</span>`; }
       orbs[i].r.innerHTML = h;
     });
@@ -131,13 +135,13 @@ export function criarRede(host, opts = {}) {
     const info = $('info');
     if (!id) { info.hidden = true; pinta(); return; }
     const n = N[idx[id]], ag = n.tipo === 'agente' ? n.id : n.pai;
-    let h = `<button class="x" type="button" aria-label="Fechar">×</button><h3 style="--c:${n.cor}">${esc(n.tipo === 'ger' ? 'Gerência de ' + n.nome : n.nome)}</h3><p>${esc(n.tipo === 'ger' ? 'Diretoria ' + n.pai + ' · ' + INFO[n.pai].cargo : n.papel)}</p>`;
+    let h = `<button class="x" type="button" aria-label="Fechar">×</button><h3 style="--c:${n.cor}">${esc(n.nome)}</h3>${n.tipo === 'ger' ? '<p>' + esc(INFO[n.pai].cargo) + '</p>' : ''}`;
     if (ag) {
       const e = est[ag];
       h += `<p><span class="pill" style="--s:${ESTADOS[e.estado]}">${esc(e.estado)}</span>${e.estado !== e.base ? ' <small style="color:#7f8fa6">integração: ' + esc(e.base) + '</small>' : ''}</p>
         <div class="met"><span><b>${e.abertas}</b>abertas</span><span><b>${e.exec}</b>em execução</span><span><b>${e.feitas}</b>concluídas</span><span><b>${e.feitas7}</b>nos últimos 7 dias</span><span><b>${e.atrasadas}</b>atrasadas</span></div>
-        <div class="acoes"><button type="button" data-t="${ag}">Ver tarefas de ${ag}</button>${e.notebook ? `<a href="${esc(e.notebook)}" target="_blank" rel="noopener">Abrir notebook ${ag === 'GEMINI' ? 'Gemini' : ''} ↗</a>` : ag === 'GEMINI' ? '<small style="color:#7f8fa6;align-self:center">Notebook Gemini: aguardando configuração</small>' : ''}</div>`;
-    } else if (n.id === 'SPHERE') h += '<p>Fluxo: SPHERE → CLAUDE → GEMINI → MUSE → SPHERE. Pedidos de imagem, vídeo, foto, edição, render e 3D vão ao GEMINI.</p><div class="acoes"><button type="button" data-t="">Ver todas as tarefas</button></div>';
+        <div class="acoes"><button type="button" data-t="${ag}">Ver tarefas da diretoria</button>${e.notebook ? `<a href="${esc(e.notebook)}" target="_blank" rel="noopener">Abrir notebook da diretoria ↗</a>` : ag === 'GEMINI' ? '<small style="color:#7f8fa6;align-self:center">Notebook: aguardando configuração</small>' : ''}</div>`;
+    } else if (n.id === 'CEO') h += '<p>Fluxo: Estratégia → Tecnologia → Criação → Operações → Estratégia. Pedidos de imagem, vídeo, foto, edição, render e 3D vão à Diretoria de Criação e Produção Visual.</p><div class="acoes"><button type="button" data-t="">Ver todas as tarefas</button></div>';
     info.innerHTML = h; info.style.setProperty('--c', n.cor); info.hidden = false;
     if (cena.classList.contains('rola') && pts[idx[id]]) cena.scrollTo({ top: Math.max(0, pts[idx[id]][1] - cena.clientHeight * .28), behavior: 'smooth' });
     info.querySelector('.x').onclick = () => escolher('');
@@ -158,9 +162,9 @@ export function criarRede(host, opts = {}) {
       larg = N.map((n) => s * (n.tipo === 'ger' ? 165 : n.tipo === 'core' ? 230 : 215));
     } else {
       W = cw; const bloco = 300, topo = 300; H = topo + AGENTES.length * bloco + 30;
-      const ordem = ['CLAUDE', 'GEMINI', 'MUSE', 'JARVIS'];
+      const ordem = ['JARVIS', 'CLAUDE', 'GEMINI', 'MUSE'];
       pos = N.map((n) => {
-        if (n.id === 'JANDREY') return [W * .27, 46]; if (n.id === 'CAMILA') return [W * .73, 46]; if (n.id === 'SPHERE') return [W / 2, 182];
+        if (n.id === 'CEO') return [W / 2, 66]; if (n.id === 'CONTAS') return [W / 2, 205];
         const a = n.tipo === 'agente' ? n.id : n.pai, yb = topo + ordem.indexOf(a) * bloco;
         return n.tipo === 'agente' ? [W * .26, yb + 95] : [W * .74, yb + 18 + Number(n.id.split(':')[1]) * 96];
       });
@@ -186,8 +190,7 @@ export function criarRede(host, opts = {}) {
     for (const [x, y, r] of estrelas) { ctx.globalAlpha = .35 + .3 * Math.sin(t * r + x * 40); ponto(x * W, y * H, .3 + r * .8, '#93b8e4'); }
     const viz = foco ? vizinhos(foco) : null;
     ARESTAS.forEach(([a, b, tipo], k) => {
-      if (tipo === 'r') return;
-      const [x, y] = pts[idx[a]], [u, v] = pts[idx[b]], c = N[idx[tipo === 'g' ? b : b === 'SPHERE' ? a : b]].cor;
+      const [x, y] = pts[idx[a]], [u, v] = pts[idx[b]], c = N[idx[b]].cor;
       ctx.globalAlpha = !viz || (viz.has(a) && viz.has(b) && (a === foco || b === foco)) ? 1 : .1;
       const curva = tipo === 'f' ? .18 : .1, cx = (x + u) / 2 - (v - y) * curva, cy = (y + v) / 2 + (u - x) * curva;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(cx, cy, u, v); ctx.strokeStyle = c + (tipo === 'f' ? 'b0' : '60'); ctx.lineWidth = tipo === 'f' ? 1.8 : 1; ctx.stroke();
@@ -205,7 +208,7 @@ export function criarRede(host, opts = {}) {
       for (let a = 0; a < 2; a++) { ctx.rotate(t * (a ? -.6 : .4) + i); ctx.strokeStyle = (a && n.cor2 ? n.cor2 : n.cor) + (a ? '70' : 'aa'); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, r * (1.12 + a * .08), 0, 2 + a); ctx.stroke(); ponto(r * (1.12 + a * .08), 0, 1.8, n.cor); }
       ctx.restore();
     });
-    // Núcleo SPHERE: esfera de pontos girando.
+    // Núcleo (CEO): esfera de pontos girando.
     const [x, y, r] = pts[0]; ctx.globalAlpha = orbs[0].b.classList.contains('apag') ? .3 : 1; ponto(x, y, r * .96, '#071925'); brilho(x, y, r * 1.5, '#23d6cf');
     for (let j = 0; j < 22; j++) { const a = (j / 21 - .5) * Math.PI; for (let k = 0; k < 40; k++) { const b = k * Math.PI / 20 + t * .43 + a * .7, X = r * .86 * Math.cos(a) * Math.cos(b), Y = r * .86 * Math.sin(a), Z = Math.cos(a) * Math.sin(b); ctx.globalAlpha = .4 + .4 * Z; ponto(x + X * .94 - Y * .34, y + X * .34 + Y * .94, Math.max(.6, r / 70) * (1 + Z * .4), '#84fff2'); } }
     ctx.globalAlpha = 1;
