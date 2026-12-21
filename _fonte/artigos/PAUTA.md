@@ -40,7 +40,7 @@ no cabeçalho ou mude a data.
 | 22/12/2026 | Difusor pessoal: como usar e quais óleos essenciais escolher | DF01 a DF09, PP02, PS16 |
 | 29/12/2026 | Cores e pedras para o Ano Novo: a intenção de cada cor | PS01, PS04, PS10, RL02, RL05 |
 | 05/01/2027 | Significado das pedras naturais: guia das pedras do catálogo | PS04, DR01, RL02, PS11, PS09, PS10, DR02, JP01 |
-| 12/01/2027 | Chamador de anjo: o que é e por que é presente de gestante | CP02 a CP07 |
+| 12/01/2027 | Chamador de anjo: o que é e por que é presente de gestante | CP02, CP03, CP04, CP06, CP07, CP12, CP09 |
 | 19/01/2027 | Olho grego: origem, significado e como usar | CP10, PS12 |
 | 26/01/2027 | Como cuidar de joias de prata e de pedras naturais | CP08, CP09, PP01, PS10 |
 | 02/02/2027 | Os 7 chakras e suas cores, explicados de forma simples | PS01, JP07, PS16, DR06 |
