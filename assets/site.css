@@ -485,3 +485,15 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .vagbar.uni #v-agfechar{justify-self:end;padding:8px 10px;font-size:13px}
 @media(max-width:480px){.vagbar.uni{grid-template-columns:auto 1fr auto;gap:6px;padding:8px}.vagbar.uni .vagtabs button{font-size:13px;padding:7px 10px}}
 body.agaberta iframe[src*="chatfuel" i],body.agaberta [id*="chatfuel" i],body.agaberta [class*="chatfuel" i]{display:none!important}
+/* Meu pedido */
+#p-busca[hidden]{display:none}
+.ptl{list-style:none;margin:20px 0;padding:0;display:grid;gap:0}
+.ptl li{position:relative;padding:0 0 22px 40px;color:var(--mute)}
+.ptl li::before{content:"";position:absolute;left:8px;top:4px;width:14px;height:14px;border-radius:50%;border:2px solid var(--line);background:#fff}
+.ptl li::after{content:"";position:absolute;left:16px;top:22px;bottom:2px;width:2px;background:var(--line)}
+.ptl li:last-child::after{display:none}
+.ptl li.ok{color:var(--ink)}.ptl li.ok::before{background:var(--teal);border-color:var(--teal)}
+.ptl li.now b{color:var(--deep)}.ptl li.now::before{border-color:var(--teal);box-shadow:0 0 0 4px var(--soft)}
+.ptl b{display:block;font-weight:500}.ptl small{display:block;font-size:14px}
+.pbox{border:1px solid var(--line);padding:22px;margin-top:20px}
+.pbox h2{margin:0 0 4px}.pbox ul{margin:8px 0;padding-left:18px}

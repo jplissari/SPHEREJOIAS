@@ -113,7 +113,7 @@ def data_br(d):
 
 NAV = [('', 'Início'), ('catalogo/', 'Catálogo'), ('guia/', 'Guia de uso'), ('artigos/', 'Artigos'), ('sobre/', 'Sobre'), ('orcamento/', 'Carrinho'), ('contato/', 'Como comprar')]
 
-def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', ld=None, crumbs=None, og_type='website', robots='index,follow,max-image-preview:large,max-snippet:-1'):
+def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', ld=None, crumbs=None, og_type='website', robots='index,follow,max-image-preview:large,max-snippet:-1', pre_head=''):
     depth = path.count('/')
     r = '../' * depth
     url = BASE + (path[:-len('index.html')] if path.endswith('index.html') else path)
@@ -148,7 +148,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
 <meta name="theme-color" content="#18cbcf">
 <link rel="icon" type="image/png" href="{r}favicon.png"><link rel="apple-touch-icon" href="{r}favicon.png">
 <link rel="preload" href="{r}assets/fonts/jost.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="{r}assets/fonts/marcellus.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{r}assets/site.css">{ads_head()}{extra_head}{ldtag}
+<link rel="stylesheet" href="{r}assets/site.css">{pre_head}{ads_head()}{extra_head}{ldtag}
 </head><body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 <header class="top"><div class="bar">
@@ -876,6 +876,28 @@ trocas = f'''
 urls.append(page('trocas/index.html', 'Trocas e devoluções', 'Política de trocas e devoluções da SPHERE Joias: troca ou devolução em até 30 dias na embalagem original, 7 dias para desistir da compra (CDC) e garantia de 90 dias contra defeito.', trocas, None, crumbs=[('Trocas e devoluções', 'trocas/')]))
 
 # ---------- 404 ----------
+# Meu pedido: página de retorno do Mercado Pago (back_urls do loja.gs) e dos links dos e-mails de compra.
+# O número e a chave do pedido saem do endereço antes do Analytics carregar (não vão para o GA4).
+ped = f"""
+<section class="band phead"><div class="wrap narrow">
+  <p class="crumbs"><a href="../">Início</a> / Meu pedido</p>
+  <h1>Meu pedido</h1>
+  <p class="lead">Acompanhe o pagamento, a postagem e a entrega das suas joias.</p>
+</div></section>
+<section class="band tight"><div class="wrap narrow">
+  <form id="p-busca" class="vbox" novalidate>
+    <label>Número do pedido<input name="p" placeholder="SPH-0000" autocapitalize="characters" required></label>
+    <label>E-mail usado na compra<input name="email" type="email" autocomplete="email" required></label>
+    <p class="err" id="p-err" role="alert" hidden></p>
+    <button class="btn" type="submit">Ver meu pedido</button>
+  </form>
+  <div id="p-res" aria-live="polite" hidden></div>
+  <p class="hint">Dúvidas sobre o pedido? Fale com a gente pelo <a href="{e(wa('Olá! Tenho uma dúvida sobre o meu pedido.'))}" target="_blank" rel="noopener">WhatsApp</a> ou pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+</div></section>
+"""
+page('pedido/index.html', 'Meu pedido', 'Acompanhe seu pedido na SPHERE Joias.', ped, robots='noindex,follow', crumbs=[('Meu pedido', 'pedido/')],
+     pre_head='\n<script>window.SPHERE_PED=location.search;if(location.search)history.replaceState(null,"",location.pathname);</script>')
+
 nf = f'''<section class="band phead"><div class="wrap"><h1>Página não encontrada</h1><p class="lead">O endereço pode ter mudado. Que tal ver o catálogo?</p><p><a class="btn" href="{BASE}catalogo/">Ver o catálogo</a> <a class="btn ghost" href="{BASE}">Ir para o início</a></p></div></section>'''
 page('404.html', 'Página não encontrada', 'Página não encontrada.', nf)
 # 404 is served at any depth: make its links absolute
