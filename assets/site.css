@@ -275,11 +275,23 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .orc .row2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 .orc .check{flex-direction:row;align-items:center;gap:10px}
 .orc .check input{width:20px;height:20px;accent-color:var(--deep)}
-.item{display:grid;grid-template-columns:56px minmax(0,1fr) 84px auto 40px;gap:10px;align-items:center;margin-bottom:10px}
+.item{display:grid;grid-template-columns:56px minmax(0,1fr) 84px 40px;gap:10px;align-items:center;margin-bottom:10px}
 .item img{width:56px;height:56px;object-fit:cover;border:1px solid var(--line);background:#fff}
 .item label{margin:0}
 .item .rm{width:40px;height:44px;border:1px solid var(--line);background:#fff;font-size:22px;color:var(--mute);cursor:pointer}
 .item .rm:hover{color:#b3261e;border-color:#b3261e}
+.item{grid-template-columns:56px minmax(0,1fr) 84px 40px}
+.iprice{grid-column:2/5;font:600 14px Jost,sans-serif;color:var(--deep);margin-top:-4px}
+.freteopt{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:#fff;padding:10px 14px;margin:8px 0;cursor:pointer}
+.freteopt span{flex:1;display:flex;flex-direction:column}
+.freteopt small{color:var(--mute)}
+.freteopt input{width:auto}
+.totais{border:1px solid var(--line);background:var(--soft);padding:14px 16px;margin:12px 0}
+.totais p{display:flex;justify-content:space-between;margin:4px 0}
+.totais .ttot{font-size:19px;border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.okmsg{border:1px solid var(--deep);background:var(--soft);padding:12px 14px;margin:12px 0}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.btn.big{width:100%;text-align:center;font-size:17px;padding:16px 24px}
 #add{margin-top:4px;padding:10px 18px}
 .orc .hint{margin:12px 0 0}
 .btn.big{display:block;width:100%;text-align:center;padding:18px;font-size:17px}
@@ -288,7 +300,7 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .resumo h2{font-size:24px;margin-bottom:10px}
 .resumo pre{margin:0;white-space:pre-wrap;font:300 15px/1.6 Jost,sans-serif;color:var(--ink)}
 @media(max-width:860px){.orc{grid-template-columns:1fr}.resumo{position:static;order:-1;display:none}}
-@media(max-width:520px){.orc .row2{grid-template-columns:1fr}.item{grid-template-columns:48px minmax(0,1fr) 64px 36px;gap:8px}.item .ip{grid-column:2/-1;grid-row:2;text-align:left;margin-top:-4px}.item img{width:48px;height:48px}.orc fieldset{padding:16px 14px}}
+@media(max-width:520px){.orc .row2{grid-template-columns:1fr}.item{grid-template-columns:48px minmax(0,1fr) 64px 36px;gap:8px}.item img{width:48px;height:48px}.orc fieldset{padding:16px 14px}}
 
 /* oferta da hora */
 .oferta{display:grid;grid-template-columns:minmax(0,340px) 1fr;gap:clamp(20px,4vw,56px);align-items:center;background:linear-gradient(135deg,var(--soft) 0%,#fff 70%);border:1px solid var(--line);padding:clamp(16px,3vw,32px)}
@@ -473,18 +485,8 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .vagbar.uni #v-agfechar{justify-self:end;padding:8px 10px;font-size:13px}
 @media(max-width:480px){.vagbar.uni{grid-template-columns:auto 1fr auto;gap:6px;padding:8px}.vagbar.uni .vagtabs button{font-size:13px;padding:7px 10px}}
 body.agaberta iframe[src*="chatfuel" i],body.agaberta [id*="chatfuel" i],body.agaberta [class*="chatfuel" i]{display:none!important}
-/* SPH-027 (Growth): preço na vitrine e subtotal/frete no orçamento */
+/* SPH-027 (Growth): preço na vitrine */
 .card .pr{display:block;margin-top:6px;font-size:17px;font-weight:500;color:var(--ink)}
 .card .pr.sc{font-size:14px;font-weight:400;color:var(--mute)}
 .card .pr.out{font-size:14px;color:#b3261e}
-.item .ip{font-size:14px;color:var(--deep);white-space:nowrap;min-width:78px;text-align:right}
-.tot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding:10px 0 4px;margin:6px 0 10px;font-size:16px}
-.tot b{font-size:19px;font-weight:500}
-.fretes-orc{grid-column:1/-1}
-.fretes-orc .frt{margin:0 0 6px;font-size:14.5px;color:var(--deep)}
-.orc .fretes-orc .fr{flex-direction:row;display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:#fff;padding:8px 12px;margin:0 0 6px;font-weight:400}
-.fretes-orc .fr span{flex:1;display:flex;flex-direction:column}
-.orc .fretes-orc .fr input{width:20px;height:20px;padding:0;flex:none;accent-color:var(--deep)}
-.fretes-orc{margin-top:12px}
-.fretes-orc .fr small{color:var(--mute);font-size:13px}
-@media (max-width:700px){.card .pr{font-size:15px}.item .ip{min-width:0;font-size:13.5px}}
+@media (max-width:700px){.card .pr{font-size:15px}}
