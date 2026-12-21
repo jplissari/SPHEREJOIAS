@@ -210,7 +210,7 @@
         if (window.gtag) gtag('event', 'begin_checkout', { currency: 'BRL', value: subtotal() + freteSel.preco });
         const body = new URLSearchParams({
           loja: 'pedido', pagamento: 'mp', nome: f.nome.value.trim(), email: f.email.value.trim(),
-          telefone: f.telefone.value.replace(/\D/g, ''), cep: cep8(), endereco: f.endereco.value.trim(),
+          telefone: f.telefone.value.replace(/\D/g, ''), whatsapp: f.telefone.value.replace(/\D/g, ''), cep: cep8(), endereco: f.endereco.value.trim(),
           numero: f.numero.value.trim(), complemento: f.complemento.value.trim(), bairro: f.bairro.value.trim(),
           cidade: f.cidade_entrega.value.trim(), uf: f.uf.value, itens: itensStr(), frete: freteSel.id,
           aceite: 'sim', site: f.site.value || '', vendedor: (f.vendedor.value || '').toUpperCase(),
