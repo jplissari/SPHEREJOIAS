@@ -102,11 +102,17 @@
     const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     const preco = r => (P[r] && P[r][2] != null ? +P[r][2] : null);
     const subtotal = () => rows().filter(r => r.ref).reduce((s, r) => s + (preco(r.ref) || 0) * r.q, 0);
+    const noCarrinho = (ref) => { // GA4: joia colocada no carrinho
+      if (!ref || !P[ref] || typeof gtag !== 'function') return;
+      const it = { item_id: ref, item_name: P[ref][0], quantity: 1 }, v = preco(ref);
+      if (v != null) it.price = v;
+      gtag('event', 'add_to_cart', { currency: 'BRL', value: v || 0, items: [it] });
+    };
     const addRow = (ref = '', q = 1) => {
       const n = tpl.content.firstElementChild.cloneNode(true), sel = n.querySelector('select'), im = n.querySelector('img'), ip = n.querySelector('.iprice');
       const pic = () => { im.src = sel.value ? '../img/' + P[sel.value][1] + '.jpg' : '../img/logo-dark.png'; const pr = preco(sel.value); ip.textContent = sel.value ? (pr == null ? 'sob consulta' : brl(pr) + (P[sel.value][3] ? '' : ' · esgotado')) : ''; };
       sel.value = ref; n.querySelector('input').value = q; pic();
-      sel.addEventListener('change', () => { pic(); update(); });
+      sel.addEventListener('change', () => { pic(); update(); noCarrinho(sel.value); });
       n.querySelector('input').addEventListener('input', update);
       n.querySelector('.rm').addEventListener('click', () => { n.remove(); if (!itens.children.length) addRow(); update(); });
       itens.appendChild(n); return sel;
@@ -207,7 +213,7 @@
       if (!f.aceite.checked) { f.aceite.focus(); return bErro('Para finalizar, aceite os termos de compra.'); }
       buyBtn.disabled = true; buyBtn.textContent = 'Criando seu pedido…';
       try {
-        if (window.gtag) gtag('event', 'begin_checkout', { currency: 'BRL', value: subtotal() + freteSel.preco });
+        if (window.gtag) gtag('event', 'begin_checkout', { currency: 'BRL', value: subtotal() + freteSel.preco, items: rows().filter(r => r.ref).map(r => ({ item_id: r.ref, item_name: P[r.ref][0], price: preco(r.ref), quantity: r.q })) });
         const body = new URLSearchParams({
           loja: 'pedido', pagamento: 'mp', nome: f.nome.value.trim(), email: f.email.value.trim(),
           telefone: f.telefone.value.replace(/\D/g, ''), whatsapp: f.telefone.value.replace(/\D/g, ''), cep: cep8(), endereco: f.endereco.value.trim(),
@@ -258,7 +264,7 @@
     cin.addEventListener('input', () => { if (cupomOk) { cupomOk = ''; setCupom(false, ''); } });
     const saved = load().filter(r => P[r.ref]);
     const qs = new URLSearchParams(location.search).get('add');
-    if (qs && P[qs] && !saved.some(r => r.ref === qs)) saved.push({ ref: qs, q: 1 });
+    if (qs && P[qs] && !saved.some(r => r.ref === qs)) { saved.push({ ref: qs, q: 1 }); noCarrinho(qs); }
     saved.length ? saved.forEach(r => addRow(r.ref, r.q)) : addRow();
     if (qs) history.replaceState(null, '', location.pathname);
     try { const c = localStorage.getItem(KEY + '-cupom'); if (c) { cin.value = c; checar(true); } } catch {}
@@ -382,6 +388,74 @@
     const inp = document.querySelector('#orc input[name=vendedor]');
     if (v && Date.now() - v.t < 30 * 864e5 && inp && !inp.value) { inp.value = v.c; inp.dispatchEvent(new Event('input', { bubbles: true })); }
   } catch {}
+})();
+
+/* GA4: joia vista (view_item), com código, nome e preço da própria página */
+(() => {
+  const m = location.pathname.match(/\/joia\/([a-z0-9]+)\//);
+  if (!m || typeof gtag !== 'function') return;
+  let pr = {};
+  try { pr = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@graph'].find(x => x['@type'] === 'Product') || {}; } catch {}
+  const it = { item_id: m[1].toUpperCase(), item_name: pr.name || document.title }, v = pr.offers && parseFloat(pr.offers.price);
+  if (v) it.price = v;
+  gtag('event', 'view_item', { currency: 'BRL', value: v || 0, items: [it] });
+})();
+
+/* Meu pedido: retorno do Mercado Pago (?p=pedido&k=chave) ou busca por número + e-mail */
+(() => {
+  const busca = document.getElementById('p-busca');
+  if (!busca) return;
+  const res = document.getElementById('p-res'), err = document.getElementById('p-err'), F = busca.elements;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const ETAPAS = [['Pedido recebido', 'pedido', ''], ['Pagamento confirmado', 'pago', 'Aguardando a confirmação do pagamento.'],
+    ['Postado', 'postado', 'Pagamento confirmado. Estamos preparando suas joias para postar.'], ['Entregue', 'entregue', 'A caminho do seu endereço.']];
+  const show = (r) => {
+    const st = r.status, D = r.datas || {};
+    const feitas = { 'Aguardando pagamento': 1, 'Aguardando postagem': 2, 'Postado': 3, 'Entregue': 4 }[st] || (D.pago ? 2 : 1);
+    const lis = ETAPAS.map(([t, k, aguardando], i) => {
+      const ok = i < feitas, now = i === feitas;
+      let x = ok && D[k] ? `<small>${esc(D[k])}</small>` : '';
+      if (now && aguardando) x += `<small>${aguardando}</small>`;
+      if (i === 2 && r.rastreio) x += `<small>Código de rastreio: <b>${esc(r.rastreio)}</b>${/^https:/.test(r.link || '') ? ` · <a href="${esc(r.link)}" target="_blank" rel="noopener">acompanhar a entrega</a>` : ''}</small>`;
+      return `<li class="${ok ? 'ok' : ''}${now ? ' now' : ''}"><b>${t}</b>${x}</li>`;
+    }).join('');
+    res.innerHTML = `<div class="pbox"><h2>Pedido ${esc(r.id)}</h2><p>Olá, ${esc(r.cliente)}! Situação: <b>${esc(st)}</b></p>${st === 'Cancelado' ? '<p>Este pedido foi cancelado. Se tiver dúvidas, fale com a gente.</p>' : `<ol class="ptl">${lis}</ol>`}
+      <h3>Joias</h3><ul>${(r.itens || []).map(i => `<li>${esc(i)}</li>`).join('')}</ul><p>Frete (${esc(r.envio)}): ${brl(r.frete)}<br><b>Total: ${brl(r.total)}</b></p></div>`;
+    res.hidden = false;
+  };
+  // GA4: venda paga, uma vez por pedido, só com o pagamento confirmado pela loja
+  const vendaPaga = (r) => {
+    if (!(r.datas && r.datas.pago) || r.status === 'Cancelado' || typeof gtag !== 'function') return;
+    const K = 'sphere-compra-' + r.id;
+    try { if (localStorage.getItem(K)) return; localStorage.setItem(K, '1'); } catch {}
+    const items = (r.itens || []).map(l => String(l).match(/^(\d+)x (\S+) (.*?)(?: \(R\$ ?([\d.,]+)\))?$/)).filter(Boolean)
+      .map(m => ({ item_id: m[2], item_name: m[3], quantity: +m[1], ...(m[4] ? { price: +m[4].replace(/\./g, '').replace(',', '.') } : {}) }));
+    gtag('event', 'purchase', { transaction_id: r.id, currency: 'BRL', value: Number(r.total) || 0, shipping: Number(r.frete) || 0, items });
+  };
+  const buscar = async (q, tentativas = 0) => {
+    err.hidden = true;
+    try {
+      const r = await fetch(window.SPHERE_CLI + '?' + new URLSearchParams({ loja: 'pedido', ...q })).then(x => x.json());
+      if (!r.ok) throw new Error(r.erro || '');
+      show(r); vendaPaga(r); if (q.k) busca.hidden = true;
+      // o aviso do Mercado Pago pode levar alguns segundos: confere de novo algumas vezes
+      if (tentativas > 0 && r.status === 'Aguardando pagamento') setTimeout(() => buscar(q, tentativas - 1), 8000);
+    } catch (x) {
+      if (!res.hidden) return; // já mostrou o pedido: uma falha na reconferência não apaga nada
+      err.textContent = x.message && !/fetch|JSON|token/i.test(x.message) ? x.message : 'Não deu para consultar agora. Tente de novo em instantes.';
+      err.hidden = false; busca.hidden = false;
+    }
+  };
+  const u = new URLSearchParams(window.SPHERE_PED || '');
+  if (u.get('p')) F.p.value = u.get('p');
+  if (u.get('p') && u.get('k')) buscar({ p: u.get('p'), k: u.get('k') }, (u.get('status') || u.get('collection_status')) === 'approved' ? 5 : 0);
+  busca.addEventListener('submit', ev => {
+    ev.preventDefault();
+    const p = F.p.value.trim().toUpperCase(), email = F.email.value.trim().toLowerCase();
+    if (!p || !email) { err.textContent = 'Digite o número do pedido e o e-mail usado na compra.'; err.hidden = false; return; }
+    res.hidden = true; buscar({ p, email });
+  });
 })();
 
 
