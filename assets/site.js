@@ -1,13 +1,32 @@
+/* Origem da visita (SPH-027/031): guarda a primeira origem dos últimos 30 dias (utm_* ou site de onde veio) */
 (() => {
-  // Google Ads: conversões (só funciona se a tag estiver configurada)
-  const track = (k) => {
+  const K = 'sphere-origem', q = new URLSearchParams(location.search), DIA = 86400000;
+  let o = null;
+  try { o = JSON.parse(localStorage.getItem(K)); } catch {}
+  if (o && Date.now() - o.t > 30 * DIA) o = null;
+  const src = q.get('utm_source');
+  if (src) o = { s: src.slice(0, 40), m: (q.get('utm_medium') || '').slice(0, 40), c: (q.get('utm_campaign') || '').slice(0, 60), t: Date.now() };
+  else if (!o && document.referrer) {
+    try { const h = new URL(document.referrer).hostname.replace(/^www\./, ''); if (h && h !== location.hostname.replace(/^www\./, '')) o = { s: h, m: 'referral', c: '', t: Date.now() }; } catch {}
+  }
+  if (o) try { localStorage.setItem(K, JSON.stringify(o)); } catch {}
+  window.SPHERE_ORIGEM = () => o ? [o.s, o.m, o.c].filter(Boolean).join(' / ') : 'direto';
+})();
+
+(() => {
+  // Google Analytics 4 / Google Ads: eventos com joia, valor e origem
+  const track = (k, extra) => {
     const A = window.SPHERE_ADS;
     if (typeof gtag !== 'function') return;
     const ref = (location.pathname.match(/joia\/([a-z0-9]+)/) || [])[1];
     const col = (document.querySelector('meta[name="sphere:colecao"]') || {}).content;
-    gtag('event', k === 'orcamento' ? 'generate_lead' : k + '_click', { page_path: location.pathname, item_ref: ref ? ref.toUpperCase() : undefined, colecao: col || undefined });
-    if (A && A.id && A[k]) gtag('event', 'conversion', { send_to: A.id + '/' + A[k] });
+    const preco = parseFloat((document.querySelector('meta[name="sphere:preco"]') || {}).content) || undefined;
+    const ev = { page_path: location.pathname, item_ref: ref ? ref.toUpperCase() : undefined, colecao: col || undefined, origem: window.SPHERE_ORIGEM ? window.SPHERE_ORIGEM() : undefined };
+    if (preco) Object.assign(ev, { value: preco, currency: 'BRL', items: [{ item_id: ref.toUpperCase(), price: preco, quantity: 1 }] });
+    gtag('event', k === 'orcamento' ? 'generate_lead' : k + '_click', Object.assign(ev, extra || {}));
+    if (A && A.id && A[k]) gtag('event', 'conversion', Object.assign({ send_to: A.id + '/' + A[k] }, ev.value ? { value: ev.value, currency: 'BRL' } : {}));
   };
+  window.SPHERE_TRACK = track;
   document.addEventListener('click', ev => {
     const a = ev.target.closest && ev.target.closest('a[href]');
     if (!a) return;
@@ -114,8 +133,11 @@
     const msg = () => {
       const f = new FormData(form), its = rows().filter(r => r.ref);
       const L = ['RESUMO DO PEDIDO', ''];
-      its.forEach(r => L.push(`• ${r.q}x ${r.ref} - ${P[r.ref][0]}`));
+      its.forEach(r => L.push(`• ${r.q}x ${r.ref} - ${P[r.ref][0]}` + (!P[r.ref][3] ? ' (esgotada)' : preco(r.ref) != null ? ` — ${brl(preco(r.ref) * r.q)}` : ' (sob consulta)')));
       if (!its.length) L.push('• (joias a combinar)');
+      const st = subtotal();
+      if (st) L.push(`Subtotal: ${brl(st)}${its.some(r => preco(r.ref) == null) ? ' + peças sob consulta' : ''}`);
+      if (freteSel && freteKey === cep8() + '|' + itensStr()) L.push(`Frete: ${freteSel.nome} ${freteSel.preco ? brl(freteSel.preco) : 'grátis'}${freteSel.prazo ? ' (' + freteSel.prazo + ')' : ''}`);
       L.push('');
       const add = (k, v) => { v = (v || '').trim(); if (v) L.push(`${k}: ${v}`); };
       add('Nome', f.get('nome')); add('Código do vendedor', (f.get('vendedor') || '').toUpperCase()); add('Cidade', f.get('cidade')); add('CEP', f.get('cep')); add('Entrega', f.get('entrega'));
@@ -124,6 +146,8 @@
       if (cupomOk) { L.push(`Código promocional: ${cupomOk} (oferta de Natal)`); if (f.get('envio')) L.push('Envio: ENVIO COM PREÇO ESPECIAL'); }
       add('Observações', f.get('obs'));
       if (f.get('ofertas')) L.push('Quero receber ofertas: sim');
+      const og = window.SPHERE_ORIGEM ? window.SPHERE_ORIGEM() : '';
+      if (og && og !== 'direto') L.push(`(Vim pelo site, origem: ${og})`);
       return L.join('\n');
     };
     const update = () => { prev.textContent = msg(); save(); renderTotais(); };
@@ -207,7 +231,7 @@
       if (!f.aceite.checked) { f.aceite.focus(); return bErro('Para finalizar, aceite os termos de compra.'); }
       buyBtn.disabled = true; buyBtn.textContent = 'Criando seu pedido…';
       try {
-        if (window.gtag) gtag('event', 'begin_checkout', { currency: 'BRL', value: subtotal() + freteSel.preco });
+        if (window.gtag) gtag('event', 'begin_checkout', { currency: 'BRL', value: subtotal() + freteSel.preco, origem: window.SPHERE_ORIGEM ? window.SPHERE_ORIGEM() : undefined, items: rows().filter(r => r.ref).map(r => ({ item_id: r.ref, price: preco(r.ref) || undefined, quantity: r.q })) });
         const body = new URLSearchParams({
           loja: 'pedido', pagamento: 'mp', nome: f.nome.value.trim(), email: f.email.value.trim(),
           telefone: f.telefone.value.replace(/\D/g, ''), whatsapp: f.telefone.value.replace(/\D/g, ''), cep: cep8(), endereco: f.endereco.value.trim(),
@@ -286,10 +310,18 @@
           window.SPHERE_ENVIAR_CLIENTE({ tipo: 'orcamento', nome: nome.value.trim(), contato: ct.value, cidade: f.get('cidade') || '', cep: f.get('cep') || '', entrega: f.get('entrega') || '',
             pecas: rows().filter(r => r.ref).map(r => `${r.q}x ${r.ref} - ${P[r.ref][0]}`).join('; '), presente: f.get('presente') ? 'Sim' : 'Não',
             oferta: ofertaOk ? ofertaOk.o + ' – ' + ofertaOk.n : '', cupom: cupomOk || '', envio: (cupomOk || ofertaOk) && f.get('envio') ? 'Envio com preço especial' : '',
-            vendedor: (f.get('vendedor') || '').toUpperCase(), obs: f.get('obs') || '', ofertas: querOf ? 'Sim' : 'Não', consentimento: 'marcou Salvar meu orçamento' });
+            vendedor: (f.get('vendedor') || '').toUpperCase(), obs: f.get('obs') || '', ofertas: querOf ? 'Sim' : 'Não', consentimento: 'marcou Salvar meu orçamento', subtotal: subtotal() ? brl(subtotal()) : '', origem: window.SPHERE_ORIGEM ? window.SPHERE_ORIGEM() : '' });
         }
       }
-      track('orcamento');
+      if (!salvar && window.SPHERE_REGISTRAR_ORC) {
+        const f = new FormData(form);
+        window.SPHERE_REGISTRAR_ORC({ tipo: 'orcamento', cidade: f.get('cidade') || '', entrega: f.get('entrega') || '', presente: f.get('presente') ? 'Sim' : 'Não',
+          pecas: rows().filter(r => r.ref).map(r => `${r.q}x ${r.ref} - ${P[r.ref][0]}`).join('; '), oferta: ofertaOk ? ofertaOk.o + ' – ' + ofertaOk.n : '', cupom: cupomOk || '',
+          vendedor: (f.get('vendedor') || '').toUpperCase(), ofertas: querOf ? 'Sim' : 'Não', subtotal: subtotal() ? brl(subtotal()) : '', origem: window.SPHERE_ORIGEM ? window.SPHERE_ORIGEM() : '' });
+      }
+      const its = rows().filter(r => r.ref);
+      track('orcamento', { page_path: location.pathname, item_ref: its.map(r => r.ref).join(','), value: subtotal() || undefined, currency: subtotal() ? 'BRL' : undefined,
+        items: its.map(r => ({ item_id: r.ref, item_name: P[r.ref][0], price: preco(r.ref) || undefined, quantity: r.q })) });
       window.open('https://wa.me/' + SPHERE.wa + '?text=' + encodeURIComponent(msg()), '_blank', 'noopener');
     });
     update();
@@ -348,6 +380,7 @@
   };
   window.SPHERE_ENVIAR_CLIENTE = (dados) => { const c = norm(dados.contato); if (!c) return null; dados.contato = c; return enviar(dados); };
   window.SPHERE_NORM = norm;
+  window.SPHERE_REGISTRAR_ORC = (dados) => enviar(dados); // orçamento sem contato: só peças, subtotal e origem (SPH-027)
   document.querySelectorAll('form.news').forEach(f => {
     const msg = f.querySelector('.nmsg'), inp = f.querySelector('[name=contato]'), btn = f.querySelector('button');
     const say = (t, ok) => { msg.hidden = false; msg.textContent = t; msg.className = 'nmsg ' + (ok ? 'ok' : 'bad'); };

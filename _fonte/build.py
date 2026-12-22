@@ -209,7 +209,15 @@ def card(p, r, lazy=True):
     c = p['cat']
     return (f'<a class="card{"" if in_stock(p) else " out"}" href="{r}joia/{p["slug"]}/" data-cat="{c["id"]}" data-q="{e((p["ref"]+" "+p["name"]+" "+p["mat"]+" "+p["desc"]+" "+c["name"]).lower())}">'
             f'<span class="ph">{img(r, p["imgs"][0], p["name"], lazy=lazy)}{img(r, p["imgs"][1], "", "alt", True) if len(p["imgs"]) > 1 else ""}<span class="ref">{p["ref"]}</span>{SOLDOUT if not in_stock(p) else ""}</span>'
-            f'<span class="ct">{e(c["name"])}</span><h3>{e(p["name"])}</h3><span class="mat">{e(p["mat"])}</span></a>')
+            f'<span class="ct">{e(c["name"])}</span><h3>{e(p["name"])}</h3><span class="mat">{e(p["mat"])}</span>{preco_card(p)}</a>')
+
+def preco_card(p):
+    # SPH-027 (Growth): preço visível na vitrine; sem preço = "Sob consulta"; estoque 0 = "Esgotado"
+    if not PRECOS_PUBLICOS:
+        return ''
+    if not in_stock(p):
+        return '<span class="pr out">Esgotado</span>'
+    return f'<span class="pr">{brl(p["price"])}</span>' if p.get('price') else '<span class="pr sc">Sob consulta</span>'
 
 def cat_articles(c):
     refs = {x['ref'] for x in PRODUCTS if x['cat'] is c}
@@ -479,7 +487,7 @@ cat_body = f'''
 <section class="band phead"><div class="wrap">
   <p class="crumbs"><a href="../">Início</a> / Catálogo</p>
   <h1>Catálogo 2026</h1>
-  <p class="lead">{len(PRODUCTS)} joias em {len(C)} coleções. {'Veja o preço na página de cada joia e peça pelo WhatsApp.' if PRECOS_PUBLICOS else 'Preços sob consulta: envie o código da peça no Instagram.'}</p>
+  <p class="lead">{len(PRODUCTS)} joias em {len(C)} coleções. {'Preço em cada joia: escolha, coloque no carrinho e finalize pelo site ou pelo WhatsApp.' if PRECOS_PUBLICOS else 'Preços sob consulta: envie o código da peça no Instagram.'}</p>
   <div class="filters"><label class="search"><span class="sr">Buscar</span><input type="search" id="q" placeholder="Buscar por nome, pedra ou código"></label><div class="chips" role="group" aria-label="Filtrar por coleção">{chips}</div></div>
 </div></section>
 <section class="band tight"><div class="wrap">
@@ -556,7 +564,7 @@ for p in PRODUCTS:
 </div></section>
 <section class="band soft"><div class="wrap"><div class="shead"><h2>Você também pode gostar</h2></div><div class="grid">{''.join(card(x, r) for x in rel)}</div></div></section>'''
     urls.append(page(f'joia/{p["slug"]}/index.html', f'{p["name"]} ({p["ref"]})', f'{p["name"]}: {p["desc"]}', body, 'catalogo/',
-                     og_img=f'img/{p["imgs"][0]}.jpg', og_type='product', ld=[ld], extra_head=f'\n<meta name="sphere:colecao" content="{c["id"]}">',
+                     og_img=f'img/{p["imgs"][0]}.jpg', og_type='product', ld=[ld], extra_head=f'\n<meta name="sphere:colecao" content="{c["id"]}">' + (f'\n<meta name="sphere:preco" content="{p["price"]:.2f}">' if p.get('price') else ''),
                      crumbs=[('Catálogo', 'catalogo/'), (c['name'], f'catalogo/{c["id"]}/'), (p['name'], f'joia/{p["slug"]}/')]))
 
 # ---------- GUIA ----------
@@ -770,7 +778,7 @@ orc = f'''
     <p class="err" id="err" role="alert" hidden></p>
     <p class="hint" id="waalt">Prefere atendimento antes de pagar? Envie seu pedido pelo WhatsApp:</p>
     <button class="btn wab big" type="submit">{WA_ICON}Enviar pelo WhatsApp</button>
-    <p class="hint" id="privhint" data-nao="Seus dados não ficam salvos no site: vão só na mensagem que você envia pelo seu WhatsApp." data-sim="Seus dados serão salvos com segurança pela SPHERE, só para o que você marcou acima.">Seus dados não ficam salvos no site: vão só na mensagem que você envia pelo seu WhatsApp.</p>
+    <p class="hint" id="privhint" data-nao="Seu nome e contato não ficam salvos no site: vão só na mensagem que você envia pelo seu WhatsApp. Registramos apenas as joias escolhidas, sem dados pessoais." data-sim="Seus dados serão salvos com segurança pela SPHERE, só para o que você marcou acima.">Seu nome e contato não ficam salvos no site: vão só na mensagem que você envia pelo seu WhatsApp. Registramos apenas as joias escolhidas, sem dados pessoais.</p>
     <p class="hint"><a href="../privacidade/">Privacidade e descadastro</a></p>
   </form>
   <aside class="resumo"><h2>Prévia da mensagem</h2><pre id="preview"></pre></aside>
@@ -832,7 +840,7 @@ priv = f'''
   <h2>Para que usamos</h2>
   <p>Para enviar ofertas, lançamentos e novidades da SPHERE Joias. Não vendemos nem repassamos seus dados a ninguém.</p>
   <h2>Orçamentos</h2>
-  <p>O orçamento é enviado por você, pelo seu WhatsApp. O site só guarda as informações do orçamento (nome, contato, cidade, CEP, peças, código do vendedor e observações) se você marcar a opção "Salvar meu orçamento na SPHERE". Usamos esses dados apenas para atender e acompanhar o seu pedido.</p>
+  <p>O orçamento é enviado por você, pelo seu WhatsApp. O site só guarda as informações do orçamento (nome, contato, cidade, CEP, peças, código do vendedor e observações) se você marcar a opção "Salvar meu orçamento na SPHERE". Sem essa opção, registramos só as joias escolhidas, o subtotal, a cidade, a forma de entrega e por onde você chegou ao site (por exemplo, Instagram), sem nome, contato ou CEP, para sabermos quais joias são mais pedidas. Usamos esses dados apenas para atender e acompanhar o seu pedido.</p>
   <h2>Medição de visitas</h2>
   <p>Usamos o Google Analytics para contar visitas e cliques de forma estatística, sem identificar você.</p>
   <h2>Seus direitos</h2>

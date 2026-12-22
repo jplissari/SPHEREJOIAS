@@ -485,3 +485,8 @@ details p{margin:0;padding:0 20px 18px;color:var(--mute)}
 .vagbar.uni #v-agfechar{justify-self:end;padding:8px 10px;font-size:13px}
 @media(max-width:480px){.vagbar.uni{grid-template-columns:auto 1fr auto;gap:6px;padding:8px}.vagbar.uni .vagtabs button{font-size:13px;padding:7px 10px}}
 body.agaberta iframe[src*="chatfuel" i],body.agaberta [id*="chatfuel" i],body.agaberta [class*="chatfuel" i]{display:none!important}
+/* SPH-027 (Growth): preço na vitrine */
+.card .pr{display:block;margin-top:6px;font-size:17px;font-weight:500;color:var(--ink)}
+.card .pr.sc{font-size:14px;font-weight:400;color:var(--mute)}
+.card .pr.out{font-size:14px;color:#b3261e}
+@media (max-width:700px){.card .pr{font-size:15px}}
