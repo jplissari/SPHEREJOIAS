@@ -75,6 +75,9 @@ const ARESTAS = [['CEO', 'CONTAS', 'h']].concat(AGENTES.map((a) => ['CEO', a, 'h
   [['JARVIS', 'CLAUDE', 'f'], ['CLAUDE', 'GEMINI', 'f'], ['GEMINI', 'MUSE', 'f'], ['MUSE', 'JARVIS', 'f']],
   AGENTES.flatMap((a) => [0, 1, 2].map((i) => [a, a + ':' + i, 'g'])));
 
+// Arco de retorno (Operações → Estratégia): seta na ponta e rótulo, para deixar claro o sentido do fluxo (SPH-039).
+const RETORNO = ['MUSE', 'JARVIS'];
+
 const CSS = `:host{display:flex;flex-direction:column;flex:1;min-height:0;background:#050913;color:#edf2fa;font:14px system-ui}:host([hidden]){display:none}
 *{box-sizing:border-box}.topo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px clamp(10px,3vw,34px);border-bottom:1px solid #182334;background:#070c16}
 .topo h1{font-size:clamp(15px,1.6vw,22px);font-weight:550;margin:0;letter-spacing:-.3px}.topo small{display:block;font:11px monospace;letter-spacing:2px;color:#78e6db}
@@ -88,6 +91,8 @@ const CSS = `:host{display:flex;flex-direction:column;flex:1;min-height:0;backgr
 .rot.ger b{letter-spacing:0;font-weight:500;color:#c6d1e4;font-size:calc(var(--f)*.72)}.rot.ger i{color:#7f8fa6;font-size:calc(var(--f)*.58)}
 .pill{display:inline-block;margin-top:3px;font-size:calc(var(--f)*.62);color:var(--s);border:1px solid color-mix(in srgb,var(--s) 45%,transparent);border-radius:20px;padding:1px 8px;letter-spacing:.3px}
 .pill:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--s);margin-right:5px;vertical-align:1px}
+.rot.arco{transform:translate(-50%,-50%);color:#8ff3e8;font-size:var(--f);white-space:nowrap}
+.legenda{position:absolute;transform:translateX(-50%);color:#98a9be;font-size:12px;white-space:nowrap;pointer-events:none}
 .apag{opacity:.22}.info{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(560px,94%);background:#0d1626ee;border:1px solid #2a384d;border-radius:14px;padding:12px 16px;line-height:1.5}
 .info[hidden]{display:none}.info h3{margin:0 0 2px;font-size:16px;color:var(--c)}.info p{margin:4px 0;color:#b8c7da}.info .met{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0}.info .met span b{color:#fff;font-size:17px;margin-right:4px}
 .info .acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.info button,.info a{background:#151f2c;border:1px solid #2a384a;border-radius:9px;padding:7px 12px;color:#edf2fa;font:inherit;text-decoration:none;cursor:pointer}.info button:hover,.info a:hover{border-color:#65e8d0;color:#65e8d0}
@@ -100,7 +105,7 @@ export function criarRede(host, opts = {}) {
   const raiz = host.shadowRoot || host.attachShadow({ mode: 'open' });
   raiz.innerHTML = `<style>${CSS}</style><div class="topo"><div><small>SPHERE JOIAS · ARQUITETURA NEURAL</small><h1>Agência Inteligente de Marketing</h1></div><span class="msg" id="msg"></span>
     <div class="dock"><button id="pausa" type="button">Ⅱ Pausar</button><button id="vel" type="button">1×</button><button id="centro" type="button">Centralizar</button><button id="tela" type="button" title="Tela cheia" aria-label="Tela cheia">⛶</button></div></div>
-    <div class="cena" id="cena"><div class="palco" id="palco"><canvas id="cv"></canvas></div><div class="info" id="info" hidden></div></div>`;
+    <div class="cena" id="cena"><div class="palco" id="palco"><canvas id="cv"></canvas><div class="rot arco" id="arco">resultados / auditoria</div><div class="legenda" id="legenda">Seta = sentido do fluxo</div></div><div class="info" id="info" hidden></div></div>`;
   const $ = (id) => raiz.getElementById(id);
   const cena = $('cena'), palco = $('palco'), cv = $('cv'), ctx = cv.getContext('2d');
   const N = nos(), idx = Object.fromEntries(N.map((n, i) => [n.id, i]));
@@ -132,6 +137,7 @@ export function criarRede(host, opts = {}) {
   function escolher(id) {
     foco = id; const viz = id ? vizinhos(id) : null;
     N.forEach((n, i) => { const apaga = viz && !viz.has(n.id); orbs[i].b.classList.toggle('sel', n.id === id); orbs[i].b.classList.toggle('apag', !!apaga); orbs[i].r.classList.toggle('apag', !!apaga); });
+    $('arco').classList.toggle('apag', !!id && !RETORNO.includes(id));
     const info = $('info');
     if (!id) { info.hidden = true; pinta(); return; }
     const n = N[idx[id]], ag = n.tipo === 'agente' ? n.id : n.pai;
@@ -181,10 +187,30 @@ export function criarRede(host, opts = {}) {
       orbs[i].r.style.setProperty('--f', fonte[i] + 'px');
       return [x, y, r];
     });
+    // Rótulo do arco de retorno: no computador, logo abaixo do meio do arco; no celular, sobre o trecho livre entre os blocos.
+    const [ax, ay] = curvaDe(...RETORNO, .5), esc1 = Math.min(cw / 1300, ch / 760);
+    Object.assign($('arco').style, { left: ax + 'px', top: ay + (cel ? 44 : 18 * esc1) + 'px' });
+    $('arco').style.setProperty('--f', (cel ? 12 : Math.max(10, 14 * esc1)) + 'px');
+    Object.assign($('legenda').style, { left: W / 2 + 'px', top: H - 24 + 'px' });
     pinta();
   }
   const ponto = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
   const brilho = (x, y, r, c) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, c + '48'); g.addColorStop(1, c + '00'); ponto(x, y, r, g); };
+  // Ponto do arco de fluxo a → b na fração s (0 = a, 1 = b).
+  function curvaDe(a, b, s) {
+    const [x, y] = pts[idx[a]], [u, v] = pts[idx[b]], cx = (x + u) / 2 - (v - y) * .18, cy = (y + v) / 2 + (u - x) * .18, m = 1 - s;
+    return [x * m * m + 2 * cx * m * s + u * s * s, y * m * m + 2 * cy * m * s + v * s * s];
+  }
+  function seta(a, b, c) {
+    // A ponta para na borda do círculo; se o arco chega por baixo do rótulo (celular), para na borda do rótulo.
+    const [u, v, r] = pts[idx[b]], rot = orbs[idx[b]].r, fundo = v + r + 8 + rot.offsetHeight, meia = rot.offsetWidth / 2 + 4;
+    const coberto = ([x, y]) => Math.hypot(x - u, y - v) < r * 1.3 || (y > v && y < fundo && Math.abs(x - u) < meia);
+    let s = 1, p = [u, v];
+    while (s > .5 && coberto(p)) { s -= .005; p = curvaDe(a, b, s); }
+    const q = curvaDe(a, b, s - .02), tam = Math.max(9, r * .4);
+    ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(Math.atan2(p[1] - q[1], p[0] - q[0])); ctx.fillStyle = c;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-tam, tam * .55); ctx.lineTo(-tam, -tam * .55); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
   function pinta() {
     if (!pts.length) return; ctx.clearRect(0, 0, W, H);
     for (const [x, y, r] of estrelas) { ctx.globalAlpha = .35 + .3 * Math.sin(t * r + x * 40); ponto(x * W, y * H, .3 + r * .8, '#93b8e4'); }
@@ -194,6 +220,7 @@ export function criarRede(host, opts = {}) {
       ctx.globalAlpha = !viz || (viz.has(a) && viz.has(b) && (a === foco || b === foco)) ? 1 : .1;
       const curva = tipo === 'f' ? .18 : .1, cx = (x + u) / 2 - (v - y) * curva, cy = (y + v) / 2 + (u - x) * curva;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(cx, cy, u, v); ctx.strokeStyle = c + (tipo === 'f' ? 'b0' : '60'); ctx.lineWidth = tipo === 'f' ? 1.8 : 1; ctx.stroke();
+      if (a === RETORNO[0] && b === RETORNO[1]) seta(a, b, c);
       const n = tipo === 'f' ? 3 : 1;
       for (let j = 0; j < n; j++) {
         const s = (t * (tipo === 'f' ? .16 : .1) + k * .137 + j / n) % 1, m = 1 - s, px = x * m * m + 2 * cx * m * s + u * s * s, py = y * m * m + 2 * cy * m * s + v * s * s;
