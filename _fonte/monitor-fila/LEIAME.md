@@ -33,9 +33,13 @@ Base: código entregue pelo MUSE em 02 — Tecnologia (12/12/2026). Tarefa técn
       "15/12/2026" vencia às 05:00 de Brasília (alerta ATRASADA indevido da SPH-009 às 05:02).
     - PARALISADA conta só as horas dentro da janela 08:00–23:00: avanço às 22:06 não gera alerta de madrugada
       (avisos de 02:07 e 04:02 da SPH-003/SPH-011). Mesma permissão da v4: basta colar o código e salvar.
+12. v6 (16/12/2026, pedido do JARVIS no HISTÓRICO 16/12 07:57): a v5 ainda deixava sair de madrugada o lembrete diário
+    de tarefa parada há dias (SPH-003/SPH-011 às 02:07 e 04:02) e o ATRASADA da SPH-009 às 05:03. Agora ATRASADA e
+    PARALISADA só são emitidos dentro da janela 08:00–23:00; com o dedup de 24h passam a sair por volta das 08:00.
+    Mesma permissão: basta colar o código e salvar.
 
 ## Teste isolado
-`node _fonte/monitor-fila/teste.js` — 17 cenários com o retrato real da FILA de 13/12 22:16 e trecho real do HISTÓRICO (sem Google, sem escrita).
+`node _fonte/monitor-fila/teste.js` — 18 cenários com o retrato real da FILA de 13/12 22:16 e trecho real do HISTÓRICO (sem Google, sem escrita).
 
 ## Implantação (aprovada pelo JANDREY em 14/12/2026, opção "sem e-mails")
 O script roda na conta Google de quem autoriza.
