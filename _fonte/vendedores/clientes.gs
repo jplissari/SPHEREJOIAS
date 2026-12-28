@@ -9,6 +9,7 @@ const TITULOS_CLIENTES = ['Data', 'Nome', 'Contato', 'Tipo', 'Origem', 'Oferta /
 
 function doPost(e) {
   const p = (e && e.parameter) || {};
+  if (p.loja) return lojaPost_(e); // carrinho e avisos do Mercado Pago (loja.gs)
   if (p.site) return resposta_({ ok: true }); // armadilha para robôs
   const contato = normalizar_(p.contato || '');
   if (!contato) return resposta_({ ok: false, erro: 'contato' });
@@ -42,7 +43,11 @@ function doPost(e) {
   }
 }
 
-function doGet() { return resposta_({ ok: true, servico: 'SPHERE clientes' }); }
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.loja) return lojaGet_(p); // frete e Meu pedido (loja.gs)
+  return resposta_({ ok: true, servico: 'SPHERE clientes' });
+}
 
 const ABA_ORC = 'Orçamentos';
 const TITULOS_ORC = ['Data', 'Nome', 'Contato', 'Tipo', 'Cidade', 'CEP', 'Entrega', 'Peças', 'Presente', 'Oferta da hora', 'Cupom', 'Envio', 'Vendedor', 'Observações', 'Quer ofertas', 'Consentimento', 'Status'];
