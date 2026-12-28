@@ -1,7 +1,7 @@
 // AGÊNCIA · Rede neural nativa (SPH-026, decisão do JANDREY 16/12/2026).
 // Estrutura aprovada: CEO/Diretor Executivo → Diretora de Contas e Aprovações; quatro diretorias, cada uma com três gerências;
-// fluxo Estratégia → Tecnologia → Criação → Operações → Estratégia. REGRA DO JANDREY (16/12 12:17): os nós mostram SOMENTE
-// CARGOS, sem nomes de pessoas ou agentes; a correspondência cargo ↔ agente fica na documentação (Arquitetura Neural). O estado de cada agente vem da FILA (nunca inventado):
+// fluxo Estratégia → Tecnologia → Criação → Operações → Estratégia. REGRA DO JANDREY (16/12 12:17 e 12:36): os nós mostram
+// SOMENTE CARGOS; o único nome no mapa é SPHERE (núcleo). A correspondência cargo ↔ agente fica na documentação. O estado de cada agente vem da FILA (nunca inventado):
 // a base sai de CONFIGURAÇÕES › ESTADO_<AGENTE> e o que está em execução/validação sai das tarefas.
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -20,6 +20,7 @@ export const ESTADOS = {
 const INATIVOS = ['Configuração pendente', 'Aguardando conexão', 'Falha de integração'];
 export const ICONES = {
   SPHERE: '',
+  CEO: 'M-13 7L-15 -8L-6 -1L0 -12L6 -1L15 -8L13 7Z M-13 11H13',
   CONTAS: 'M0 -14L4 -10L10 -11L10 -5L14 0L10 5L10 11L4 10L0 14L-4 10L-10 11L-10 5L-14 0L-10 -5L-10 -11L-4 -10Z M-5 0L-1 4L6 -4',
   JARVIS: 'M0 -14A14 14 0 1 0 0.1 -14Z M0 -8A8 8 0 1 0 0.1 -8Z M0 -2A2 2 0 1 0 0.1 -2Z',
   CLAUDE: 'M-5 -8L-13 0L-5 8M5 -8L13 0L5 8M3 -12L-3 12',
@@ -58,8 +59,9 @@ export function estados(d) {
 // Nós do mapa. Posições em uma tela virtual 1300×760 (computador) e em colunas (celular, com rolagem).
 function nos() {
   const n = [
-    { id: 'CEO', nome: 'CEO · Diretor Executivo', cor: '#56efdf', tipo: 'core', p: [650, 390] },
-    { id: 'CONTAS', nome: 'Diretora de Contas e Aprovações', cor: '#f3d48b', tipo: 'dir', p: [650, 70] }
+    { id: 'SPHERE', nome: 'SPHERE', cor: '#56efdf', tipo: 'core', p: [650, 390] },
+    { id: 'CEO', nome: 'CEO · Diretor Executivo', cor: '#f3d48b', tipo: 'dir', p: [530, 68] },
+    { id: 'CONTAS', nome: 'Diretora de Contas e Aprovações', cor: '#f3d48b', tipo: 'dir', p: [770, 68] }
   ];
   const pos = { CLAUDE: [430, 215, -1], GEMINI: [870, 215, 1], JARVIS: [430, 560, -1], MUSE: [870, 560, 1] };
   AGENTES.forEach((a) => {
@@ -70,8 +72,8 @@ function nos() {
   });
   return n;
 }
-// h = hierarquia (CEO → Contas e diretorias), f = fluxo entre diretorias, g = diretoria → gerência.
-const ARESTAS = [['CEO', 'CONTAS', 'h']].concat(AGENTES.map((a) => ['CEO', a, 'h']),
+// h = hierarquia (CEO → Contas → SPHERE → diretorias), f = fluxo entre diretorias, g = diretoria → gerência.
+const ARESTAS = [['CEO', 'CONTAS', 'h'], ['CEO', 'SPHERE', 'h'], ['CONTAS', 'SPHERE', 'h']].concat(AGENTES.map((a) => ['SPHERE', a, 'h']),
   [['JARVIS', 'CLAUDE', 'f'], ['CLAUDE', 'GEMINI', 'f'], ['GEMINI', 'MUSE', 'f'], ['MUSE', 'JARVIS', 'f']],
   AGENTES.flatMap((a) => [0, 1, 2].map((i) => [a, a + ':' + i, 'g'])));
 
@@ -141,7 +143,7 @@ export function criarRede(host, opts = {}) {
       h += `<p><span class="pill" style="--s:${ESTADOS[e.estado]}">${esc(e.estado)}</span>${e.estado !== e.base ? ' <small style="color:#7f8fa6">integração: ' + esc(e.base) + '</small>' : ''}</p>
         <div class="met"><span><b>${e.abertas}</b>abertas</span><span><b>${e.exec}</b>em execução</span><span><b>${e.feitas}</b>concluídas</span><span><b>${e.feitas7}</b>nos últimos 7 dias</span><span><b>${e.atrasadas}</b>atrasadas</span></div>
         <div class="acoes"><button type="button" data-t="${ag}">Ver tarefas da diretoria</button>${e.notebook ? `<a href="${esc(e.notebook)}" target="_blank" rel="noopener">Abrir notebook da diretoria ↗</a>` : ag === 'GEMINI' ? '<small style="color:#7f8fa6;align-self:center">Notebook: aguardando configuração</small>' : ''}</div>`;
-    } else if (n.id === 'CEO') h += '<p>Fluxo: Estratégia → Tecnologia → Criação → Operações → Estratégia. Pedidos de imagem, vídeo, foto, edição, render e 3D vão à Diretoria de Criação e Produção Visual.</p><div class="acoes"><button type="button" data-t="">Ver todas as tarefas</button></div>';
+    } else if (n.id === 'SPHERE') h += '<p>Fluxo: Estratégia → Tecnologia → Criação → Operações → Estratégia. Pedidos de imagem, vídeo, foto, edição, render e 3D vão à Diretoria de Criação e Produção Visual.</p><div class="acoes"><button type="button" data-t="">Ver todas as tarefas</button></div>';
     info.innerHTML = h; info.style.setProperty('--c', n.cor); info.hidden = false;
     if (cena.classList.contains('rola') && pts[idx[id]]) cena.scrollTo({ top: Math.max(0, pts[idx[id]][1] - cena.clientHeight * .28), behavior: 'smooth' });
     info.querySelector('.x').onclick = () => escolher('');
@@ -164,7 +166,7 @@ export function criarRede(host, opts = {}) {
       W = cw; const bloco = 300, topo = 300; H = topo + AGENTES.length * bloco + 30;
       const ordem = ['JARVIS', 'CLAUDE', 'GEMINI', 'MUSE'];
       pos = N.map((n) => {
-        if (n.id === 'CEO') return [W / 2, 66]; if (n.id === 'CONTAS') return [W / 2, 205];
+        if (n.id === 'CEO') return [W * .27, 46]; if (n.id === 'CONTAS') return [W * .73, 46]; if (n.id === 'SPHERE') return [W / 2, 182];
         const a = n.tipo === 'agente' ? n.id : n.pai, yb = topo + ordem.indexOf(a) * bloco;
         return n.tipo === 'agente' ? [W * .26, yb + 95] : [W * .74, yb + 18 + Number(n.id.split(':')[1]) * 96];
       });
@@ -208,7 +210,7 @@ export function criarRede(host, opts = {}) {
       for (let a = 0; a < 2; a++) { ctx.rotate(t * (a ? -.6 : .4) + i); ctx.strokeStyle = (a && n.cor2 ? n.cor2 : n.cor) + (a ? '70' : 'aa'); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, r * (1.12 + a * .08), 0, 2 + a); ctx.stroke(); ponto(r * (1.12 + a * .08), 0, 1.8, n.cor); }
       ctx.restore();
     });
-    // Núcleo (CEO): esfera de pontos girando.
+    // Núcleo SPHERE: esfera de pontos girando.
     const [x, y, r] = pts[0]; ctx.globalAlpha = orbs[0].b.classList.contains('apag') ? .3 : 1; ponto(x, y, r * .96, '#071925'); brilho(x, y, r * 1.5, '#23d6cf');
     for (let j = 0; j < 22; j++) { const a = (j / 21 - .5) * Math.PI; for (let k = 0; k < 40; k++) { const b = k * Math.PI / 20 + t * .43 + a * .7, X = r * .86 * Math.cos(a) * Math.cos(b), Y = r * .86 * Math.sin(a), Z = Math.cos(a) * Math.sin(b); ctx.globalAlpha = .4 + .4 * Z; ponto(x + X * .94 - Y * .34, y + X * .34 + Y * .94, Math.max(.6, r / 70) * (1 + Z * .4), '#84fff2'); } }
     ctx.globalAlpha = 1;
