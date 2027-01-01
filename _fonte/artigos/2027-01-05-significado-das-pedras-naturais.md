@@ -1,5 +1,6 @@
 ---
 titulo: Significado das pedras naturais: guia das pedras das nossas joias
+titulo_busca: Significado das pedras naturais: guia
 descricao: Quartzo rosa, olho de tigre, lápis-lazúli, turquesa, amazonita e mais: o significado tradicional de cada pedra natural e as joias que as trazem.
 data: 2027-01-05
 capa: b25

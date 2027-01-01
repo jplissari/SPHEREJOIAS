@@ -1,5 +1,6 @@
 ---
 titulo: Cores do Ano Novo: o significado de cada cor e as pedras que combinam
+titulo_busca: Cores do Ano Novo: significado e pedras
 descricao: Branco, amarelo, rosa, verde ou azul? Veja o significado tradicional das cores do Réveillon e as joias de pedras naturais que combinam com cada intenção.
 data: 2026-12-29
 capa: b4

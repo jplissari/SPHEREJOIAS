@@ -1,5 +1,6 @@
 ---
 titulo: Difusor pessoal: como usar e quais óleos essenciais escolher
+titulo_busca: Difusor pessoal: como usar e quais óleos
 descricao: Veja como usar o colar difusor pessoal em 3 passos, quantas gotas pingar, quais óleos essenciais combinam com cada momento e os cuidados de segurança.
 data: 2026-12-22
 capa: b50

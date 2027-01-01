@@ -1,5 +1,6 @@
 ---
 titulo: Joias masculinas com pedras naturais: como usar pulseiras e japamalas com estilo
+titulo_busca: Joias masculinas com pedras: como usar
 descricao: Pulseiras de pedra, japamalas e pedra vulcânica para o estilo masculino: como usar, como combinar e quais joias da SPHERE escolher.
 data: 2026-12-14
 capa: hm-japamala-pulso

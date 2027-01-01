@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Gera o site da SPHERE Joias (páginas estáticas) a partir de data.json."""
-import json, os, sys, html, shutil
+import json, os, sys, html, shutil, hashlib
 
 DATA = json.load(open(sys.argv[1], encoding='utf8'))
 OUT = sys.argv[2]
@@ -103,11 +103,30 @@ for fp in sorted(glob.glob(os.path.join(ART_DIR, '*.md'))):
         continue
     slug = re.sub(r'^\d{4}-\d{2}-\d{2}-', '', os.path.basename(fp)[:-3])
     refs = [x.strip().upper() for x in meta.get('joias', '').split(',') if x.strip().upper() in BYREF]
-    ARTICLES.append(dict(slug=slug, t=meta['titulo'], desc=meta['descricao'], date=d, capa=meta.get('capa') or BYREF[refs[0]]['imgs'][0],
+    ARTICLES.append(dict(slug=slug, t=meta['titulo'], seo=meta.get('titulo_busca') or meta['titulo'], desc=meta['descricao'], date=d, capa=meta.get('capa') or BYREF[refs[0]]['imgs'][0],
                          cat=meta.get('categoria', 'Bem-estar'), tags=[x.strip() for x in meta.get('tags', '').split(',') if x.strip()],
                          refs=refs, md=m.group(2).strip()))
 ARTICLES.sort(key=lambda a: a['date'], reverse=True)
 MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+# ---------- Google: descrição curta e data real de alteração ----------
+def resumo(s, n=160):
+    # descrição para a busca: até n caracteres, terminando em frase completa quando der
+    if len(s) <= n:
+        return s
+    fim = max(s.rfind('. ', 0, n), s.rfind('! ', 0, n), s.rfind('? ', 0, n))
+    return s[:fim + 1] if fim >= 80 else s[:n - 1].rsplit(' ', 1)[0].rstrip(' ,;:') + '…'
+
+# _fonte/lastmod.json guarda, por página, a impressão digital do conteúdo e o dia em que ele mudou.
+# Só título, descrição, texto e fotos contam: menu, rodapé e código não mudam a data no sitemap.
+LASTMOD_F = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'lastmod.json')
+LASTMOD = json.load(open(LASTMOD_F, encoding='utf8')) if os.path.exists(LASTMOD_F) else {}
+def impressao(doc):
+    main = doc.split('<main', 1)[-1].split('</main>', 1)[0].split('<h2>Leia também</h2>', 1)[0]
+    fotos = re.findall(r'<img[^>]*?src="(?:\.\./)*([^"]+)"', main)
+    texto = ' '.join(re.sub(r'<(script|style|svg).*?</\1>|<[^>]+>', ' ', main, flags=re.S).split())
+    cab = re.findall(r'<title>.*?</title>|<meta name="description"[^>]*>', doc, re.S)
+    return hashlib.sha256('\n'.join(cab + fotos + [texto]).encode('utf8')).hexdigest()[:16]
+
 def data_br(d):
     return f'{d.day} de {MESES[d.month - 1]} de {d.year}'
 
@@ -119,6 +138,7 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
     url = BASE + (path[:-len('index.html')] if path.endswith('index.html') else path)
     nav = ''.join(f'<a href="{r}{h}"{" aria-current=page" if h == active else ""}>{t}</a>' for h, t in NAV)
     fnav = ''.join(f'<a href="{r}{h}">{t}</a>' for h, t in NAV)
+    desc = resumo(desc)
     full_title = title if 'SPHERE' in title else f'{title} · SPHERE Joias'
     graph = list(ld or [])
     if crumbs:
@@ -174,6 +194,9 @@ def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', l
     dest = os.path.join(OUT, path)
     os.makedirs(os.path.dirname(dest) or OUT, exist_ok=True)
     open(dest, 'w', encoding='utf8').write(doc)
+    h = impressao(doc)
+    if LASTMOD.get(url[len(BASE):], [None])[0] != h:
+        LASTMOD[url[len(BASE):]] = [h, TODAY.isoformat()]
     return url
 
 try:
@@ -608,7 +631,7 @@ for i, a in enumerate(ARTICLES):
           'datePublished': a['date'].isoformat(), 'dateModified': a['date'].isoformat(), 'author': {'@id': ORG_ID}, 'publisher': {'@id': ORG_ID},
           'mainEntityOfPage': {'@id': aurl + '#webpage'}, 'isPartOf': {'@id': BASE + 'artigos/#blog'}, 'articleSection': a['cat'], 'keywords': ', '.join(a['tags']),
           'wordCount': words, 'mentions': [{'@id': f'{BASE}joia/{p["slug"]}/#product'} for p in ps]}
-    ART_URLS.append(page(f'artigos/{a["slug"]}/index.html', a['t'], a['desc'], body, 'artigos/', og_img=f'img/{a["capa"]}.jpg', og_type='article', ld=[ld],
+    ART_URLS.append(page(f'artigos/{a["slug"]}/index.html', a['seo'], a['desc'], body, 'artigos/', og_img=f'img/{a["capa"]}.jpg', og_type='article', ld=[ld],
                          crumbs=[('Artigos', 'artigos/'), (a['t'], f'artigos/{a["slug"]}/')],
                          extra_head=f'\n<meta property="article:published_time" content="{a["date"]}"><meta property="article:section" content="{e(a["cat"])}">'))
 r = '../'
@@ -873,7 +896,7 @@ trocas = f'''
     <li>Ao receber a joia, conferimos e, em até 7 dias úteis, enviamos a peça trocada ou devolvemos o valor pela mesma forma de pagamento.</li>
   </ol>
 </div></section>'''
-urls.append(page('trocas/index.html', 'Trocas e devoluções', 'Política de trocas e devoluções da SPHERE Joias: troca ou devolução em até 30 dias na embalagem original, 7 dias para desistir da compra (CDC) e garantia de 90 dias contra defeito.', trocas, None, crumbs=[('Trocas e devoluções', 'trocas/')]))
+urls.append(page('trocas/index.html', 'Trocas e devoluções', 'Trocas e devoluções na SPHERE Joias: até 30 dias na embalagem original, 7 dias para desistir da compra (CDC) e garantia de 90 dias contra defeito.', trocas, None, crumbs=[('Trocas e devoluções', 'trocas/')]))
 
 # ---------- 404 ----------
 nf = f'''<section class="band phead"><div class="wrap"><h1>Página não encontrada</h1><p class="lead">O endereço pode ter mudado. Que tal ver o catálogo?</p><p><a class="btn" href="{BASE}catalogo/">Ver o catálogo</a> <a class="btn ghost" href="{BASE}">Ir para o início</a></p></div></section>'''
@@ -885,14 +908,13 @@ for a in ('href="assets/', 'src="assets/', 'href="favicon', 'src="img/', 'href="
 s = s.replace('href="./"', f'href="{BASE}"').replace('<a href="">', f'<a href="{BASE}">')
 open(os.path.join(OUT, '404.html'), 'w', encoding='utf8').write(s)
 
-import datetime
-HOJE = datetime.date.today().isoformat()
 PIMG = {f'{BASE}joia/{p["slug"]}/': p for p in PRODUCTS}
 def sm(u):
     x = PIMG.get(u)
     imgs = ''.join(f'<image:image><image:loc>{BASE}img/{i}.jpg</image:loc></image:image>' for i in x['imgs']) if x else ''
-    return f'<url><loc>{u}</loc><lastmod>{HOJE}</lastmod>{imgs}</url>\n'
+    return f'<url><loc>{u}</loc><lastmod>{LASTMOD[u[len(BASE):]][1]}</lastmod>{imgs}</url>\n'
 open(os.path.join(OUT, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + ''.join(sm(u) for u in urls) + '</urlset>\n')
+json.dump({u[len(BASE):]: LASTMOD[u[len(BASE):]] for u in sorted(urls)}, open(LASTMOD_F, 'w', encoding='utf8'), ensure_ascii=False, indent=0)
 BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Bingbot', 'Googlebot', 'CCBot', 'meta-externalagent']
 open(os.path.join(OUT, 'robots.txt'), 'w').write('# SPHERE Joias: todo o conteúdo pode ser lido por buscadores e assistentes de IA.\n'
     + ''.join(f'User-agent: {b}\n' for b in BOTS) + 'Allow: /\n\nUser-agent: *\nAllow: /\n\n' + f'Sitemap: {BASE}sitemap.xml\n# Resumo para IAs: {BASE}llms.txt\n')

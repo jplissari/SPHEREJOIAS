@@ -27,3 +27,8 @@ Com `False`, o site volta a "sob consulta" e o feed é apagado.
 
 A chave IndexNow fica no arquivo `609b92fe0d515056751b7da25f6259d6.txt` na raiz (não apague nem renomeie).
 A cada push na main que muda páginas, `.github/workflows/indexnow.yml` envia as URLs alteradas para api.indexnow.org.
+
+## Datas do sitemap
+
+`lastmod.json` guarda a data em que o conteúdo de cada página mudou (título, descrição, texto e fotos). O `build.py` atualiza
+o arquivo sozinho e usa essas datas no `sitemap.xml`. Não apague nem edite à mão: sem ele, todas as páginas voltam a ter a data do dia.
