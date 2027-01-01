@@ -108,11 +108,6 @@ for fp in sorted(glob.glob(os.path.join(ART_DIR, '*.md'))):
                          refs=refs, md=m.group(2).strip()))
 ARTICLES.sort(key=lambda a: a['date'], reverse=True)
 MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
-def data_br(d):
-    return f'{d.day} de {MESES[d.month - 1]} de {d.year}'
-
-NAV = [('', 'Início'), ('catalogo/', 'Catálogo'), ('guia/', 'Guia de uso'), ('artigos/', 'Artigos'), ('sobre/', 'Sobre'), ('orcamento/', 'Carrinho'), ('contato/', 'Como comprar')]
-
 # ---------- Google: descrição curta e data real de alteração ----------
 def resumo(s, n=160):
     # descrição para a busca: até n caracteres, terminando em frase completa quando der
@@ -132,13 +127,18 @@ def impressao(doc):
     cab = re.findall(r'<title>.*?</title>|<meta name="description"[^>]*>', doc, re.S)
     return hashlib.sha256('\n'.join(cab + fotos + [texto]).encode('utf8')).hexdigest()[:16]
 
+def data_br(d):
+    return f'{d.day} de {MESES[d.month - 1]} de {d.year}'
+
+NAV = [('', 'Início'), ('catalogo/', 'Catálogo'), ('guia/', 'Guia de uso'), ('artigos/', 'Artigos'), ('sobre/', 'Sobre'), ('orcamento/', 'Carrinho'), ('contato/', 'Como comprar')]
+
 def page(path, title, desc, body, active=None, og_img='og.jpg', extra_head='', ld=None, crumbs=None, og_type='website', robots='index,follow,max-image-preview:large,max-snippet:-1'):
-    desc = resumo(desc)
     depth = path.count('/')
     r = '../' * depth
     url = BASE + (path[:-len('index.html')] if path.endswith('index.html') else path)
     nav = ''.join(f'<a href="{r}{h}"{" aria-current=page" if h == active else ""}>{t}</a>' for h, t in NAV)
     fnav = ''.join(f'<a href="{r}{h}">{t}</a>' for h, t in NAV)
+    desc = resumo(desc)
     full_title = title if 'SPHERE' in title else f'{title} · SPHERE Joias'
     graph = list(ld or [])
     if crumbs:
