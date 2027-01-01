@@ -8,6 +8,7 @@ no cabeçalho ou mude a data.
 
     ---
     titulo: Título com a palavra que as pessoas buscam
+    titulo_busca: Versão de até 45 caracteres para o Google (só quando o título passar disso)
     descricao: Uma frase de até 160 caracteres para o Google
     data: AAAA-MM-DD
     capa: b30            (foto de img/, sem .jpg; de preferência de uma joia citada)

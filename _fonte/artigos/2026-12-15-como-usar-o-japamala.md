@@ -1,5 +1,6 @@
 ---
 titulo: Como usar o japamala: guia simples para começar a meditar
+titulo_busca: Como usar o japamala: guia para iniciantes
 descricao: Aprenda a usar o japamala na meditação em poucos passos: como segurar, como passar as contas, que mantra escolher e como usar no dia a dia.
 data: 2026-12-15
 capa: b32

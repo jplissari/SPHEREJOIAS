@@ -1,5 +1,6 @@
 ---
 titulo: Chamador de anjo: o que é e por que é presente de gestante
+titulo_busca: Chamador de anjo: presente para gestante
 descricao: Entenda o que é o chamador de anjo, também chamado de bola de harmonia, por que ele virou presente clássico para gestantes e como escolher o seu.
 data: 2027-01-12
 capa: a3

@@ -1,5 +1,6 @@
 ---
 titulo: Presente de Natal com significado: 8 joias de bem-estar para cada pessoa
+titulo_busca: Presente de Natal com significado: 8 ideias
 descricao: Ideias de presente de Natal com significado: japamala, difusor pessoal, chamador de anjo, olho grego e mais, escolhidas pelo jeito de ser de quem vai ganhar.
 data: 2026-12-08
 capa: b81
